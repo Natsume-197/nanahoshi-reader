@@ -1,4 +1,4 @@
-import type { Section } from "@/features/reader/document/types";
+import type { Section } from "./types";
 
 export interface PdfReaderSource {
 	/** Whole file, shared by every PDFium worker that renders it. */

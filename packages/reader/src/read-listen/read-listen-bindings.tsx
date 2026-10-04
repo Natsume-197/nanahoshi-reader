@@ -1,33 +1,32 @@
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import type { RefObject } from "react";
-import {
-	toPlayerData,
-	useAudioPlayerActions,
-	useAudioPlayerBook,
-} from "@/context/audio-player-context";
 import type {
 	ReaderSourceFormat,
 	ReaderTextAnchor,
 	Section,
-} from "@/features/reader/document/types";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
-import { useMountEffect } from "@/hooks/use-mount-effect";
+} from "../document/types";
+import type { BookReaderApi } from "../reader-contract";
 import {
 	bindReadListenManualFollowPause,
 	resolveActiveCueFollowDecision,
-} from "@/lib/read-listen/active-cue-following";
-import { bindReadListenSentenceSeeking } from "@/lib/read-listen/sentence-seeking";
+} from "./active-cue-following";
+import {
+	type ReadListenAudiobook,
+	useReadListenAudioActions,
+	useReadListenAudioState,
+} from "./audio";
+import { bindReadListenSentenceSeeking } from "./sentence-seeking";
 import {
 	getReadListenPositionIndex,
 	installReadListenActiveHighlight,
 	invalidateReadListenPositionIndex,
 	type ResolvedReadListenAnchor,
-} from "@/lib/read-listen/text-anchor";
-import { findReadListenCueNearCharacter } from "@/lib/read-listen/text-position";
+} from "./text-anchor";
+import { findReadListenCueNearCharacter } from "./text-position";
 import {
 	type ReadListenTimelineCue,
 	toReaderSectionReference,
-} from "@/lib/read-listen/timeline";
-import type { client } from "@/utils/orpc";
+} from "./timeline";
 
 const MAX_ANCHOR_FRAMES = 30;
 const ENTRY_NAVIGATION_RETRY_FRAMES = 8;
@@ -139,9 +138,7 @@ function semanticReaderAnchor(
 	return { ...target, sectionReference, occurrence };
 }
 
-type AudiobookDetails = Awaited<
-	ReturnType<typeof client.audiobooks.getDetails>
->;
+type AudiobookDetails = ReadListenAudiobook;
 
 export function LoadReadListenAudiobook({
 	details,
@@ -163,14 +160,12 @@ function LoadReadListenAudiobookOnMount({
 }: {
 	details: AudiobookDetails;
 }) {
-	const audiobook = useAudioPlayerBook();
-	const { loadAudiobook, setExpanded } = useAudioPlayerActions();
+	const { audiobookUuid } = useReadListenAudioState();
+	const { load, release } = useReadListenAudioActions();
 
 	useMountEffect(() => {
-		if (audiobook?.uuid !== details.uuid) {
-			loadAudiobook(toPlayerData(details), { autoplay: false });
-		}
-		return () => setExpanded(false);
+		if (audiobookUuid !== details.uuid) load(details);
+		return release;
 	});
 	return null;
 }
@@ -358,7 +353,7 @@ export function ReadListenSentenceSeeking({
 		}>
 	>;
 }) {
-	const { seekTo } = useAudioPlayerActions();
+	const { seekTo } = useReadListenAudioActions();
 
 	useMountEffect(() => {
 		const surface = surfaceRef.current;
@@ -393,7 +388,7 @@ export function SeekReadListenFromText({
 	sourceFormat: ReaderSourceFormat;
 	onSettled: (cue: ReadListenTimelineCue | undefined) => void;
 }) {
-	const { seekTo } = useAudioPlayerActions();
+	const { seekTo } = useReadListenAudioActions();
 
 	useMountEffect(() => {
 		let cancelled = false;

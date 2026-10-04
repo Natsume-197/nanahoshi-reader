@@ -1,9 +1,9 @@
 import {
 	getCharacterCount,
 	sourceOffsetForCharacterCount,
-} from "@/features/reader/document/processing/character-count";
-import { getParagraphNodes } from "@/features/reader/document/processing/get-paragraph-nodes";
-import type { ReaderPosition, Section } from "@/features/reader/document/types";
+} from "../document/processing/character-count";
+import { getParagraphNodes } from "../document/processing/get-paragraph-nodes";
+import type { ReaderPosition, Section } from "../document/types";
 import { createReaderPositionCore } from "./reader-position";
 
 function scopeFor(node: Node, root: Element, sections: readonly Section[]) {

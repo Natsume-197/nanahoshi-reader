@@ -1,26 +1,25 @@
 import { useMemo, useRef, useSyncExternalStore } from "react";
-import type { LazyHtmlBook } from "@/features/reader/document/lazy-html-book";
+import type { LazyHtmlBook } from "../document/lazy-html-book";
 import {
 	type LoadedReaderBook,
 	loadBookForReader,
-} from "@/features/reader/document/load-book";
-import { loadPdfBytes } from "@/features/reader/document/load-pdf-bytes";
+} from "../document/load-book";
+import { loadPdfBytes } from "../document/load-pdf-bytes";
 import {
 	createPdfSections,
 	type PdfReaderSource,
-} from "@/features/reader/document/pdf-source";
-import { formatBookDataHtml } from "@/features/reader/document/processing/format-book-data-html";
+} from "../document/pdf-source";
+import { formatBookDataHtml } from "../document/processing/format-book-data-html";
 import type {
 	ReaderBookData,
 	ReaderPosition,
 	ReaderSourceFormat,
-} from "@/features/reader/document/types";
-import type { ReaderSettings } from "@/features/reader/presentation/settings";
-import { readerColumnHeight } from "@/features/reader/renderers/shared/viewport";
-import { resolveReadingPosition } from "@/features/reader/session/reader-position";
-import { loadLocalReadingPosition } from "@/features/reader/session/reader-session";
-import { getCoverFilename, getCoverUrl } from "@/utils/covers";
-import { client } from "@/utils/orpc";
+} from "../document/types";
+import { readerApi, readerHost } from "../host/reader-host";
+import type { ReaderSettings } from "../presentation/settings";
+import { readerColumnHeight } from "../renderers/shared/viewport";
+import { resolveReadingPosition } from "../session/reader-position";
+import { loadLocalReadingPosition } from "../session/reader-session";
 
 export type LoadState =
 	| { phase: "loading" | "parsing" }
@@ -114,8 +113,8 @@ export function useBookLoader({
 					try {
 						const localPosition = loadLocalReadingPosition(uuid);
 						// Server progress is fetched in parallel with download and parsing.
-						const serverProgressPromise = client.readingProgress
-							.getProgress({ bookUuid: uuid }, { signal })
+						const serverProgressPromise = readerApi()
+							.readingProgress.getProgress({ bookUuid: uuid }, { signal })
 							.then((progress) => ({
 								exploredCharCount: progress?.exploredCharCount ?? 0,
 								bookCharCount: progress?.bookCharCount ?? 0,
@@ -303,6 +302,6 @@ export function useBookLoader({
 }
 
 function pdfPreviewUrl(cover: string | null | undefined) {
-	const filename = getCoverFilename(cover);
-	return filename ? getCoverUrl(filename, 1_200) : undefined;
+	const filename = cover?.split("/").pop();
+	return filename ? readerHost().coverUrl(filename, 1_200) : undefined;
 }

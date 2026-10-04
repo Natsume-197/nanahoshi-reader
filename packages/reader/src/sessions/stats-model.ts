@@ -1,8 +1,4 @@
-import {
-	addDays,
-	daysBetween,
-	streaks,
-} from "@/features/reading-sessions/reading-history-model";
+import { addDays, daysBetween, streaks } from "./reading-history-model";
 
 export type StatsView = "all" | "reading" | "listening";
 export type StatsPeriod = "week" | "month" | "year";

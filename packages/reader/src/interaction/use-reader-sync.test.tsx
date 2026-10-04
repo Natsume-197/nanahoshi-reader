@@ -1,20 +1,15 @@
-import { renderBindingHook } from "@/test-utils/render-binding-hook";
-import "@/test-utils/setup-dom";
+import { renderBindingHook } from "@nanahoshi/test-utils/render-binding-hook";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, expect, mock, test } from "bun:test";
 import { act, cleanup } from "@testing-library/react";
+import { bindFakeReaderHost } from "../host/fake-reader-host";
 
 const saveProgress = mock(async (_input: unknown) => {});
 const getProgress = mock(async (_input: unknown): Promise<unknown> => null);
-mock.module("@/utils/orpc", () => ({
-	client: {
-		readingProgress: { saveProgress, getProgress },
-		presence: { clearActivity: async () => {} },
-	},
-}));
-mock.module("@/lib/invalidate-progress", () => ({
-	invalidateReadingProgress: () => {},
-	invalidateRecommendations: () => {},
-}));
+bindFakeReaderHost({
+	readingProgress: { saveProgress, getProgress },
+	presence: { clearActivity: async () => {} },
+});
 const { useReaderSync } = await import("./use-reader-sync");
 const counts = () => ({
 	exploredCharCount: 10,

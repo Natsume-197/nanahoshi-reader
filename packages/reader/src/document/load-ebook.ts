@@ -1,8 +1,8 @@
 import { openEbook } from "@nanahoshi/ebook-parser";
-import type { ReaderBookData } from "@/features/reader/document/types";
 import { adaptHtmlEbook } from "./html-ebook.adapter";
 import { adaptPagedEbook } from "./paged-ebook.adapter";
 import type { ReaderBookFacts } from "./reader-book-cache";
+import type { ReaderBookData } from "./types";
 
 export async function loadEbook(
 	uuid: string,

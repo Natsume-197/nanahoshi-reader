@@ -1,21 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import { useAudioPlayerState } from "@/context/audio-player-context";
+import { readerQueryUtils } from "../host/reader-host";
+import { m } from "../i18n/paraglide/messages";
+import { type ReadListenAudiobook, useReadListenAudioState } from "./audio";
 import {
 	createReadListenTimeline,
 	isReadListenUnsyncedStretch,
 	type ReadListenTimelineCue,
 	resolveReadListenTimelinePosition,
-} from "@/lib/read-listen/timeline";
-import { m } from "@/paraglide/messages";
-import { type client, orpc } from "@/utils/orpc";
+} from "./timeline";
 
 const NIL_UUID = "00000000-0000-4000-8000-000000000000";
 
 export type ReadListenPlaybackSession = {
 	status: "empty" | "loading" | "ready" | "unavailable";
 	statusText: string;
-	details: Awaited<ReturnType<typeof client.audiobooks.getDetails>> | null;
+	details: ReadListenAudiobook | null;
 	timeline: ReadListenTimelineCue[];
 	activeCue: ReadListenTimelineCue | undefined;
 	activeCueIndex: number;
@@ -39,13 +39,15 @@ export function useReadListenPlaybackSession({
 	pairUuid: string;
 	ebookUuid: string;
 }): ReadListenPlaybackSession {
-	const player = useAudioPlayerState();
+	const player = useReadListenAudioState();
 	const sessionQuery = useQuery(
-		orpc.readListen.getSession.queryOptions({ input: { pairUuid, ebookUuid } }),
+		readerQueryUtils().readListen.getSession.queryOptions({
+			input: { pairUuid, ebookUuid },
+		}),
 	);
 	const audiobookUuid = sessionQuery.data?.pair.audiobookUuid;
 	const detailsQuery = useQuery({
-		...orpc.audiobooks.getDetails.queryOptions({
+		...readerQueryUtils().audiobooks.getDetails.queryOptions({
 			input: { uuid: audiobookUuid ?? NIL_UUID },
 		}),
 		enabled: Boolean(audiobookUuid),
@@ -68,7 +70,7 @@ export function useReadListenPlaybackSession({
 		}
 	}, [detailsQuery.data, sessionQuery.data]);
 	const { timeline } = timelineResult;
-	const isAudiobookLoaded = player.audiobook?.uuid === audiobookUuid;
+	const isAudiobookLoaded = player.audiobookUuid === audiobookUuid;
 	const position =
 		isAudiobookLoaded && timeline.length > 0
 			? resolveReadListenTimelinePosition(
@@ -131,7 +133,7 @@ export function useReadListenPlaybackSession({
 		unsynced,
 		isAudiobookLoaded,
 		isPlaying: player.isPlaying,
-		playbackRate: player.speed,
+		playbackRate: player.playbackRate,
 		globalCurrentTime: player.globalCurrentTime,
 		alignmentRevision: sessionQuery.data?.alignment.createdAt ?? "pending",
 		retry,

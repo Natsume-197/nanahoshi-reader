@@ -1,32 +1,28 @@
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { type RefObject, useCallback, useMemo, useRef, useState } from "react";
-import { PlayerHostReadListenBridge } from "@/components/audio-player/player-host";
+import type { ReaderSourceFormat, Section } from "../document/types";
+import { readerApi } from "../host/reader-host";
+import { m } from "../i18n/paraglide/messages";
+import type { ReaderTheme } from "../presentation/settings";
+import type { BookReaderApi } from "../reader-contract";
+import {
+	FOCUS_SENTENCE_NAVIGATION_EVENT,
+	type FocusSentenceNavigationDetail,
+} from "../renderers/focus/focus-navigation";
+import { ReadListenPlayerControls, useReadListenAudioActions } from "./audio";
 import {
 	ActiveReadListenCue,
 	LoadReadListenAudiobook,
 	ReadListenManualFollowPause,
 	ReadListenSentenceSeeking,
 	SeekReadListenFromText,
-} from "@/components/read-listen/read-listen-bindings";
-import { useReadListenPlaybackSession } from "@/components/read-listen/use-read-listen-playback-session";
-import { useAudioPlayerActions } from "@/context/audio-player-context";
-import type {
-	ReaderSourceFormat,
-	Section,
-} from "@/features/reader/document/types";
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
-import {
-	FOCUS_SENTENCE_NAVIGATION_EVENT,
-	type FocusSentenceNavigationDetail,
-} from "@/features/reader/renderers/focus/focus-navigation";
-import { useMountEffect } from "@/hooks/use-mount-effect";
-import { findReadListenCueNearCharacter } from "@/lib/read-listen/text-position";
+} from "./read-listen-bindings";
+import { findReadListenCueNearCharacter } from "./text-position";
 import {
 	type ReadListenTimelineCue,
 	toReaderSectionReference,
-} from "@/lib/read-listen/timeline";
-import { m } from "@/paraglide/messages";
-import { client } from "@/utils/orpc";
+} from "./timeline";
+import { useReadListenPlaybackSession } from "./use-read-listen-playback-session";
 
 export function readListenLineEndDelay(input: {
 	globalEndMs: number;
@@ -68,7 +64,8 @@ function ReadListenFocusLinePlayback({
 		}>
 	>;
 }) {
-	const { getGlobalCurrentTime, pause, play, seekTo } = useAudioPlayerActions();
+	const { getGlobalCurrentTime, pause, play, seekTo } =
+		useReadListenAudioActions();
 	const automaticallyPausedCueRef = useRef<ReadListenTimelineCue | undefined>(
 		undefined,
 	);
@@ -343,6 +340,7 @@ export function ReadListenRuntime({
 	}, []);
 	const playerContext = useMemo(
 		() => ({
+			pairUuid,
 			readerTheme: theme,
 			statusText: currentText,
 			onExitReadListen,
@@ -352,6 +350,7 @@ export function ReadListenRuntime({
 			onToggleSeekFromText: () => setSeekFromText((current) => !current),
 		}),
 		[
+			pairUuid,
 			currentText,
 			followText,
 			onExitReadListen,
@@ -368,7 +367,7 @@ export function ReadListenRuntime({
 				ebookUuid={ebookUuid}
 				pairUuid={pairUuid}
 			/>
-			<PlayerHostReadListenBridge context={playerContext} />
+			<ReadListenPlayerControls context={playerContext} />
 			<div className="sr-only" role="status" aria-live="polite">
 				{manualFollowSuspended ? m["read_listen.following_paused"]() : ""}
 			</div>
@@ -454,16 +453,16 @@ function ReadListenPresence({
 }) {
 	useMountEffect(() => {
 		const markActivity = () => {
-			client.presence
-				.markReadListenActivity({ pairUuid, ebookUuid })
+			readerApi()
+				.presence.markReadListenActivity({ pairUuid, ebookUuid })
 				.catch(() => {});
 		};
 		markActivity();
 		const interval = window.setInterval(markActivity, 30_000);
 		return () => {
 			window.clearInterval(interval);
-			client.presence
-				.clearActivity({ context: { keepalive: true } })
+			readerApi()
+				.presence.clearActivity({ context: { keepalive: true } })
 				.catch(() => {});
 		};
 	});

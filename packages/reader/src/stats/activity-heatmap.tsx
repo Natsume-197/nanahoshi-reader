@@ -1,11 +1,11 @@
-import { readingDuration } from "@/features/reading-sessions/reading-duration";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
+import { cn } from "@nanahoshi/ui/lib/utils";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
+import { readingDuration } from "../sessions/reading-duration";
+import type { HeatCell } from "../sessions/stats-model";
+import { rovingKey } from "../sessions/stats-shared";
 import type { Tone } from "./goal-gauge";
 import { HoverTip } from "./hover-tip";
-import type { HeatCell } from "./stats-model";
-import { rovingKey } from "./stats-shared";
 
 const LEVEL_MIX = ["", "30%", "55%", "78%", "100%"];
 

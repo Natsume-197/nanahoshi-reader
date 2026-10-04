@@ -1,12 +1,12 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import {
 	defaultReaderSettings,
 	getReaderTheme,
-} from "@/features/reader/presentation/settings";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
+} from "../../presentation/settings";
+import type { BookReaderApi } from "../../reader-contract";
 import { BookReaderContinuous } from "./book-reader-continuous";
 import { CharacterStatsCalculator } from "./character-stats-calculator";
 
@@ -305,7 +305,7 @@ describe("BookReaderContinuous vertical padding", () => {
 		).mockReturnValue(180);
 		let readerApi: BookReaderApi | null = null;
 		const reader = (
-			initialPosition?: import("@/features/reader/document/types").ReaderPosition,
+			initialPosition?: import("../../document/types").ReaderPosition,
 		) => (
 			<BookReaderContinuous
 				{...defaultReaderSettings}

@@ -1,12 +1,12 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { Modal } from "@nanahoshi/ui/components/modal";
+import { Switch } from "@nanahoshi/ui/components/switch";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
-import { Switch } from "@/components/ui/switch";
-import { Segmented } from "@/features/reading-sessions/segmented";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { client, orpc } from "@/utils/orpc";
+import { readerApi, readerQueryUtils } from "../host/reader-host";
+import { m } from "../i18n/paraglide/messages";
+import { Segmented } from "./segmented";
 import type { StatsGoals } from "./stats-model";
 
 const PRESETS = {
@@ -118,7 +118,7 @@ export function GoalEditor({
 	);
 	const mutation = useMutation({
 		mutationFn: () =>
-			client.readingSessions.setGoals({
+			readerApi().readingSessions.setGoals({
 				readingUnit,
 				reading: readingOn ? reading : null,
 				listeningMinutes: listeningOn ? listening : null,
@@ -126,7 +126,7 @@ export function GoalEditor({
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({
 				// Goals live in the preferences too, which the reader reads.
-				queryKey: orpc.readingSessions.key(),
+				queryKey: readerQueryUtils().readingSessions.key(),
 			});
 			onClose();
 		},

@@ -1,9 +1,9 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { useRef } from "react";
-import type { ReaderPresentation } from "@/features/reader/presentation/reader-presentation";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
+import type { ReaderPresentation } from "../presentation/reader-presentation";
+import type { BookReaderApi } from "../reader-contract";
 
 const { cleanup, fireEvent, renderHook } = await import(
 	"@testing-library/react"

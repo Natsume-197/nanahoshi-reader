@@ -1,19 +1,15 @@
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import { m } from "../../i18n/paraglide/messages";
 import {
 	type CustomReaderThemes,
 	getReaderTheme,
 	type ReaderTheme,
 	type ReaderThemeColors,
 	readerThemes,
-} from "@/features/reader/presentation/settings";
-import {
-	readerMix,
-	ThemedOption,
-	ThemedSelect,
-} from "@/features/reader/ui/controls/reader-controls";
-import { useMountEffect } from "@/hooks/use-mount-effect";
-import { useWindowEvent } from "@/hooks/use-window-event";
-import { m } from "@/paraglide/messages";
+} from "../../presentation/settings";
+import { readerMix, ThemedOption, ThemedSelect } from "./reader-controls";
 
 interface CustomThemeValue {
 	hexExpression: string;

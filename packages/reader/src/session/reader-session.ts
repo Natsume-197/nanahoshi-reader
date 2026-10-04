@@ -1,9 +1,9 @@
+import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
 import { useCallback, useRef, useState } from "react";
 import {
 	READER_POSITION_VERSION,
 	type ReaderPosition,
-} from "@/features/reader/document/types";
-import { useOnUnmount } from "@/hooks/use-on-unmount";
+} from "../document/types";
 
 import {
 	loadManualReadingPoint,

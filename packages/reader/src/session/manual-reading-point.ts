@@ -1,5 +1,5 @@
-import type { ReaderPosition } from "@/features/reader/document/types";
-import { READER_STORAGE_KEYS } from "@/features/reader/presentation/reader-storage";
+import type { ReaderPosition } from "../document/types";
+import { READER_STORAGE_KEYS } from "../presentation/reader-storage";
 
 export interface ManualReadingPoint {
 	manual: boolean;

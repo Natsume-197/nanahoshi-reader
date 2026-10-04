@@ -1,16 +1,16 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { ReaderPresentation } from "@/features/reader/presentation/reader-presentation";
+import type { ReaderPresentation } from "../../presentation/reader-presentation";
 import {
 	defaultReaderSettings,
 	getReaderTheme,
 	type ReaderSettings,
-} from "@/features/reader/presentation/settings";
-import { defaultVisualReaderSettings } from "@/features/reader/presentation/visual-settings";
+} from "../../presentation/settings";
+import { defaultVisualReaderSettings } from "../../presentation/visual-settings";
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
-const { setLocale } = await import("@/paraglide/runtime");
+const { setLocale } = await import("../../i18n/paraglide/runtime");
 
 const { constrainQuickSettingsDialogOffset, ReaderQuickSettings } =
 	await import("./reader-quick-settings");

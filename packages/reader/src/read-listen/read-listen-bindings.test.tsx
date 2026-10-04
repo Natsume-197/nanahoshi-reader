@@ -2,7 +2,8 @@ import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 import type { ComponentProps } from "react";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
+import { bindFakeReaderHost } from "../host/fake-reader-host";
+import type { BookReaderApi } from "../reader-contract";
 
 let activeAudiobookUuid: string | null = "audio-1";
 const loadAudiobook = mock(() => {});
@@ -17,20 +18,28 @@ function setReducedMotion(matches: boolean) {
 	});
 }
 
-mock.module("@/context/audio-player-context", () => ({
-	toPlayerData: (details: unknown) => details,
-	useAudioPlayerActions: () => ({
-		loadAudiobook,
-		seekTo,
-		setExpanded,
-	}),
-	useAudioPlayerBook: () =>
-		activeAudiobookUuid ? { uuid: activeAudiobookUuid } : null,
-	useAudioPlayerState: () => ({
-		audiobook: activeAudiobookUuid ? { uuid: activeAudiobookUuid } : null,
-		globalCurrentTime: 0,
-	}),
-}));
+bindFakeReaderHost(
+	{},
+	{
+		readListenAudio: {
+			useState: () => ({
+				audiobookUuid: activeAudiobookUuid,
+				isPlaying: false,
+				playbackRate: 1,
+				globalCurrentTime: 0,
+			}),
+			useActions: () => ({
+				load: loadAudiobook,
+				release: () => setExpanded(false),
+				seekTo,
+				play: () => {},
+				pause: () => {},
+				getGlobalCurrentTime: () => 0,
+			}),
+			Controls: () => null,
+		},
+	},
+);
 
 const { ActiveReadListenCue, LoadReadListenAudiobook, SeekReadListenFromText } =
 	await import("./read-listen-bindings");
@@ -382,7 +391,7 @@ describe("Read & Listen player bindings", () => {
 		);
 
 		expect(loadAudiobook).toHaveBeenCalledTimes(1);
-		expect(loadAudiobook).toHaveBeenCalledWith(details, { autoplay: false });
+		expect(loadAudiobook).toHaveBeenCalledWith(details);
 	});
 
 	test("collapses the player on reader exit", () => {

@@ -1,7 +1,7 @@
-import { readingDuration } from "@/features/reading-sessions/reading-duration";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
+import { cn } from "@nanahoshi/ui/lib/utils";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
+import { readingDuration } from "../sessions/reading-duration";
 import {
 	bestDay,
 	type FinishedBook,
@@ -10,7 +10,7 @@ import {
 	type StatsDay,
 	type StatsView,
 	secondsIn,
-} from "./stats-model";
+} from "../sessions/stats-model";
 import {
 	type Medium,
 	mediaOf,
@@ -18,7 +18,7 @@ import {
 	type Overview,
 	Section,
 	shortDate,
-} from "./stats-shared";
+} from "../sessions/stats-shared";
 
 interface RecordRow {
 	label: string;

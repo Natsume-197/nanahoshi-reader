@@ -1,24 +1,21 @@
 import { lazy, type ReactNode, type RefObject, Suspense } from "react";
-import type { LazyHtmlBook } from "@/features/reader/document/lazy-html-book";
-import type { PdfReaderSource } from "@/features/reader/document/pdf-source";
+import type { LazyHtmlBook } from "../document/lazy-html-book";
+import type { PdfReaderSource } from "../document/pdf-source";
 import type {
 	ReaderBookData,
 	ReaderPosition,
 	SectionWithProgress,
-} from "@/features/reader/document/types";
-import type { ReaderPresentation } from "@/features/reader/presentation/reader-presentation";
-import type {
-	ReaderSettings,
-	ReaderTheme,
-} from "@/features/reader/presentation/settings";
-import type { VisualReaderSettings } from "@/features/reader/presentation/visual-settings";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
-import { BookReaderContinuous } from "@/features/reader/renderers/continuous/book-reader-continuous";
-import { BookReaderFocus } from "@/features/reader/renderers/focus/book-reader-focus";
-import { BookReaderPaginated } from "@/features/reader/renderers/paginated/book-reader-paginated";
-import { BookReaderVisual } from "@/features/reader/renderers/visual/book-reader-visual";
-import { useTextReaderDocument } from "@/features/reader/session/use-text-reader-document";
-import { ReaderLoadingOverlay } from "@/features/reader/ui/chrome/reader-loading-overlay";
+} from "../document/types";
+import type { ReaderPresentation } from "../presentation/reader-presentation";
+import type { ReaderSettings, ReaderTheme } from "../presentation/settings";
+import type { VisualReaderSettings } from "../presentation/visual-settings";
+import type { BookReaderApi } from "../reader-contract";
+import { useTextReaderDocument } from "../session/use-text-reader-document";
+import { ReaderLoadingOverlay } from "../ui/chrome/reader-loading-overlay";
+import { BookReaderContinuous } from "./continuous/book-reader-continuous";
+import { BookReaderFocus } from "./focus/book-reader-focus";
+import { BookReaderPaginated } from "./paginated/book-reader-paginated";
+import { BookReaderVisual } from "./visual/book-reader-visual";
 
 const BookReaderPdf = lazy(() =>
 	import("./pdf/book-reader-pdf").then((module) => ({

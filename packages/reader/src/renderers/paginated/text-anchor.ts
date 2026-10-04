@@ -1,9 +1,9 @@
 import {
 	countTextCharactersBeforeOffset,
 	getCharacterCount,
-} from "@/features/reader/document/processing/character-count";
-import { getParagraphNodes } from "@/features/reader/document/processing/get-paragraph-nodes";
-import type { ReaderTextAnchor } from "@/features/reader/document/types";
+} from "../../document/processing/character-count";
+import { getParagraphNodes } from "../../document/processing/get-paragraph-nodes";
+import type { ReaderTextAnchor } from "../../document/types";
 
 type TextPoint = {
 	node: Text;

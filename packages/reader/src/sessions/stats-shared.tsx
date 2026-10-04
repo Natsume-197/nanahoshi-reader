@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
-import type { client } from "@/utils/orpc";
+import type { ReaderApi } from "../host/reader-host";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
 import type { StatsGoals, StatsView } from "./stats-model";
 
 export type Overview = Awaited<
-	ReturnType<typeof client.readingSessions.overview>
+	ReturnType<ReaderApi["readingSessions"]["overview"]>
 >;
 export type Medium = "reading" | "listening";
 

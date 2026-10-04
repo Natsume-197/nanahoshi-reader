@@ -1,7 +1,8 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { ORPCError } from "@orpc/client";
+import { bindFakeReaderHost } from "../host/fake-reader-host";
 
 process.env.VITE_SERVER_URL = "http://localhost:3000";
 process.env.VITE_WEB_URL = "http://localhost:3001";
@@ -46,14 +47,12 @@ const setSetting = mock(async () => {
 	return { updatedAt: serverUpdatedAt };
 });
 
-mock.module("@/utils/orpc", () => ({
-	client: {
-		userSettings: {
-			get: getSetting,
-			set: setSetting,
-		},
+bindFakeReaderHost({
+	userSettings: {
+		get: getSetting,
+		set: setSetting,
 	},
-}));
+});
 
 const {
 	hasPendingReaderProfileConflict,

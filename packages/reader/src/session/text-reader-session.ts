@@ -2,11 +2,11 @@ import type {
 	ReaderPosition,
 	Section,
 	SectionWithProgress,
-} from "@/features/reader/document/types";
+} from "../document/types";
 import {
 	createReaderPositionCore,
 	type ReaderPositionRestorePlan,
-} from "@/features/reader/session/reader-position";
+} from "./reader-position";
 
 export interface TextReaderSectionRange {
 	startCharacter: number;

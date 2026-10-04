@@ -3,21 +3,21 @@ import type {
 	HtmlContent,
 	HtmlNavigationItem,
 } from "@nanahoshi/ebook-parser";
-import { formatStyleSheet } from "@/features/reader/document/processing/format-style-sheet";
-import { mapConcurrent } from "@/features/reader/document/processing/map-concurrent";
-import { recountBookData } from "@/features/reader/document/processing/recount-book-data";
-import { sanitizeStoredBookHtml } from "@/features/reader/document/processing/sanitize-html";
+import { classifyContentForm } from "./content-form";
+import { formatStyleSheet } from "./processing/format-style-sheet";
+import { mapConcurrent } from "./processing/map-concurrent";
+import { recountBookData } from "./processing/recount-book-data";
+import { sanitizeStoredBookHtml } from "./processing/sanitize-html";
+import {
+	applyReaderBookFacts,
+	type ReaderBookFacts,
+} from "./reader-book-cache";
 import {
 	BOOK_SANITIZE_VERSION,
 	type ReaderBookData,
 	type ReaderSourceFormat,
 	type Section,
-} from "@/features/reader/document/types";
-import { classifyContentForm } from "./content-form";
-import {
-	applyReaderBookFacts,
-	type ReaderBookFacts,
-} from "./reader-book-cache";
+} from "./types";
 
 const RESOURCE_HREF =
 	/(?:ebook-resource:|kindle:(?:embed|flow):)[^\s"'()<>]+/gi;

@@ -1,5 +1,6 @@
-import { readBlobWithProgress } from "@/features/reader/document/processing/fetch-with-progress";
-import { client } from "@/utils/orpc";
+import { readerApi, readerHost } from "../host/reader-host";
+import { fetchReaderFile } from "./fetch-reader-file";
+import { readBlobWithProgress } from "./processing/fetch-with-progress";
 import {
 	canCacheReaderBook,
 	getCachedReaderBookFile,
@@ -37,11 +38,11 @@ export async function loadPdfBytes({
 	if (cached) return cached.arrayBuffer();
 
 	onDownloadProgress(0);
-	const { url } = await client.files.getReaderUrl(
+	const { url } = await readerApi().files.getReaderUrl(
 		{ uuid, serverId },
 		{ signal },
 	);
-	const response = await fetch(url, { credentials: "include", signal });
+	const response = await fetchReaderFile(url, signal);
 	if (!response.ok) {
 		throw new Error(`Download failed with status ${response.status}`);
 	}
@@ -51,6 +52,7 @@ export async function loadPdfBytes({
 		fileSizeBytes,
 	);
 	signal?.throwIfAborted();
-	if (cacheKey) void putCachedReaderBookFile(cacheKey, blob, cacheGeneration);
+	if (cacheKey && readerHost().cacheBookFiles !== false)
+		void putCachedReaderBookFile(cacheKey, blob, cacheGeneration);
 	return blob.arrayBuffer();
 }

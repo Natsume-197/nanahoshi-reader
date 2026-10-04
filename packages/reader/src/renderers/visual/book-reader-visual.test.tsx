@@ -1,11 +1,11 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
 import {
 	defaultReaderSettings,
 	getReaderTheme,
-} from "@/features/reader/presentation/settings";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
+} from "../../presentation/settings";
+import type { BookReaderApi } from "../../reader-contract";
 import { BookReaderVisual } from "./book-reader-visual";
 
 class TestIntersectionObserver {

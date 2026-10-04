@@ -1,15 +1,15 @@
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import type { RefObject } from "react";
 import { useCallback, useRef } from "react";
-import type { FuriganaStyle } from "@/features/reader/presentation/settings";
-import type { FocusSentence } from "@/features/reader/renderers/focus/focus-sentences";
+import type { FuriganaStyle } from "../../presentation/settings";
+import { handleReaderContentClick } from "../shared/reader-content-click";
+import type { FocusSentence } from "./focus-sentences";
 import {
 	insertSentenceIndicator,
 	prepareTypewriter,
 	runTypewriter,
 	type TypewriterHandle,
-} from "@/features/reader/renderers/focus/focus-typewriter";
-import { handleReaderContentClick } from "@/features/reader/renderers/shared/reader-content-click";
-import { useMountEffect } from "@/hooks/use-mount-effect";
+} from "./focus-typewriter";
 
 interface FocusSentenceViewProps {
 	sentence: FocusSentence;

@@ -1,12 +1,13 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { JSDOM } from "jsdom";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
-import { FOCUS_SENTENCE_NAVIGATION_EVENT } from "@/features/reader/renderers/focus/focus-navigation";
+import { bindFakeReaderHost } from "../host/fake-reader-host";
+import type { BookReaderApi } from "../reader-contract";
+import { FOCUS_SENTENCE_NAVIGATION_EVENT } from "../renderers/focus/focus-navigation";
 import {
 	rememberReadListenReaderEntry,
 	rememberReadListenReaderPosition,
-} from "@/lib/read-listen/reader-session";
+} from "./reader-session";
 
 let playerTime = 0;
 let playerPlaying = true;
@@ -72,8 +73,8 @@ const cues = [
 ];
 
 mock.module("@tanstack/react-query", () => ({
-	useQuery: (options: { queryKey: string[] }) =>
-		options.queryKey[0] === "read-listen-session"
+	useQuery: (options: { queryKey: unknown[] }) =>
+		JSON.stringify(options.queryKey).includes("getSession")
 			? {
 					data: {
 						pair: { audiobookUuid: "audio-1" },
@@ -93,56 +94,39 @@ mock.module("@tanstack/react-query", () => ({
 				},
 }));
 
-mock.module("@/utils/orpc", () => ({
-	client: {
+bindFakeReaderHost(
+	{
 		presence: {
 			markReadListenActivity: () => Promise.resolve(),
 			clearActivity: () => Promise.resolve(),
 		},
+		// Queries are mocked above; these only give the query keys a path.
+		readListen: { getSession: () => Promise.resolve(undefined as never) },
+		audiobooks: { getDetails: () => Promise.resolve(undefined as never) },
 	},
-	orpc: {
-		readListen: {
-			getSession: {
-				queryOptions: () => ({ queryKey: ["read-listen-session"] }),
+	{
+		readListenAudio: {
+			useState: () => ({
+				audiobookUuid: "audio-1",
+				isPlaying: playerPlaying,
+				playbackRate: 1,
+				globalCurrentTime: playerTime,
+			}),
+			useActions: () => ({
+				load: () => {},
+				release: () => {},
+				seekTo,
+				play,
+				pause,
+				getGlobalCurrentTime: () => playerTime,
+			}),
+			Controls: ({ context }) => {
+				capturedReadListen = context as typeof capturedReadListen;
+				return null;
 			},
 		},
-		audiobooks: {
-			getDetails: {
-				queryOptions: () => ({ queryKey: ["audiobook-details"] }),
-			},
-		},
 	},
-}));
-
-mock.module("@/context/audio-player-context", () => ({
-	toPlayerData: (details: unknown) => details,
-	useAudioPlayerActions: () => ({
-		loadAudiobook: () => {},
-		seekTo,
-		getGlobalCurrentTime: () => playerTime,
-		pause,
-		play,
-		setExpanded: () => {},
-	}),
-	useAudioPlayerBook: () => ({ uuid: "audio-1" }),
-	useAudioPlayerState: () => ({
-		audiobook: { uuid: "audio-1" },
-		globalCurrentTime: playerTime,
-		isPlaying: playerPlaying,
-		speed: 1,
-	}),
-}));
-
-mock.module("@/components/audio-player/player-host", () => ({
-	PlayerHostReadListenBridge: ({
-		context,
-	}: {
-		context: typeof capturedReadListen;
-	}) => {
-		capturedReadListen = context;
-		return null;
-	},
-}));
+);
 
 const { ReadListenRuntime, readListenLineEndDelay, readListenLineStartTime } =
 	await import("./read-listen-runtime");

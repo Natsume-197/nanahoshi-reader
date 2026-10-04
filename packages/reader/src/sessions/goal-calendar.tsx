@@ -1,13 +1,13 @@
-import { CaretLeft, CaretRight, Flag } from "@phosphor-icons/react";
-import { type CSSProperties, type ReactNode, useState } from "react";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
+} from "@nanahoshi/ui/components/popover";
+import { cn } from "@nanahoshi/ui/lib/utils";
+import { CaretLeft, CaretRight, Flag } from "@phosphor-icons/react";
+import { type CSSProperties, type ReactNode, useState } from "react";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
 import {
 	addDays,
 	daysBetween,

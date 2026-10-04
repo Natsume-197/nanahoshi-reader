@@ -1,4 +1,4 @@
-import { m } from "@/paraglide/messages";
+import { m } from "../i18n/paraglide/messages";
 
 export type Medium = "reading" | "listening";
 

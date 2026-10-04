@@ -2,7 +2,7 @@ import {
 	READER_POSITION_VERSION,
 	type ReaderPosition,
 	type Section,
-} from "@/features/reader/document/types";
+} from "../document/types";
 
 /**
  * The one semantic coordinate shared by loading, sync, every renderer and

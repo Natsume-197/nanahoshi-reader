@@ -1,9 +1,9 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { BookOpen, Flag, Headphones, Plus } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
-import { usePlayAudiobook } from "@/components/audio-player/use-play-audiobook";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
+import { readerHost } from "../host/reader-host";
+import { m } from "../i18n/paraglide/messages";
+import { AppLink } from "../ui/app-link";
 import { type HistoryCopy, historyCopy, type Medium } from "./history-copy";
 import type { GoalStatus } from "./reading-history-model";
 
@@ -107,10 +107,10 @@ export function EmptyHistory({
 					<ListenButton bookUuid={bookUuid} copy={copy} />
 				) : (
 					<Button asChild size="lg">
-						<Link to="/reader/$uuid" params={{ uuid: bookUuid }}>
+						<AppLink href={`/reader/${bookUuid}`}>
 							<BookOpen aria-hidden="true" weight="bold" />
 							{copy.emptyStart()}
-						</Link>
+						</AppLink>
 					</Button>
 				)}
 				<Button variant="secondary" size="lg" onClick={onAddSession}>
@@ -129,7 +129,7 @@ function ListenButton({
 	bookUuid: string;
 	copy: HistoryCopy;
 }) {
-	const play = usePlayAudiobook();
+	const play = readerHost().usePlayAudiobook();
 	return (
 		<Button size="lg" onClick={() => void play(bookUuid)}>
 			<Headphones aria-hidden="true" weight="bold" />

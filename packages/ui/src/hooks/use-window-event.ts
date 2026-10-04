@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useMountEffect } from "@/hooks/use-mount-effect";
+import { useMountEffect } from "./use-mount-effect";
 
 /**
  * Declaratively subscribe to a window event. The handler ref is kept

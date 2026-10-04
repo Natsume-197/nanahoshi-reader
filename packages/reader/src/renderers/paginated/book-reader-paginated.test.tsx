@@ -1,4 +1,4 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, describe, expect, test } from "bun:test";
 import {
 	act,
@@ -7,12 +7,12 @@ import {
 	render,
 	waitFor,
 } from "@testing-library/react";
-import type { LazyHtmlBook } from "@/features/reader/document/lazy-html-book";
+import type { LazyHtmlBook } from "../../document/lazy-html-book";
 import {
 	defaultReaderSettings,
 	getReaderTheme,
-} from "@/features/reader/presentation/settings";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
+} from "../../presentation/settings";
+import type { BookReaderApi } from "../../reader-contract";
 import {
 	BookReaderPaginated,
 	computeViewport,

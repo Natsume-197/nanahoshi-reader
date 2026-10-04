@@ -1,11 +1,8 @@
-import {
-	niceMaximum,
-	timeMaximum,
-} from "@/features/reading-sessions/reading-history-model";
-import { cn } from "@/lib/utils";
+import { cn } from "@nanahoshi/ui/lib/utils";
+import { niceMaximum, timeMaximum } from "../sessions/reading-history-model";
+import type { SeriesPoint, StatsView } from "../sessions/stats-model";
+import { rovingKey } from "../sessions/stats-shared";
 import { TONE_BG } from "./goal-gauge";
-import type { SeriesPoint, StatsView } from "./stats-model";
-import { rovingKey } from "./stats-shared";
 
 export type TrendMetric = "time" | "characters";
 

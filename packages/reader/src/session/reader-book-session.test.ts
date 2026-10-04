@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
-import type { ReaderBookData } from "@/features/reader/document/types";
+import type { ReaderBookData } from "../document/types";
 import { createReaderBookSession } from "./reader-book-session";
 
 const data = { uuid: "book" } as ReaderBookData;

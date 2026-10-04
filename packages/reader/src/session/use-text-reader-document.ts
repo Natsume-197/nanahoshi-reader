@@ -1,9 +1,9 @@
 import { useMemo, useSyncExternalStore } from "react";
-import type { Section } from "@/features/reader/document/types";
+import type { Section } from "../document/types";
 import {
 	type FocusDocument,
 	loadFocusDocument,
-} from "@/features/reader/renderers/focus/focus-sentences";
+} from "../renderers/focus/focus-sentences";
 
 /**
  * Owns the indexed text document for a reflowable reading session. It lives

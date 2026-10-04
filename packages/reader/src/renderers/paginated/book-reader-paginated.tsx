@@ -1,38 +1,35 @@
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { type CSSProperties, useMemo, useRef, useState } from "react";
-import type { LazyHtmlBook } from "@/features/reader/document/lazy-html-book";
-import { mergeImageOnlySectionRuns } from "@/features/reader/document/merge-image-sections";
-import { refitImageWidths } from "@/features/reader/document/processing/image-dimensions";
+import type { LazyHtmlBook } from "../../document/lazy-html-book";
+import { mergeImageOnlySectionRuns } from "../../document/merge-image-sections";
+import { refitImageWidths } from "../../document/processing/image-dimensions";
 import {
 	type ReaderPosition,
 	type ReaderTextAnchor,
 	SECTION_REFERENCE_PREFIX,
-} from "@/features/reader/document/types";
-import type { BaseReaderProps } from "@/features/reader/reader-contract";
-import { PageManagerPaginated } from "@/features/reader/renderers/paginated/page-manager-paginated";
-import { SectionCharacterStatsCalculator } from "@/features/reader/renderers/paginated/section-stats-calculator";
-import { swipePageFlipDirection } from "@/features/reader/renderers/paginated/swipe-page-flip";
-import { resolveReaderTextAnchorOffset } from "@/features/reader/renderers/paginated/text-anchor";
-import { handleReaderContentClick } from "@/features/reader/renderers/shared/reader-content-click";
-import { applyReaderDocumentChrome } from "@/features/reader/renderers/shared/reader-document-chrome";
-import { isReaderOverlayEvent } from "@/features/reader/renderers/shared/reader-overlay-event";
-import {
-	buildReaderClasses,
-	buildReaderStyle,
-} from "@/features/reader/renderers/shared/reader-style";
-import {
-	readerColumnHeightCss,
-	viewportHeight,
-	viewportWidth,
-} from "@/features/reader/renderers/shared/viewport";
+} from "../../document/types";
+import type { BaseReaderProps } from "../../reader-contract";
 import {
 	createReaderLayoutScheduler,
 	type ReaderLayoutScheduler,
 	useReaderSurfaceResize,
-} from "@/features/reader/session/reader-layout";
-import { createTextReaderSession } from "@/features/reader/session/text-reader-session";
-import { ReaderLoadingOverlay } from "@/features/reader/ui/chrome/reader-loading-overlay";
-import { useMountEffect } from "@/hooks/use-mount-effect";
-import { useWindowEvent } from "@/hooks/use-window-event";
+} from "../../session/reader-layout";
+import { createTextReaderSession } from "../../session/text-reader-session";
+import { ReaderLoadingOverlay } from "../../ui/chrome/reader-loading-overlay";
+import { handleReaderContentClick } from "../shared/reader-content-click";
+import { applyReaderDocumentChrome } from "../shared/reader-document-chrome";
+import { isReaderOverlayEvent } from "../shared/reader-overlay-event";
+import { buildReaderClasses, buildReaderStyle } from "../shared/reader-style";
+import {
+	readerColumnHeightCss,
+	viewportHeight,
+	viewportWidth,
+} from "../shared/viewport";
+import { PageManagerPaginated } from "./page-manager-paginated";
+import { SectionCharacterStatsCalculator } from "./section-stats-calculator";
+import { swipePageFlipDirection } from "./swipe-page-flip";
+import { resolveReaderTextAnchorOffset } from "./text-anchor";
 
 const PAGE_GAP = 40;
 

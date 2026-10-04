@@ -1,12 +1,12 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { cloneElement } from "react";
 import {
 	defaultReaderSettings,
 	getReaderTheme,
-} from "@/features/reader/presentation/settings";
-import { defaultVisualReaderSettings } from "@/features/reader/presentation/visual-settings";
+} from "../presentation/settings";
+import { defaultVisualReaderSettings } from "../presentation/visual-settings";
 import * as focusSentences from "./focus/focus-sentences";
 import { ReaderEngine } from "./reader-engine";
 

@@ -1,8 +1,8 @@
+import { useInterval } from "@nanahoshi/ui/hooks/use-interval";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { useRef } from "react";
-import { useInterval } from "@/hooks/use-interval";
-import { useMountEffect } from "@/hooks/use-mount-effect";
-import { useWindowEvent } from "@/hooks/use-window-event";
-import { client } from "@/utils/orpc";
+import { readerApi } from "../host/reader-host";
 
 // Discord-style "away": flip to idle after this long without interaction, back
 // to active on the next input. Checked on a coarse interval to stay cheap.
@@ -10,7 +10,9 @@ const IDLE_THRESHOLD_MS = 10 * 60_000;
 const CHECK_INTERVAL_MS = 30_000;
 
 function setIdle(idle: boolean) {
-	client.presence.setIdle({ idle }).catch(() => {});
+	readerApi()
+		.presence.setIdle({ idle })
+		.catch(() => {});
 }
 
 export function usePresenceIdle() {

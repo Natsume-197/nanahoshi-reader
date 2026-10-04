@@ -23,6 +23,10 @@ import { SpreadMode, useSpread } from "@embedpdf/plugin-spread/react";
 import { Viewport } from "@embedpdf/plugin-viewport/react";
 import type { ZoomScope } from "@embedpdf/plugin-zoom";
 import { useZoom, ZoomGestureWrapper } from "@embedpdf/plugin-zoom/react";
+import { Skeleton } from "@nanahoshi/ui/components/skeleton";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -32,25 +36,21 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
 	createPdfSections,
 	type PdfReaderSource,
-} from "@/features/reader/document/pdf-source";
+} from "../../document/pdf-source";
 import type {
 	ReaderPosition,
 	Section,
 	SectionWithProgress,
-} from "@/features/reader/document/types";
-import { usePdfNavigation } from "@/features/reader/interaction/use-pdf-navigation";
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
-import { ReaderHeader } from "@/features/reader/ui/chrome/reader-header";
-import { readerMix } from "@/features/reader/ui/controls/reader-controls";
-import { useMountEffect } from "@/hooks/use-mount-effect";
-import { useOnUnmount } from "@/hooks/use-on-unmount";
-import { useWindowEvent } from "@/hooks/use-window-event";
-import { m } from "@/paraglide/messages";
+} from "../../document/types";
+import { m } from "../../i18n/paraglide/messages";
+import { usePdfNavigation } from "../../interaction/use-pdf-navigation";
+import type { ReaderTheme } from "../../presentation/settings";
+import type { BookReaderApi } from "../../reader-contract";
+import { ReaderHeader } from "../../ui/chrome/reader-header";
+import { readerMix } from "../../ui/controls/reader-controls";
 import { PdfPageImageStore } from "./pdf-page-images";
 import { PdfPageNavigator } from "./pdf-page-navigator";
 import { type PdfBitmapStore, PdfPageRaster } from "./pdf-page-raster";

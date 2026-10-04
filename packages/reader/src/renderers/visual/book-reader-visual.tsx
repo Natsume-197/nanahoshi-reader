@@ -1,3 +1,6 @@
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import {
 	type CSSProperties,
 	memo,
@@ -10,20 +13,14 @@ import type {
 	ReaderPosition,
 	Section,
 	SectionWithProgress,
-} from "@/features/reader/document/types";
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
+} from "../../document/types";
+import type { ReaderTheme } from "../../presentation/settings";
 import type {
 	VisualLayout,
 	VisualReadingDirection,
-} from "@/features/reader/presentation/visual-settings";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
-import {
-	viewportHeight,
-	viewportWidth,
-} from "@/features/reader/renderers/shared/viewport";
-import { useMountEffect } from "@/hooks/use-mount-effect";
-import { useOnUnmount } from "@/hooks/use-on-unmount";
-import { useWindowEvent } from "@/hooks/use-window-event";
+} from "../../presentation/visual-settings";
+import type { BookReaderApi } from "../../reader-contract";
+import { viewportHeight, viewportWidth } from "../shared/viewport";
 import { findHorizontalStripPage } from "./strip-geometry";
 
 interface BookReaderVisualProps {

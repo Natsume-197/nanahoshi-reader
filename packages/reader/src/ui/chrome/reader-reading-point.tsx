@@ -1,14 +1,14 @@
+import { useDocumentEvent } from "@nanahoshi/ui/hooks/use-document-event";
 import { ArrowUUpLeft, BookmarkSimple } from "@phosphor-icons/react";
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { ReaderPosition, Section } from "@/features/reader/document/types";
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
+import type { ReaderPosition, Section } from "../../document/types";
+import { m } from "../../i18n/paraglide/messages";
+import type { ReaderTheme } from "../../presentation/settings";
 import {
 	rangeForReadingPoint,
 	readingPointForSelection,
-} from "@/features/reader/session/reading-point-dom";
-import { useDocumentEvent } from "@/hooks/use-document-event";
-import { m } from "@/paraglide/messages";
+} from "../../session/reading-point-dom";
 
 interface Props {
 	position?: ReaderPosition;

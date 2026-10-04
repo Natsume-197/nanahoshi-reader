@@ -1,4 +1,4 @@
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
+import type { ReaderTheme } from "../../presentation/settings";
 
 /**
  * Full-screen spinner shown while a reader mode measures the initial layout

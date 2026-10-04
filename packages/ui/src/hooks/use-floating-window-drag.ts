@@ -5,7 +5,7 @@ import {
 	useCallback,
 	useRef,
 } from "react";
-import { useWindowEvent } from "@/hooks/use-window-event";
+import { useWindowEvent } from "./use-window-event";
 
 export interface FloatingWindowOffset {
 	x: number;

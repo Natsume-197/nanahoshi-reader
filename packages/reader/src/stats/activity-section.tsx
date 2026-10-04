@@ -1,9 +1,7 @@
+import { Button } from "@nanahoshi/ui/components/button";
 import { X } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
-import { readingDuration } from "@/features/reading-sessions/reading-duration";
-import { m } from "@/paraglide/messages";
-import { ActivityHeatmap } from "./activity-heatmap";
-import { BookShareList } from "./book-share-list";
+import { m } from "../i18n/paraglide/messages";
+import { readingDuration } from "../sessions/reading-duration";
 import {
 	bookShares,
 	finishedIn,
@@ -12,7 +10,7 @@ import {
 	type StatsView,
 	secondsIn,
 	sessionsIn,
-} from "./stats-model";
+} from "../sessions/stats-model";
 import {
 	CARD,
 	formatDay,
@@ -20,7 +18,9 @@ import {
 	type Overview,
 	Section,
 	toneOf,
-} from "./stats-shared";
+} from "../sessions/stats-shared";
+import { ActivityHeatmap } from "./activity-heatmap";
+import { BookShareList } from "./book-share-list";
 
 function DayDetail({
 	day,

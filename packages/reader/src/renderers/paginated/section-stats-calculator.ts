@@ -1,8 +1,8 @@
-import { binarySearchNoNegative } from "@/features/reader/document/processing/binary-search";
-import { getCharacterCount } from "@/features/reader/document/processing/character-count";
-import { getParagraphNodes } from "@/features/reader/document/processing/get-paragraph-nodes";
-import { CharacterStatsCalculator } from "@/features/reader/renderers/continuous/character-stats-calculator";
-import { formatPos } from "@/features/reader/renderers/continuous/continuous-primitives";
+import { binarySearchNoNegative } from "../../document/processing/binary-search";
+import { getCharacterCount } from "../../document/processing/character-count";
+import { getParagraphNodes } from "../../document/processing/get-paragraph-nodes";
+import { CharacterStatsCalculator } from "../continuous/character-stats-calculator";
+import { formatPos } from "../continuous/continuous-primitives";
 
 export class SectionCharacterStatsCalculator {
 	readonly charCount: number;

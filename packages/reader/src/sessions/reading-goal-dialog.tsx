@@ -1,9 +1,9 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { Modal } from "@nanahoshi/ui/components/modal";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
-import { m } from "@/paraglide/messages";
-import { client } from "@/utils/orpc";
+import { readerApi } from "../host/reader-host";
+import { m } from "../i18n/paraglide/messages";
 import type { HistoryCopy } from "./history-copy";
 import { addDays } from "./reading-history-model";
 export function ReadingGoalDialog({
@@ -26,7 +26,11 @@ export function ReadingGoalDialog({
 	const [value, setValue] = useState(goalDate ?? addDays(today, 14));
 	const mutation = useMutation({
 		mutationFn: (next: string | null) =>
-			client.readingSessions.setGoal({ bookUuid, id: runId, goalDate: next }),
+			readerApi().readingSessions.setGoal({
+				bookUuid,
+				id: runId,
+				goalDate: next,
+			}),
 		onSuccess: onSaved,
 	});
 	return (

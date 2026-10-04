@@ -1,3 +1,6 @@
+import type { BookChapter } from "../tracking/chapters";
+
+export type { BookChapter };
 export type ReadingUnit = "chars" | "percent" | "audio";
 export type ChartPeriod = "week" | "month" | "all";
 
@@ -582,10 +585,6 @@ export function formatClock(seconds: number) {
 }
 
 /** A chapter start as a fraction of the book, shared by text and audio. */
-export interface BookChapter {
-	title: string | null;
-	start: number;
-}
 
 /** 1-based chapter holding a book position; null without chapters or before the first. */
 export function chapterAt(chapters: BookChapter[], position: number) {
@@ -593,41 +592,6 @@ export function chapterAt(chapters: BookChapter[], position: number) {
 	for (let i = 0; i < chapters.length; i++)
 		if ((chapters[i]?.start ?? 0) <= position + 1e-6) found = i + 1;
 	return found;
-}
-
-/**
- * The reader's table of contents as book fractions. Only labelled top-level
- * sections count, so covers and title pages do not become "Chapter 1".
- */
-export function readerChapters(
-	sections: {
-		label?: string;
-		startCharacter?: number;
-		parentChapter?: string;
-	}[],
-	totalCharacters: number,
-): BookChapter[] | null {
-	if (totalCharacters <= 0) return null;
-	const chapters = sections
-		.filter(
-			(s) => s.label && !s.parentChapter && s.startCharacter !== undefined,
-		)
-		.map((s) => ({
-			title: s.label?.trim().slice(0, 300) || null,
-			start: Math.min(
-				1,
-				Math.max(0, (s.startCharacter ?? 0) / totalCharacters),
-			),
-		}))
-		.sort((a, b) => a.start - b.start)
-		.slice(0, 500);
-	// Cover, title page and contents are listed too; tiny leading entries are not chapters.
-	while (
-		chapters.length > 1 &&
-		(chapters[1]?.start ?? 1) - (chapters[0]?.start ?? 0) < 0.01
-	)
-		chapters.shift();
-	return chapters.length ? chapters : null;
 }
 
 /** Seconds from "m:ss" or "h:mm:ss", the inverse of formatClock; null when unreadable. */

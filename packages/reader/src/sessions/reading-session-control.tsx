@@ -1,3 +1,12 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { Modal } from "@nanahoshi/ui/components/modal";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@nanahoshi/ui/components/popover";
+import { useIsMobile } from "@nanahoshi/ui/hooks/use-mobile";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import {
 	CaretRight,
 	ChartBar,
@@ -9,22 +18,14 @@ import {
 	Timer,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { type CSSProperties, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import { GoalEditor } from "@/features/reading-stats/goal-editor";
-import { TONES } from "@/features/reading-stats/stats-shared";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
-import { orpc } from "@/utils/orpc";
+import { readerQueryUtils } from "../host/reader-host";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
+import type { TrackingMode } from "../tracking/session-clock";
+import type { ReadingTracker } from "../tracking/use-reading-tracker";
+import { AppLink } from "../ui/app-link";
+import { GoalEditor } from "./goal-editor";
 import { clockParts, readingDuration } from "./reading-duration";
 import { ReadingHistory } from "./reading-history";
 import { formatAmount } from "./reading-history-chart";
@@ -37,10 +38,9 @@ import {
 	timeFor,
 } from "./reading-history-model";
 import { Segmented } from "./segmented";
-import type { TrackingMode } from "./session-clock";
 import { DailyGoalCard, ProgressRing } from "./session-goal";
 import { readingGoalProgress, sessionSpeed } from "./session-panel-model";
-import type { ReadingTracker } from "./use-reading-tracker";
+import { TONES } from "./stats-shared";
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const number = (value: number) =>
@@ -49,7 +49,7 @@ const number = (value: number) =>
 function useBookHistory(bookUuid: string) {
 	const [zone] = useState(timeZone);
 	return useQuery(
-		orpc.readingSessions.history.queryOptions({
+		readerQueryUtils().readingSessions.history.queryOptions({
 			input: { bookUuid, timeZone: zone },
 		}),
 	);
@@ -58,7 +58,9 @@ function useBookHistory(bookUuid: string) {
 function useToday(tracker: ReadingTracker, enabled: boolean) {
 	const [zone] = useState(timeZone);
 	return useQuery({
-		...orpc.readingSessions.today.queryOptions({ input: { timeZone: zone } }),
+		...readerQueryUtils().readingSessions.today.queryOptions({
+			input: { timeZone: zone },
+		}),
 		enabled: enabled && !!tracker.preferences,
 	});
 }
@@ -605,14 +607,13 @@ function BookSummary({
 					<ClockCounterClockwise aria-hidden="true" className="size-4" />
 					{m.reading_view_history()}
 				</button>
-				<Link
-					to="/dashboard/stats"
-					search={{ view: "reading" }}
+				<AppLink
+					href="/dashboard/stats?view=reading"
 					className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-sm hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-ring"
 				>
 					<ChartBar aria-hidden="true" className="size-4" />
 					{m.reading_open_stats()}
-				</Link>
+				</AppLink>
 			</div>
 		</section>
 	);

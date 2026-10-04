@@ -1,3 +1,4 @@
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import {
 	ArrowLeft,
 	ArrowsOut,
@@ -16,10 +17,9 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { ReadListenIcon } from "@/components/read-listen/read-listen-icon";
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
-import { useWindowEvent } from "@/hooks/use-window-event";
-import { m } from "@/paraglide/messages";
+import { m } from "../../i18n/paraglide/messages";
+import type { ReaderTheme } from "../../presentation/settings";
+import { ReadListenIcon } from "../read-listen-icon";
 
 interface ReaderHeaderProps {
 	sessionControl?: ReactNode;

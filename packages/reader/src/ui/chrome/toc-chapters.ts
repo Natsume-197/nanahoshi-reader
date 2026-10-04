@@ -1,4 +1,4 @@
-import type { SectionWithProgress } from "@/features/reader/document/types";
+import type { SectionWithProgress } from "../../document/types";
 
 export interface TocChapter extends SectionWithProgress {
 	title: string;

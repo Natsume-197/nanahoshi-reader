@@ -1,21 +1,20 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { Skeleton } from "@nanahoshi/ui/components/skeleton";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { ChartBar } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Segmented } from "@/features/reading-sessions/segmented";
-import { PAGE_SHELL } from "@/lib/page-layout";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { orpc } from "@/utils/orpc";
+import { readerQueryUtils } from "../host/reader-host";
+import { m } from "../i18n/paraglide/messages";
+import { GoalEditor } from "../sessions/goal-editor";
+import { Segmented } from "../sessions/segmented";
+import type { StatsDay, StatsGoals, StatsView } from "../sessions/stats-model";
+import { CARD, mediaOf, type Overview, TONES } from "../sessions/stats-shared";
+import { AppLink } from "../ui/app-link";
 import { ActivitySection } from "./activity-section";
-import { GoalEditor } from "./goal-editor";
 import { HabitsSection } from "./habits-section";
 import { PaceSection } from "./pace-section";
 import { RecordsSection } from "./records-section";
-import type { StatsDay, StatsGoals, StatsView } from "./stats-model";
-import { CARD, mediaOf, type Overview, TONES } from "./stats-shared";
 import { TodayCard } from "./today-card";
 import { TrendSection } from "./trend-section";
 
@@ -28,23 +27,25 @@ const VIEWS: { value: StatsView; label: () => string }[] = [
 export function StatsPage({
 	view,
 	onViewChange,
+	className,
 }: {
 	view: StatsView;
 	onViewChange: (view: StatsView) => void;
+	/** The app's page gutter. */
+	className?: string;
 }) {
 	const [timeZone] = useState(
 		() => Intl.DateTimeFormat().resolvedOptions().timeZone,
 	);
 	const query = useQuery(
-		orpc.readingSessions.overview.queryOptions({ input: { timeZone } }),
+		readerQueryUtils().readingSessions.overview.queryOptions({
+			input: { timeZone },
+		}),
 	);
 	return (
 		<div
 			style={TONES}
-			className={cn(
-				PAGE_SHELL,
-				"@container mx-auto w-full max-w-6xl space-y-8",
-			)}
+			className={cn(className, "@container mx-auto w-full max-w-6xl space-y-8")}
 		>
 			<header className="flex flex-wrap items-center justify-between gap-4">
 				<h1 className="font-bold text-3xl tracking-tight">{m.stats_title()}</h1>
@@ -125,7 +126,10 @@ function StatsContent({ data, view }: { data: Overview; view: StatsView }) {
 					<p className="max-w-md text-muted-foreground text-sm">
 						{m.stats_empty_hint()}
 					</p>
-					<Button variant="secondary" render={<Link to="/dashboard/books" />}>
+					<Button
+						variant="secondary"
+						render={<AppLink href="/dashboard/books" />}
+					>
 						{m.stats_empty_action()}
 					</Button>
 				</div>

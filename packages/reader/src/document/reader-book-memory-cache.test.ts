@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import type { ReaderBookData } from "@/features/reader/document/types";
 import {
 	clearReaderBookMemoryCache,
 	getReaderBookMemoryCache,
 	putReaderBookMemoryCache,
 } from "./reader-book-memory-cache";
+import type { ReaderBookData } from "./types";
 
 const key = { serverId: "server", uuid: "book", fileHash: "hash-a" };
 const data: ReaderBookData = {

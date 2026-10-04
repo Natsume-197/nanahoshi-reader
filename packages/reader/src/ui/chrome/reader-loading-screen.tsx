@@ -1,4 +1,4 @@
-import type { LoadState } from "@/features/reader/interaction/use-book-loader";
+import type { LoadState } from "../../interaction/use-book-loader";
 
 const PHASE_LABEL: Record<LoadState["phase"], string> = {
 	loading: "Loading…",

@@ -1,42 +1,42 @@
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { type CSSProperties, type RefObject, useRef, useState } from "react";
-import { refitImageWidths } from "@/features/reader/document/processing/image-dimensions";
+import { refitImageWidths } from "../../document/processing/image-dimensions";
 import {
 	type ReaderPosition,
 	type ReaderTextAnchor,
 	SECTION_REFERENCE_PREFIX,
 	type SectionWithProgress,
-} from "@/features/reader/document/types";
+} from "../../document/types";
 import {
 	getReaderScrollbarColor,
 	getReaderScrollbarTrackColor,
-} from "@/features/reader/presentation/settings";
-import type { BaseReaderProps } from "@/features/reader/reader-contract";
-import { CharacterStatsCalculator } from "@/features/reader/renderers/continuous/character-stats-calculator";
-import {
-	horizontalMouseWheel,
-	PageManagerContinuous,
-} from "@/features/reader/renderers/continuous/continuous-primitives";
-import { resolveReaderTextAnchorOffset } from "@/features/reader/renderers/paginated/text-anchor";
-import { handleReaderContentClick } from "@/features/reader/renderers/shared/reader-content-click";
-import { applyReaderDocumentChrome } from "@/features/reader/renderers/shared/reader-document-chrome";
-import {
-	buildContinuousReaderSizing,
-	buildReaderClasses,
-	buildReaderStyle,
-} from "@/features/reader/renderers/shared/reader-style";
-import { readerColumnHeightCss } from "@/features/reader/renderers/shared/viewport";
+} from "../../presentation/settings";
+import type { BaseReaderProps } from "../../reader-contract";
 import {
 	createReaderLayoutScheduler,
 	type ReaderLayoutScheduler,
 	useReaderSurfaceResize,
-} from "@/features/reader/session/reader-layout";
-import { createTextReaderSession } from "@/features/reader/session/text-reader-session";
-import { ReaderLoadingOverlay } from "@/features/reader/ui/chrome/reader-loading-overlay";
-import { useMountEffect } from "@/hooks/use-mount-effect";
-import { useWindowEvent } from "@/hooks/use-window-event";
+} from "../../session/reader-layout";
+import { createTextReaderSession } from "../../session/text-reader-session";
+import { ReaderLoadingOverlay } from "../../ui/chrome/reader-loading-overlay";
+import { resolveReaderTextAnchorOffset } from "../paginated/text-anchor";
+import { handleReaderContentClick } from "../shared/reader-content-click";
+import { applyReaderDocumentChrome } from "../shared/reader-document-chrome";
+import {
+	buildContinuousReaderSizing,
+	buildReaderClasses,
+	buildReaderStyle,
+} from "../shared/reader-style";
+import { readerColumnHeightCss } from "../shared/viewport";
+import { CharacterStatsCalculator } from "./character-stats-calculator";
+import {
+	horizontalMouseWheel,
+	PageManagerContinuous,
+} from "./continuous-primitives";
 
-export type { SectionWithProgress } from "@/features/reader/document/types";
-export type { BookReaderApi } from "@/features/reader/reader-contract";
+export type { SectionWithProgress } from "../../document/types";
+export type { BookReaderApi } from "../../reader-contract";
 
 interface BookReaderContinuousProps extends BaseReaderProps {
 	autoPositionOnResize: boolean;

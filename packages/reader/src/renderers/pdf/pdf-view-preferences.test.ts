@@ -1,7 +1,7 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 
 import { beforeEach, describe, expect, test } from "bun:test";
-import { READER_STORAGE_KEYS } from "@/features/reader/presentation/reader-storage";
+import { READER_STORAGE_KEYS } from "../../presentation/reader-storage";
 import {
 	DEFAULT_PDF_VIEW,
 	loadPdfViewPreference,

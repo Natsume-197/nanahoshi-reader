@@ -1,3 +1,5 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import {
 	CaretLeft,
 	CaretRight,
@@ -5,15 +7,11 @@ import {
 	TrendUp,
 } from "@phosphor-icons/react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { readingDuration } from "@/features/reading-sessions/reading-duration";
-import { FigureGrid } from "@/features/reading-sessions/reading-overview";
-import { Segmented } from "@/features/reading-sessions/segmented";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
-import { BookShareList } from "./book-share-list";
-import { TONE_BG, type Tone } from "./goal-gauge";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
+import { readingDuration } from "../sessions/reading-duration";
+import { FigureGrid } from "../sessions/reading-overview";
+import { Segmented } from "../sessions/segmented";
 import {
 	averageChange,
 	bookShares,
@@ -29,7 +27,7 @@ import {
 	type StatsPeriod,
 	type StatsView,
 	viewValue,
-} from "./stats-model";
+} from "../sessions/stats-model";
 import {
 	CARD,
 	date,
@@ -37,7 +35,9 @@ import {
 	numberFormat,
 	type Overview,
 	Section,
-} from "./stats-shared";
+} from "../sessions/stats-shared";
+import { BookShareList } from "./book-share-list";
+import { TONE_BG, type Tone } from "./goal-gauge";
 import { TrendChart, type TrendMetric } from "./trend-chart";
 
 const PERIODS: { value: StatsPeriod; label: () => string }[] = [

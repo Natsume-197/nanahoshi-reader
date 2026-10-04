@@ -1,11 +1,8 @@
-import { readingDuration } from "@/features/reading-sessions/reading-duration";
-import { FigureGrid } from "@/features/reading-sessions/reading-overview";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
-import { TONE_BG, type Tone } from "./goal-gauge";
-import { HourChart } from "./hour-chart";
-import { HoverTip } from "./hover-tip";
+import { cn } from "@nanahoshi/ui/lib/utils";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
+import { readingDuration } from "../sessions/reading-duration";
+import { FigureGrid } from "../sessions/reading-overview";
 import {
 	finishedIn,
 	hoursFor,
@@ -16,7 +13,7 @@ import {
 	secondsIn,
 	sessionsIn,
 	weekGrid,
-} from "./stats-model";
+} from "../sessions/stats-model";
 import {
 	CARD,
 	numberFormat,
@@ -24,7 +21,10 @@ import {
 	Section,
 	shortDate,
 	toneOf,
-} from "./stats-shared";
+} from "../sessions/stats-shared";
+import { TONE_BG, type Tone } from "./goal-gauge";
+import { HourChart } from "./hour-chart";
+import { HoverTip } from "./hover-tip";
 
 // 2024-01-01 was a Monday; the week clock is Monday first.
 const weekdayName = (index: number, style: "long" | "short") =>

@@ -1,11 +1,43 @@
+import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { flushSync } from "react-dom";
-import { useOnUnmount } from "@/hooks/use-on-unmount";
-import { useWindowEvent } from "@/hooks/use-window-event";
+
 /**
  * Reader settings panel. Every change commits immediately so the book updates
  * in real time behind the panel.
  */
 
+import {
+	Drawer,
+	DrawerContent,
+	DrawerDescription,
+	DrawerHeader,
+	DrawerTitle,
+} from "@nanahoshi/ui/components/drawer";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuGroup,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuTrigger,
+} from "@nanahoshi/ui/components/dropdown-menu";
+import { Modal } from "@nanahoshi/ui/components/modal";
+import {
+	Popover,
+	PopoverContent,
+	PopoverDescription,
+	PopoverHeader,
+	PopoverTitle,
+	PopoverTrigger,
+} from "@nanahoshi/ui/components/popover";
+import { Separator } from "@nanahoshi/ui/components/separator";
+import {
+	constrainFloatingWindowOffset,
+	type FloatingWindowOffset,
+	useFloatingWindowDrag,
+	useFloatingWindowResize,
+} from "@nanahoshi/ui/hooks/use-floating-window-drag";
 import {
 	ArrowLeft,
 	CaretDown,
@@ -25,44 +57,14 @@ import {
 	X,
 } from "@phosphor-icons/react";
 import { type CSSProperties, type ReactNode, useState } from "react";
-import {
-	Drawer,
-	DrawerContent,
-	DrawerDescription,
-	DrawerHeader,
-	DrawerTitle,
-} from "@/components/ui/drawer";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Modal } from "@/components/ui/modal";
-import {
-	Popover,
-	PopoverContent,
-	PopoverDescription,
-	PopoverHeader,
-	PopoverTitle,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import { Separator } from "@/components/ui/separator";
-import {
-	constrainFloatingWindowOffset,
-	type FloatingWindowOffset,
-	useFloatingWindowDrag,
-	useFloatingWindowResize,
-} from "@/components/ui/use-floating-window-drag";
-import type { ReaderProfile } from "@/features/reader/presentation/profiles";
+import { m } from "../../i18n/paraglide/messages";
+import type { ReaderProfile } from "../../presentation/profiles";
 import type {
 	ReadAs,
 	ReaderPresentation,
 	ReaderPresentationChange,
-} from "@/features/reader/presentation/reader-presentation";
-import { canUsePageColumns } from "@/features/reader/presentation/reader-presentation";
+} from "../../presentation/reader-presentation";
+import { canUsePageColumns } from "../../presentation/reader-presentation";
 import {
 	type CustomReaderThemes,
 	READER_FONT_SIZE_MAX,
@@ -74,12 +76,9 @@ import {
 	type ReaderTheme,
 	type ReaderThemeColors,
 	readerThemes,
-} from "@/features/reader/presentation/settings";
-import type { VisualReaderSettings } from "@/features/reader/presentation/visual-settings";
-import {
-	viewportHeight,
-	viewportWidth,
-} from "@/features/reader/renderers/shared/viewport";
+} from "../../presentation/settings";
+import type { VisualReaderSettings } from "../../presentation/visual-settings";
+import { viewportHeight, viewportWidth } from "../../renderers/shared/viewport";
 import {
 	readerMix,
 	Segmented,
@@ -89,9 +88,8 @@ import {
 	ThemedSelect,
 	ThemedTextInput,
 	Toggle,
-} from "@/features/reader/ui/controls/reader-controls";
-import { ReaderCustomThemeDialog } from "@/features/reader/ui/controls/reader-custom-theme";
-import { m } from "@/paraglide/messages";
+} from "../controls/reader-controls";
+import { ReaderCustomThemeDialog } from "../controls/reader-custom-theme";
 
 interface ReaderQuickSettingsProps {
 	manualSaving?: boolean;

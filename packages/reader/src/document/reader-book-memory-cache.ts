@@ -1,5 +1,5 @@
-import type { ReaderBookData } from "@/features/reader/document/types";
 import type { ReaderBookCacheKey } from "./reader-book-cache";
+import type { ReaderBookData } from "./types";
 
 const MAX_BOOKS_IN_MEMORY = 2;
 

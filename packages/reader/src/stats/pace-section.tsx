@@ -1,14 +1,16 @@
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { TrendDown, TrendUp } from "@phosphor-icons/react";
-import { readingDuration } from "@/features/reading-sessions/reading-duration";
+import { m } from "../i18n/paraglide/messages";
+import { readingDuration } from "../sessions/reading-duration";
+import { addDays, niceMaximum } from "../sessions/reading-history-model";
+import { paceOf, paceSeries, type StatsDay } from "../sessions/stats-model";
 import {
-	addDays,
-	niceMaximum,
-} from "@/features/reading-sessions/reading-history-model";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
+	CARD,
+	formatDay,
+	numberFormat,
+	Section,
+} from "../sessions/stats-shared";
 import { HoverTip } from "./hover-tip";
-import { paceOf, paceSeries, type StatsDay } from "./stats-model";
-import { CARD, formatDay, numberFormat, Section } from "./stats-shared";
 
 /** Characters per hour over time: the number that tells a learner they are getting faster. */
 export function PaceSection({

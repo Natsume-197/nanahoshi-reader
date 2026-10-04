@@ -1,3 +1,5 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import {
 	CaretDown,
 	Desktop,
@@ -6,10 +8,8 @@ import {
 	PencilSimpleLine,
 } from "@phosphor-icons/react";
 import { Fragment } from "react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
 import type { HistoryCopy } from "./history-copy";
 import { readingDuration } from "./reading-duration";
 import type { ReadingHistoryData } from "./reading-history";

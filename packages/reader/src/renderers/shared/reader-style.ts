@@ -4,7 +4,7 @@ import type {
 	ReaderTheme,
 	TextMarginMode,
 	VerticalTextOrientation,
-} from "@/features/reader/presentation/settings";
+} from "../../presentation/settings";
 
 interface ReaderStyleConfig {
 	theme: ReaderTheme;

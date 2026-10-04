@@ -1,9 +1,9 @@
 import { ThumbnailsPane } from "@embedpdf/plugin-thumbnail/react";
+import { Button } from "@nanahoshi/ui/components/button";
 import { CaretLeft, File, X } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
-import { readerMix } from "@/features/reader/ui/controls/reader-controls";
-import { m } from "@/paraglide/messages";
+import { m } from "../../i18n/paraglide/messages";
+import type { ReaderTheme } from "../../presentation/settings";
+import { readerMix } from "../../ui/controls/reader-controls";
 import { type PdfBitmapStore, PdfPageThumbnail } from "./pdf-page-raster";
 
 interface PdfPageNavigatorProps {

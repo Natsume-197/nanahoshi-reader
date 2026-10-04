@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ReaderBookData } from "@/features/reader/document/types";
+import type { ReaderBookData } from "../document/types";
 import {
 	canUsePageColumns,
 	loadReaderPresentationPreference,

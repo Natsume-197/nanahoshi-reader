@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	READER_POSITION_VERSION,
 	type ReaderPosition,
-} from "@/features/reader/document/types";
+} from "../document/types";
 import { resolveReadingPosition } from "./reader-position";
 
 const local = (overrides: Partial<ReaderPosition> = {}): ReaderPosition => ({

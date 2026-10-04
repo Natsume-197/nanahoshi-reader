@@ -1,18 +1,13 @@
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { BookOpen, Headphones } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { readingDuration } from "@/features/reading-sessions/reading-duration";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
-import {
-	coverPresets,
-	getCoverFilename,
-	getCoverPresetUrl,
-	getCoverSrcSet,
-} from "@/utils/covers";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
+import { readingDuration } from "../sessions/reading-duration";
+import type { BookShare } from "../sessions/stats-model";
+import { AppLink } from "../ui/app-link";
+import { coverImage } from "../ui/cover-image";
 import { TONE_BG } from "./goal-gauge";
-import type { BookShare } from "./stats-model";
 
 export interface StatsBook {
 	uuid: string | null;
@@ -25,7 +20,7 @@ export interface StatsBook {
 const VISIBLE = 5;
 
 function Cover({ book }: { book: StatsBook }) {
-	const filename = getCoverFilename(book.cover);
+	const image = coverImage(book.cover, [128, 200, 300]);
 	const Icon = book.mediaType === "audiobook" ? Headphones : BookOpen;
 	return (
 		<span
@@ -35,10 +30,10 @@ function Cover({ book }: { book: StatsBook }) {
 			)}
 			style={{ backgroundColor: book.mainColor ?? undefined }}
 		>
-			{filename ? (
+			{image ? (
 				<img
-					src={getCoverPresetUrl(filename, coverPresets.thumbnail)}
-					srcSet={getCoverSrcSet(filename, coverPresets.thumbnail.widths)}
+					src={image.src}
+					srcSet={image.srcSet}
 					sizes="40px"
 					alt=""
 					loading="lazy"
@@ -136,20 +131,15 @@ export function BookShareList({
 					return (
 						<li key={share.book}>
 							{book.uuid ? (
-								<Link
-									to={
-										book.mediaType === "audiobook"
-											? "/dashboard/audiobooks/$uuid"
-											: "/dashboard/books/$uuid"
-									}
-									params={{ uuid: book.uuid }}
+								<AppLink
+									href={`/dashboard/${book.mediaType === "audiobook" ? "audiobooks" : "books"}/${book.uuid}`}
 									className={cn(
 										rowClass,
 										"hover:bg-foreground/[0.04] focus-visible:outline-2 focus-visible:outline-ring",
 									)}
 								>
 									{content}
-								</Link>
+								</AppLink>
 							) : (
 								<div className={rowClass}>{content}</div>
 							)}

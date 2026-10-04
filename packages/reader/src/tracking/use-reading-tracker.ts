@@ -1,9 +1,9 @@
 import type { SessionUpload } from "@nanahoshi/api/routers/reading-sessions/reading-sessions.model";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
-import { useMountEffect } from "@/hooks/use-mount-effect";
-import { client, orpc } from "@/utils/orpc";
-import type { BookChapter } from "./reading-history-model";
+import { readerApi, readerQueryUtils } from "../host/reader-host";
+import type { BookChapter } from "./chapters";
 import {
 	type ClockSnapshot,
 	SessionClock,
@@ -48,11 +48,12 @@ export function useReadingTracker(options: Options) {
 	const latest = useRef(options);
 	latest.current = options;
 	const queryClient = useQueryClient();
-	const preferenceOptions = orpc.readingSessions.preferences.queryOptions();
+	const preferenceOptions =
+		readerQueryUtils().readingSessions.preferences.queryOptions();
 	const preferences = useQuery({
 		...preferenceOptions,
 		queryFn: async () => {
-			const value = await client.readingSessions.preferences();
+			const value = await readerApi().readingSessions.preferences();
 			try {
 				localStorage.setItem(
 					`nanahoshi:reading-preferences:${options.userId}`,
@@ -95,7 +96,10 @@ export function useReadingTracker(options: Options) {
 	const history = useQuery({
 		queryKey: ["reading-coverage", options.bookUuid],
 		queryFn: () =>
-			client.readingSessions.history({ bookUuid: options.bookUuid, timeZone }),
+			readerApi().readingSessions.history({
+				bookUuid: options.bookUuid,
+				timeZone,
+			}),
 		enabled: options.enabled,
 		staleTime: Number.POSITIVE_INFINITY,
 		gcTime: 0,
@@ -217,7 +221,7 @@ export function useReadingTracker(options: Options) {
 							retry,
 							locks: navigator.locks,
 							upload: (sent) =>
-								client.readingSessions.sync(sent, {
+								readerApi().readingSessions.sync(sent, {
 									context: { keepalive: true },
 								}),
 							acknowledged: (sent, runId) => {
@@ -254,7 +258,7 @@ export function useReadingTracker(options: Options) {
 					}
 					if (sentAny)
 						void queryClient.invalidateQueries({
-							queryKey: orpc.readingSessions.key(),
+							queryKey: readerQueryUtils().readingSessions.key(),
 						});
 				} catch {
 					if (!disposed) {
@@ -495,7 +499,7 @@ export function useReadingTracker(options: Options) {
 					pendingSessions(options.userId).some((row) => row.id === discarded.id)
 				)
 					throw new Error("Sync this session before discarding it.");
-				await client.readingSessions.discard({
+				await readerApi().readingSessions.discard({
 					bookUuid: options.bookUuid,
 					id: discarded.id,
 				});
@@ -514,7 +518,7 @@ export function useReadingTracker(options: Options) {
 					publish();
 				}
 				void queryClient.invalidateQueries({
-					queryKey: orpc.readingSessions.key(),
+					queryKey: readerQueryUtils().readingSessions.key(),
 				});
 			},
 			finishReading: async () => {
@@ -530,13 +534,13 @@ export function useReadingTracker(options: Options) {
 					throw new Error(
 						"Reading history must finish uploading before completing this reading.",
 					);
-				const history = await client.readingSessions.history({
+				const history = await readerApi().readingSessions.history({
 					bookUuid: options.bookUuid,
 					timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 				});
 				const id = session?.runId ?? history.runId;
 				if (id)
-					await client.readingSessions.mutateRun({
+					await readerApi().readingSessions.mutateRun({
 						bookUuid: options.bookUuid,
 						id,
 						action: "finish",
@@ -581,15 +585,18 @@ export function useReadingTracker(options: Options) {
 		idleMinutes: number,
 		dayStartHour?: number,
 	) => {
-		const data = await client.readingSessions.setPreferences({
+		const data = await readerApi().readingSessions.setPreferences({
 			mode,
 			idleMinutes,
 			dayStartHour,
 		});
-		queryClient.setQueryData(orpc.readingSessions.preferences.queryKey(), data);
+		queryClient.setQueryData(
+			readerQueryUtils().readingSessions.preferences.queryKey(),
+			data,
+		);
 		// Days regroup when the day start changes.
 		void queryClient.invalidateQueries({
-			queryKey: orpc.readingSessions.key(),
+			queryKey: readerQueryUtils().readingSessions.key(),
 		});
 		try {
 			localStorage.setItem(

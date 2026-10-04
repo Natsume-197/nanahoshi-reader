@@ -1,7 +1,7 @@
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import type { RefObject } from "react";
-import type { ReaderPresentation } from "@/features/reader/presentation/reader-presentation";
-import type { BookReaderApi } from "@/features/reader/reader-contract";
-import { useWindowEvent } from "@/hooks/use-window-event";
+import type { ReaderPresentation } from "../presentation/reader-presentation";
+import type { BookReaderApi } from "../reader-contract";
 
 interface UseReaderKeybindsArgs {
 	apiRef: RefObject<BookReaderApi | null>;

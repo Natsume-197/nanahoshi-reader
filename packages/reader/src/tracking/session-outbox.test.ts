@@ -1,4 +1,4 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, expect, test } from "bun:test";
 import type { SessionUpload } from "@nanahoshi/api/routers/reading-sessions/reading-sessions.model";
 import {

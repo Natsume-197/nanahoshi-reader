@@ -1,7 +1,7 @@
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { Check, PencilSimple, Target } from "@phosphor-icons/react";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
 import { readingDuration } from "./reading-duration";
 import type { ReadingGoalProgress, TodayTotals } from "./session-panel-model";
 

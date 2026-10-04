@@ -1,10 +1,9 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { Modal } from "@nanahoshi/ui/components/modal";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
-import { posthog } from "@/lib/posthog";
-import { m } from "@/paraglide/messages";
-import { client } from "@/utils/orpc";
+import { readerApi, readerHost } from "../host/reader-host";
+import { m } from "../i18n/paraglide/messages";
 import type { HistoryCopy } from "./history-copy";
 import type { ReadingHistoryData } from "./reading-history";
 import { formatClock, parseClock } from "./reading-history-model";
@@ -87,12 +86,12 @@ export function ReadingSessionForm({
 				kind: "manual" as const,
 			};
 			if (session)
-				return client.readingSessions.correct({
+				return readerApi().readingSessions.correct({
 					bookUuid,
 					id: session.id,
 					segment,
 				});
-			return client.readingSessions.sync({
+			return readerApi().readingSessions.sync({
 				bookUuid,
 				id,
 				runId,
@@ -110,7 +109,7 @@ export function ReadingSessionForm({
 			});
 		},
 		onSuccess: () => {
-			posthog?.capture("reading_session_saved", {
+			readerHost().track?.("reading_session_saved", {
 				entry_mode: session ? "corrected" : "manual",
 			});
 			onSaved();

@@ -1,21 +1,16 @@
+import { useDocumentEvent } from "@nanahoshi/ui/hooks/use-document-event";
+import { useInterval } from "@nanahoshi/ui/hooks/use-interval";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { createElement, useCallback, useRef } from "react";
-import { claimReadingTimeSlice } from "@/features/reader/renderers/shared/reading-time-slice";
-import { useClearActivityOnUnmount } from "@/hooks/use-clear-activity-on-unmount";
-import { useDocumentEvent } from "@/hooks/use-document-event";
-import { useInterval } from "@/hooks/use-interval";
-import { useMountEffect } from "@/hooks/use-mount-effect";
-import { useOnUnmount } from "@/hooks/use-on-unmount";
-import { useWindowEvent } from "@/hooks/use-window-event";
-import {
-	invalidateReadingProgress,
-	invalidateRecommendations,
-} from "@/lib/invalidate-progress";
-import { client } from "@/utils/orpc";
+import { type ReaderApi, readerApi, readerHost } from "../host/reader-host";
+import { claimReadingTimeSlice } from "../renderers/shared/reading-time-slice";
 
 interface UseReaderSyncOptions {
 	onRemoteProgress?: (
 		progress: NonNullable<
-			Awaited<ReturnType<typeof client.readingProgress.getProgress>>
+			Awaited<ReturnType<ReaderApi["readingProgress"]["getProgress"]>>
 		>,
 	) => void;
 	bookUuid: string;
@@ -84,7 +79,7 @@ export function useReaderSync({
 			// keepalive so syncs fired while the page is hiding/freezing (app
 			// switch, tab close) start immediately and survive on mobile. The server
 			// rejects an older intent if responses arrive out of order.
-			await client.readingProgress.saveProgress(
+			await readerApi().readingProgress.saveProgress(
 				{
 					bookUuid,
 					...positionWrite,
@@ -95,7 +90,7 @@ export function useReaderSync({
 				{ context: { keepalive: true } },
 			);
 			if (positionSnapshot) lastPositionSnapshotRef.current = positionSnapshot;
-			invalidateReadingProgress();
+			readerHost().onProgressSaved();
 		} catch (err) {
 			console.error("Failed to sync reading progress:", err);
 		}
@@ -127,7 +122,9 @@ export function useReaderSync({
 		const session = refreshSessionRef.current;
 		void enqueue(async () => {
 			try {
-				const progress = await client.readingProgress.getProgress({ bookUuid });
+				const progress = await readerApi().readingProgress.getProgress({
+					bookUuid,
+				});
 				if (progress && session && session === refreshSessionRef.current)
 					remoteHandlerRef.current?.(progress);
 			} catch (err) {
@@ -173,8 +170,8 @@ export function useReaderSync({
 			}
 			if (stopped) {
 				enqueue(async () => {
-					await client.presence
-						.clearActivity({ context: { keepalive: true } })
+					await readerApi()
+						.presence.clearActivity({ context: { keepalive: true } })
 						.catch(() => {});
 				});
 			}
@@ -194,14 +191,19 @@ export function useReaderSync({
 		}
 	});
 
-	// Sync on unmount, then clear "reading" presence (see the hook for the
-	// sync-before-clear ordering). Session end is the one strong signal worth a
-	// recommendations refetch — the home they return to mounts already fresh.
-	useClearActivityOnUnmount(() =>
-		enabled
-			? syncRef.current?.().then(() => invalidateRecommendations())
-			: undefined,
-	);
+	// Sync on unmount, then clear "reading" presence: the final sync re-marks
+	// the activity, so clearing first would lose the race. Session end is the one
+	// strong signal worth a recommendations refetch.
+	useOnUnmount(() => {
+		const finalSync = enabled
+			? syncRef.current?.().then(() => readerHost().onReadingSessionEnded())
+			: undefined;
+		void Promise.resolve(finalSync).finally(() => {
+			readerApi()
+				.presence.clearActivity({ context: { keepalive: true } })
+				.catch(() => {});
+		});
+	});
 
 	return { syncNow: syncProgress, binding };
 }

@@ -1,5 +1,5 @@
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { useRef } from "react";
-import { useMountEffect } from "@/hooks/use-mount-effect";
 
 /** The transaction clock and surface observer for a renderer reflow. */
 export interface ReaderLayoutSchedulerClock {

@@ -5,11 +5,11 @@
  * applied over any reading theme.
  */
 
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { Minus, Plus } from "@phosphor-icons/react";
 import { type CSSProperties, type ReactNode, useRef, useState } from "react";
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
+import { m } from "../../i18n/paraglide/messages";
+import type { ReaderTheme } from "../../presentation/settings";
 
 export function readerMix(theme: ReaderTheme, pct: number): string {
 	return `color-mix(in oklab, ${theme.fontColor} ${pct}%, ${theme.backgroundColor})`;

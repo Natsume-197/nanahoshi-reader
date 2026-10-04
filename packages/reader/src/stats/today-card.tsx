@@ -1,9 +1,8 @@
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { CaretRight, CheckCircle } from "@phosphor-icons/react";
-import { readingDuration } from "@/features/reading-sessions/reading-duration";
-import { FigureGrid } from "@/features/reading-sessions/reading-overview";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { GoalGauge, TONE_BG } from "./goal-gauge";
+import { m } from "../i18n/paraglide/messages";
+import { readingDuration } from "../sessions/reading-duration";
+import { FigureGrid } from "../sessions/reading-overview";
 import {
 	bestDay,
 	dayQualifies,
@@ -16,14 +15,15 @@ import {
 	secondsIn,
 	sessionsIn,
 	typicalDay,
-} from "./stats-model";
+} from "../sessions/stats-model";
 import {
 	CARD,
 	goalText,
 	mediaOf,
 	numberFormat,
 	shortDate,
-} from "./stats-shared";
+} from "../sessions/stats-shared";
+import { GoalGauge, TONE_BG } from "./goal-gauge";
 
 export function TodayCard({
 	days,

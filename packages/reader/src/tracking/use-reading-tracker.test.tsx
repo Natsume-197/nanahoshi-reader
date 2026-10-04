@@ -1,31 +1,21 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { bindFakeReaderHost } from "../host/fake-reader-host";
+import { readerQueryUtils } from "../host/reader-host";
 import { SessionClock } from "./session-clock";
 
 const upload = mock(async () => ({ runId: crypto.randomUUID() }));
 const discard = mock(async () => undefined);
-const preferenceKey = ["reading-preferences"];
-mock.module("@/utils/orpc", () => ({
-	client: {
-		readingSessions: {
-			preferences: async () => ({ mode: "automatic", idleMinutes: 5 }),
-			sync: upload,
-			discard,
-		},
+bindFakeReaderHost({
+	readingSessions: {
+		preferences: async () => ({ mode: "automatic", idleMinutes: 5 }),
+		sync: upload,
+		discard,
 	},
-	orpc: {
-		readingSessions: {
-			preferences: {
-				queryOptions: () => ({ queryKey: preferenceKey }),
-				queryKey: () => preferenceKey,
-			},
-			key: () => ["reading-sessions"],
-			history: { key: () => ["reading-history"] },
-		},
-	},
-}));
+});
+const preferenceKey = readerQueryUtils().readingSessions.preferences.queryKey();
 const { act, cleanup, renderHook } = await import("@testing-library/react");
 const { useReadingTracker } = await import("./use-reading-tracker");
 const navigatorDescriptor = Object.getOwnPropertyDescriptor(

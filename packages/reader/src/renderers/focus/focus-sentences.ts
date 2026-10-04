@@ -3,8 +3,8 @@ import {
 	getCharacterCount,
 	isElementGaiji,
 	isNodeImage,
-} from "@/features/reader/document/processing/character-count";
-import type { ReaderTextAnchor } from "@/features/reader/document/types";
+} from "../../document/processing/character-count";
+import type { ReaderTextAnchor } from "../../document/types";
 
 interface TextPoint {
 	node: Text;

@@ -1,9 +1,5 @@
-import type {
-	ReaderBookData,
-	ReaderSourceFormat,
-	Section,
-} from "@/features/reader/document/types";
 import { clearReaderBookMemoryCache } from "./reader-book-memory-cache";
+import type { ReaderBookData, ReaderSourceFormat, Section } from "./types";
 
 const DATABASE_NAME = "NanahoshiReaderCache";
 const DATABASE_VERSION = 1;

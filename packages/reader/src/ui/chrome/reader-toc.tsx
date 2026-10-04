@@ -1,13 +1,10 @@
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
 import type { CSSProperties } from "react";
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
-import type { SectionWithProgress } from "@/features/reader/renderers/continuous/book-reader-continuous";
-import {
-	type TocChapter,
-	tocChapters,
-} from "@/features/reader/ui/chrome/toc-chapters";
-import { readerMix } from "@/features/reader/ui/controls/reader-controls";
-import { useMountEffect } from "@/hooks/use-mount-effect";
+import type { ReaderTheme } from "../../presentation/settings";
+import type { SectionWithProgress } from "../../renderers/continuous/book-reader-continuous";
+import { readerMix } from "../controls/reader-controls";
+import { type TocChapter, tocChapters } from "./toc-chapters";
 
 interface ReaderTocProps {
 	theme: ReaderTheme;

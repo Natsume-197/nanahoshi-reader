@@ -1,15 +1,15 @@
 import type { EbookDocument, HtmlContent } from "@nanahoshi/ebook-parser";
+import { adaptHtmlSection, sectionReference } from "./html-ebook.adapter";
 import {
 	type FormattedBookHtml,
 	formatBookDataHtml,
-} from "@/features/reader/document/processing/format-book-data-html";
+} from "./processing/format-book-data-html";
+import type { ReaderBookFacts } from "./reader-book-cache";
 import {
 	BOOK_SANITIZE_VERSION,
 	type ReaderBookData,
 	type ReaderSourceFormat,
-} from "@/features/reader/document/types";
-import { adaptHtmlSection, sectionReference } from "./html-ebook.adapter";
-import type { ReaderBookFacts } from "./reader-book-cache";
+} from "./types";
 
 export interface LazyHtmlBook {
 	readonly data: ReaderBookData;

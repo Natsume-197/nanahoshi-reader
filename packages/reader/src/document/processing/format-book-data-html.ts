@@ -1,11 +1,11 @@
+import { BOOK_SANITIZE_VERSION, type ReaderBookData } from "../types";
+import { isElementGaiji } from "./character-count";
+import { parseCssRules } from "./css-parser";
 import {
 	fitImageWidth,
 	getImageDimensions,
 	type ImageDimensions,
-} from "@/features/reader/document/processing/image-dimensions";
-import { BOOK_SANITIZE_VERSION, type ReaderBookData } from "../types";
-import { isElementGaiji } from "./character-count";
-import { parseCssRules } from "./css-parser";
+} from "./image-dimensions";
 import { sanitizeBookHtmlToFragment } from "./sanitize-html";
 
 export interface FormattedBookHtml {

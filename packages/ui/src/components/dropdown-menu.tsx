@@ -3,7 +3,7 @@
 import { Menu as DropdownMenuPrimitive } from "@base-ui/react/menu";
 import { CaretRight, Check } from "@phosphor-icons/react";
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "../lib/utils";
 
 function DropdownMenu({
 	...props

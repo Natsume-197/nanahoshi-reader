@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
 import { sessionDuration } from "./reading-duration";
 import { formatAmount } from "./reading-history-chart";
 import {

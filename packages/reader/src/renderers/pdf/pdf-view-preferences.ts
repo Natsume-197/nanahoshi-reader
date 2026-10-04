@@ -1,4 +1,4 @@
-import { READER_STORAGE_KEYS } from "@/features/reader/presentation/reader-storage";
+import { READER_STORAGE_KEYS } from "../../presentation/reader-storage";
 import type { PdfLayoutMode, PdfScrollDirection } from "./pdf-view-state";
 
 export type PdfPageTone = "original" | "theme";

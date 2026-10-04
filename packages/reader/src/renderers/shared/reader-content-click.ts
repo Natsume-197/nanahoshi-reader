@@ -1,4 +1,4 @@
-import type { FuriganaStyle } from "@/features/reader/presentation/settings";
+import type { FuriganaStyle } from "../../presentation/settings";
 
 interface ContentClickConfig {
 	hideFurigana: boolean;

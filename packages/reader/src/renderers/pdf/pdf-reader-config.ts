@@ -23,7 +23,7 @@ import { ThumbnailPluginPackage } from "@embedpdf/plugin-thumbnail/react";
 import { TilingPluginPackage } from "@embedpdf/plugin-tiling/react";
 import { ViewportPluginPackage } from "@embedpdf/plugin-viewport/react";
 import { ZoomMode, ZoomPluginPackage } from "@embedpdf/plugin-zoom/react";
-import type { PdfReaderSource } from "@/features/reader/document/pdf-source";
+import type { PdfReaderSource } from "../../document/pdf-source";
 import {
 	DEFAULT_PDF_VIEW,
 	type PdfViewPreference,

@@ -1,3 +1,4 @@
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import {
 	type CSSProperties,
 	type MouseEvent as ReactMouseEvent,
@@ -6,31 +7,24 @@ import {
 	useRef,
 	useState,
 } from "react";
-import type { ReaderTextAnchor } from "@/features/reader/document/types";
-import type { FocusTextSpeed } from "@/features/reader/presentation/settings";
-import type { BaseReaderProps } from "@/features/reader/reader-contract";
-import { announceFocusSentenceNavigation } from "@/features/reader/renderers/focus/focus-navigation";
-import { FocusSentenceView } from "@/features/reader/renderers/focus/focus-sentence-view";
+import type { ReaderTextAnchor } from "../../document/types";
+import type { FocusTextSpeed } from "../../presentation/settings";
+import type { BaseReaderProps } from "../../reader-contract";
+import { createTextReaderSession } from "../../session/text-reader-session";
+import { ReaderLoadingOverlay } from "../../ui/chrome/reader-loading-overlay";
+import { applyReaderDocumentChrome } from "../shared/reader-document-chrome";
+import { isReaderOverlayEvent } from "../shared/reader-overlay-event";
+import { buildReaderClasses, buildReaderStyle } from "../shared/reader-style";
+import { announceFocusSentenceNavigation } from "./focus-navigation";
+import { FocusSentenceView } from "./focus-sentence-view";
 import {
 	type FocusDocument,
 	findFocusSentenceIndex,
 	focusSentenceHtml,
 	resolveFocusTextAnchor,
-} from "@/features/reader/renderers/focus/focus-sentences";
-import { focusTapDirection } from "@/features/reader/renderers/focus/focus-tap";
-import {
-	type TypewriterHandle,
-	typewriterRate,
-} from "@/features/reader/renderers/focus/focus-typewriter";
-import { applyReaderDocumentChrome } from "@/features/reader/renderers/shared/reader-document-chrome";
-import { isReaderOverlayEvent } from "@/features/reader/renderers/shared/reader-overlay-event";
-import {
-	buildReaderClasses,
-	buildReaderStyle,
-} from "@/features/reader/renderers/shared/reader-style";
-import { createTextReaderSession } from "@/features/reader/session/text-reader-session";
-import { ReaderLoadingOverlay } from "@/features/reader/ui/chrome/reader-loading-overlay";
-import { useWindowEvent } from "@/hooks/use-window-event";
+} from "./focus-sentences";
+import { focusTapDirection } from "./focus-tap";
+import { type TypewriterHandle, typewriterRate } from "./focus-typewriter";
 
 interface BookReaderFocusProps extends BaseReaderProps {
 	focusDocument: FocusDocument | null;

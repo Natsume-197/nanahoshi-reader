@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createPdfSections } from "@/features/reader/document/pdf-source";
+import { createPdfSections } from "../../document/pdf-source";
 import {
 	pdfChromeAfterScroll,
 	pdfNavigationBehavior,

@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { bindFakeReaderHost } from "../host/fake-reader-host";
 
 process.env.VITE_SERVER_URL ??= "http://localhost:3000";
 
@@ -16,7 +17,7 @@ mock.module("./reader-book-cache", () => ({
 	getCachedReaderBookFile: getFile,
 	putCachedReaderBookFile: putFile,
 }));
-mock.module("@/utils/orpc", () => ({ client: { files: { getReaderUrl } } }));
+bindFakeReaderHost({ files: { getReaderUrl } });
 const { loadPdfBytes } = await import("./load-pdf-bytes");
 
 const originalFetch = globalThis.fetch;

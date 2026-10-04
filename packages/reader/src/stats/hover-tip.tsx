@@ -1,5 +1,5 @@
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { type ReactNode, useRef } from "react";
-import { cn } from "@/lib/utils";
 
 // One label open page-wide: showing a chart's closes whichever another chart left behind.
 let closeOpen: (() => void) | null = null;

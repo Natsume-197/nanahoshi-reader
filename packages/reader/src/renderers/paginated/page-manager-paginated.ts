@@ -1,4 +1,4 @@
-import type { Section } from "@/features/reader/document/types";
+import type { Section } from "../../document/types";
 
 export type SectionWithProgress = Section & { progress: number };
 

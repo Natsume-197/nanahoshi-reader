@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SectionWithProgress } from "@/features/reader/document/types";
+import type { SectionWithProgress } from "../../document/types";
 import { tocChapters } from "./toc-chapters";
 
 const section = (

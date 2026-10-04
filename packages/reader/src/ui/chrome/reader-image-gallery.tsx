@@ -1,7 +1,7 @@
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
 import { useState } from "react";
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
-import { useWindowEvent } from "@/hooks/use-window-event";
+import type { ReaderTheme } from "../../presentation/settings";
 
 export interface GalleryPicture {
 	url: string;

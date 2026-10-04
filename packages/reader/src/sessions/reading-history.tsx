@@ -1,3 +1,14 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@nanahoshi/ui/components/dropdown-menu";
+import { Modal } from "@nanahoshi/ui/components/modal";
+import { Skeleton } from "@nanahoshi/ui/components/skeleton";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import {
 	ArrowCounterClockwise,
 	Check,
@@ -9,20 +20,13 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Modal } from "@/components/ui/modal";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
-import { client, orpc } from "@/utils/orpc";
+	type ReaderApi,
+	readerApi,
+	readerQueryUtils,
+} from "../host/reader-host";
+import { m } from "../i18n/paraglide/messages";
+import { getLocale } from "../i18n/paraglide/runtime";
 import { createDayStore } from "./day-store";
 import { GoalCalendar } from "./goal-calendar";
 import { type HistoryCopy, historyCopy, type Medium } from "./history-copy";
@@ -64,7 +68,7 @@ import { ReadingPaceChart } from "./reading-pace-chart";
 import { ReadingSessionForm } from "./reading-session-form";
 import { Segmented } from "./segmented";
 export type ReadingHistoryData = Awaited<
-	ReturnType<typeof client.readingSessions.history>
+	ReturnType<ReaderApi["readingSessions"]["history"]>
 >;
 export function percentage(value: number | null) {
 	return value === null ? "—" : `${Math.round(value * 100)} %`;
@@ -214,13 +218,13 @@ function BookReadingHistory({
 	} | null>(null);
 	const queryClient = useQueryClient();
 	const query = useQuery(
-		orpc.readingSessions.history.queryOptions({
+		readerQueryUtils().readingSessions.history.queryOptions({
 			input: { bookUuid, runId, timeZone },
 		}),
 	);
 	const refresh = () =>
 		queryClient.invalidateQueries({
-			queryKey: orpc.readingSessions.key(),
+			queryKey: readerQueryUtils().readingSessions.key(),
 		});
 	const mutation = useMutation({
 		mutationFn: async (action: {
@@ -228,10 +232,13 @@ function BookReadingHistory({
 			id: string;
 		}) => {
 			if (action.type === "discard")
-				return client.readingSessions.discard({ bookUuid, id: action.id });
+				return readerApi().readingSessions.discard({ bookUuid, id: action.id });
 			if (action.type === "discardRun")
-				return client.readingSessions.discardRun({ bookUuid, id: action.id });
-			const result = await client.readingSessions.mutateRun({
+				return readerApi().readingSessions.discardRun({
+					bookUuid,
+					id: action.id,
+				});
+			const result = await readerApi().readingSessions.mutateRun({
 				bookUuid,
 				id: action.id,
 				action: action.type,

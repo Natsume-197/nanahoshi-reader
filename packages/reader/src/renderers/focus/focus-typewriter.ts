@@ -1,4 +1,4 @@
-import type { FocusTextSpeed } from "@/features/reader/presentation/settings";
+import type { FocusTextSpeed } from "../../presentation/settings";
 
 const UNIT_CLASS = "focus-typewriter-unit";
 const HIDDEN_CLASS = "focus-typewriter-hidden";

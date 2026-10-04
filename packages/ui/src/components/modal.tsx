@@ -9,11 +9,11 @@ import {
 	useContext,
 	useRef,
 } from "react";
-import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent } from "@/components/ui/drawer";
-import { usePrefersBottomSheet } from "@/hooks/use-mobile";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
+import { usePrefersBottomSheet } from "../hooks/use-mobile";
+import { uiLabels } from "../lib/labels";
+import { cn } from "../lib/utils";
+import { Button } from "./button";
+import { Drawer, DrawerContent } from "./drawer";
 
 const OVERLAY_CLASS =
 	"data-open:fade-in-0 data-closed:fade-out-0 fixed inset-0 isolate z-50 bg-black/25 duration-100 data-closed:animate-out data-open:animate-in supports-backdrop-filter:backdrop-blur-none";
@@ -122,7 +122,7 @@ function ModalCloseButton({
 	const button = (
 		<Button variant="ghost" className={className} size="icon-sm">
 			<X />
-			<span className="sr-only">{m["common.close"]()}</span>
+			<span className="sr-only">{uiLabels().close()}</span>
 		</Button>
 	);
 	return sheet ? (

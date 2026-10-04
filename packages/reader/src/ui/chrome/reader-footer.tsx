@@ -1,5 +1,5 @@
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
-import type { VisualProgressStyle } from "@/features/reader/presentation/visual-settings";
+import type { ReaderTheme } from "../../presentation/settings";
+import type { VisualProgressStyle } from "../../presentation/visual-settings";
 
 interface ReaderFooterProps {
 	theme: ReaderTheme;

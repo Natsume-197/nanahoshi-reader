@@ -1,4 +1,4 @@
-import type { ReaderPosition, Section } from "@/features/reader/document/types";
+import type { ReaderPosition, Section } from "../../document/types";
 
 export type PdfLayoutMode = "page" | "spread-even" | "spread-odd";
 export type PdfScrollDirection = "vertical" | "horizontal";

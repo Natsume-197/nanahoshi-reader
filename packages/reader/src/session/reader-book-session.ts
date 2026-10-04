@@ -1,5 +1,5 @@
-import type { LazyHtmlBook } from "@/features/reader/document/lazy-html-book";
-import type { ReaderBookData } from "@/features/reader/document/types";
+import type { LazyHtmlBook } from "../document/lazy-html-book";
+import type { ReaderBookData } from "../document/types";
 
 /**
  * Owns resources that live as long as one open reader book.

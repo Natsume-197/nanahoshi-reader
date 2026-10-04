@@ -1,5 +1,18 @@
 import { MatchFlag, PdfErrorCode, TaskStage } from "@embedpdf/models";
 import { useSearch } from "@embedpdf/plugin-search/react";
+import { Button } from "@nanahoshi/ui/components/button";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+} from "@nanahoshi/ui/components/input-group";
+import {
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@nanahoshi/ui/components/toggle-group";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import {
 	CaretDown,
 	CaretUp,
@@ -14,19 +27,9 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Button } from "@/components/ui/button";
-import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupInput,
-} from "@/components/ui/input-group";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { usePdfNavigation } from "@/features/reader/interaction/use-pdf-navigation";
-import type { ReaderTheme } from "@/features/reader/presentation/settings";
-import { readerMix } from "@/features/reader/ui/controls/reader-controls";
-import { useMountEffect } from "@/hooks/use-mount-effect";
-import { useOnUnmount } from "@/hooks/use-on-unmount";
-import { useWindowEvent } from "@/hooks/use-window-event";
+import { usePdfNavigation } from "../../interaction/use-pdf-navigation";
+import type { ReaderTheme } from "../../presentation/settings";
+import { readerMix } from "../../ui/controls/reader-controls";
 
 interface PdfSearchPanelProps {
 	documentId: string;

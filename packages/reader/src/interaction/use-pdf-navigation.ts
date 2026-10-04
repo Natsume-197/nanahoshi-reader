@@ -3,7 +3,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import {
 	clampPdfPage,
 	pdfNavigationBehavior,
-} from "@/features/reader/renderers/pdf/pdf-view-state";
+} from "../renderers/pdf/pdf-view-state";
 
 export function usePdfNavigation(
 	documentId: string,

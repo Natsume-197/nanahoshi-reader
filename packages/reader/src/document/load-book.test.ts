@@ -1,4 +1,4 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 
 import {
 	afterAll,
@@ -9,6 +9,7 @@ import {
 	spyOn,
 	test,
 } from "bun:test";
+import { bindFakeReaderHost } from "../host/fake-reader-host";
 import type { ReaderBookFacts } from "./reader-book-cache";
 import type { ReaderBookData } from "./types";
 
@@ -62,12 +63,10 @@ mock.module("./reader-book-cache", () => ({
 	putReaderBookFacts: putFacts,
 }));
 mock.module("./load-ebook", () => ({ loadEbook: parse }));
-mock.module("@/utils/orpc", () => ({
-	client: {
-		files: { getReaderUrl },
-		readingProgress: { getProgress: async () => null },
-	},
-}));
+bindFakeReaderHost({
+	files: { getReaderUrl },
+	readingProgress: { getProgress: async () => null },
+});
 const { loadBookForReader } = await import("./load-book");
 const options = {
 	uuid: "book",

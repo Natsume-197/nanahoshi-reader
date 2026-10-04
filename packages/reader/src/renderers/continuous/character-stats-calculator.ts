@@ -1,12 +1,12 @@
-import { binarySearchNoNegative } from "@/features/reader/document/processing/binary-search";
+import { binarySearchNoNegative } from "../../document/processing/binary-search";
 import {
 	countTextCharactersBeforeOffset,
 	getCharacterCount,
 	isNodeImage,
 	sourceOffsetForCharacterCount,
-} from "@/features/reader/document/processing/character-count";
-import { getParagraphNodes } from "@/features/reader/document/processing/get-paragraph-nodes";
-import { getNodeBoundingRect } from "@/features/reader/document/processing/range-util";
+} from "../../document/processing/character-count";
+import { getParagraphNodes } from "../../document/processing/get-paragraph-nodes";
+import { getNodeBoundingRect } from "../../document/processing/range-util";
 import { formatPos } from "./continuous-primitives";
 
 export class CharacterStatsCalculator {

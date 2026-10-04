@@ -7,7 +7,7 @@
  */
 
 import { ORPCError } from "@orpc/client";
-import { client } from "@/utils/orpc";
+import { readerApi } from "../host/reader-host";
 import { getReaderStorageOwner, READER_STORAGE_KEYS } from "./reader-storage";
 import {
 	type CustomReaderThemes,
@@ -483,7 +483,7 @@ async function pushProfiles(): Promise<boolean> {
 	const meta = loadProfilesMeta();
 	if (meta.conflict) return false;
 	try {
-		const result = await client.userSettings.set({
+		const result = await readerApi().userSettings.set({
 			key: "reader-profiles",
 			value: { updatedAt: store.updatedAt, profiles: store.profiles },
 			expectedUpdatedAt: meta.serverUpdatedAt ?? null,
@@ -509,7 +509,9 @@ async function pushProfiles(): Promise<boolean> {
 		if (!(error instanceof ORPCError) || error.status !== 409) return false;
 		// Resolve a failed CAS without undoing an explicit local edit.
 		try {
-			const server = await client.userSettings.get({ key: "reader-profiles" });
+			const server = await readerApi().userSettings.get({
+				key: "reader-profiles",
+			});
 			if (!server) return false;
 			const latest = loadProfilesStore();
 			const serverRevision = new Date(server.updatedAt).toISOString();
@@ -598,7 +600,7 @@ async function pushProfiles(): Promise<boolean> {
 async function pushThemes(): Promise<boolean> {
 	const meta = loadThemesMeta();
 	try {
-		const result = await client.userSettings.set({
+		const result = await readerApi().userSettings.set({
 			key: "reader-custom-themes",
 			value: { updatedAt: meta.updatedAt, themes: loadCustomThemes() },
 			expectedUpdatedAt: meta.serverUpdatedAt ?? null,
@@ -613,7 +615,7 @@ async function pushThemes(): Promise<boolean> {
 	} catch (error) {
 		if (!(error instanceof ORPCError) || error.status !== 409) return false;
 		try {
-			const server = await client.userSettings.get({
+			const server = await readerApi().userSettings.get({
 				key: "reader-custom-themes",
 			});
 			const value = server?.value as
@@ -723,7 +725,9 @@ export async function syncReaderProfiles(): Promise<ReaderProfilesSyncResult> {
 	if (typeof window === "undefined") return result;
 
 	try {
-		const server = await client.userSettings.get({ key: "reader-profiles" });
+		const server = await readerApi().userSettings.get({
+			key: "reader-profiles",
+		});
 		const local = loadProfilesStore();
 		const meta = loadProfilesMeta();
 		const serverStore = server
@@ -771,7 +775,7 @@ export async function syncReaderProfiles(): Promise<ReaderProfilesSyncResult> {
 	}
 
 	try {
-		const server = await client.userSettings.get({
+		const server = await readerApi().userSettings.get({
 			key: "reader-custom-themes",
 		});
 		const meta = loadThemesMeta();

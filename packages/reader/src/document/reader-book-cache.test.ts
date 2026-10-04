@@ -1,7 +1,6 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 
 import { describe, expect, mock, spyOn, test } from "bun:test";
-import type { ReaderBookData } from "@/features/reader/document/types";
 import { recountBookData } from "./processing/recount-book-data";
 import {
 	applyReaderBookFacts,
@@ -11,6 +10,7 @@ import {
 	putReaderBookFacts,
 	readerBookFactsFromData,
 } from "./reader-book-cache";
+import type { ReaderBookData } from "./types";
 
 const data: ReaderBookData = {
 	uuid: "book-1",

@@ -1,5 +1,5 @@
+import { cn } from "@nanahoshi/ui/lib/utils";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
 
 /** Apple-style activity ring: how much of today's target is done. Past 100 % it stays full. */
 export function ProgressRing({

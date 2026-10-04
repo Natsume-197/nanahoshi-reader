@@ -1,10 +1,10 @@
-import "@/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, expect, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
 import {
 	defaultReaderSettings,
 	getReaderTheme,
-} from "@/features/reader/presentation/settings";
+} from "../../presentation/settings";
 import { ReaderReadingPoint } from "./reader-reading-point";
 
 Object.assign(globalThis, {

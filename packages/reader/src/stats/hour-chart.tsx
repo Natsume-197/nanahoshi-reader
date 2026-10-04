@@ -1,5 +1,5 @@
-import { readingDuration } from "@/features/reading-sessions/reading-duration";
-import { cn } from "@/lib/utils";
+import { cn } from "@nanahoshi/ui/lib/utils";
+import { readingDuration } from "../sessions/reading-duration";
 import { TONE_BG, type Tone } from "./goal-gauge";
 import { HoverTip } from "./hover-tip";
 

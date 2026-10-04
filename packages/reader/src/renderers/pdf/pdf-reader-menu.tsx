@@ -17,8 +17,8 @@ import {
 	Printer,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { ReaderMenuItem } from "@/features/reader/ui/chrome/reader-header";
-import { m } from "@/paraglide/messages";
+import { m } from "../../i18n/paraglide/messages";
+import { ReaderMenuItem } from "../../ui/chrome/reader-header";
 import type { PdfPageTone } from "./pdf-view-preferences";
 import type { PdfLayoutMode, PdfScrollDirection } from "./pdf-view-state";
 

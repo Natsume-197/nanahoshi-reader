@@ -1,4 +1,4 @@
-import type { ReaderBookData } from "@/features/reader/document/types";
+import type { ReaderBookData } from "../document/types";
 import { READER_STORAGE_KEYS } from "./reader-storage";
 import type { TextLayout } from "./settings";
 import type { VisualLayout } from "./visual-settings";

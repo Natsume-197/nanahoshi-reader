@@ -1,5 +1,5 @@
 import type { ReadListenCue } from "@nanahoshi/read-listen/manifest";
-import type { ReaderSourceFormat } from "@/features/reader/document/types";
+import type { ReaderSourceFormat } from "../document/types";
 
 export type ReadListenTimelineCue = ReadListenCue & {
 	globalStartMs: number;

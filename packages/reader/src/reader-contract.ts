@@ -3,13 +3,13 @@ import type {
 	ReaderTextAnchor,
 	Section,
 	SectionWithProgress,
-} from "@/features/reader/document/types";
+} from "./document/types";
 import type {
 	FuriganaStyle,
 	ReaderTheme,
 	TextMarginMode,
 	VerticalTextOrientation,
-} from "@/features/reader/presentation/settings";
+} from "./presentation/settings";
 
 /** Operations every reader engine can use to move through a publication. */
 export interface ReaderNavigationCapability {

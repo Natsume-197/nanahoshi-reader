@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useMountEffect } from "@/hooks/use-mount-effect";
+import { useMountEffect } from "./use-mount-effect";
 
 /**
  * Runs a callback on a fixed interval. The callback ref is kept current

@@ -1,15 +1,15 @@
 import { ebookSourceFormatForFilename } from "@nanahoshi/api/modules/scanning/supportedExtensions";
 import { openEbook, openEpubSource } from "@nanahoshi/ebook-parser";
-import { readBlobWithProgress } from "@/features/reader/document/processing/fetch-with-progress";
-import type { ReaderSourceFormat } from "@/features/reader/document/types";
+import { readerApi, readerHost } from "../host/reader-host";
 import {
 	createReaderBookSession,
 	type ReaderBookSession,
-} from "@/features/reader/session/reader-book-session";
-import { client } from "@/utils/orpc";
+} from "../session/reader-book-session";
+import { fetchReaderFile } from "./fetch-reader-file";
 import { openHttpRangeZipSource } from "./http-range-zip-source";
 import { openLazyHtmlBook } from "./lazy-html-book";
 import { loadEbook } from "./load-ebook";
+import { readBlobWithProgress } from "./processing/fetch-with-progress";
 import {
 	canCacheReaderBook,
 	getCachedReaderBookFile,
@@ -23,6 +23,7 @@ import {
 	getReaderBookMemoryCache,
 	putReaderBookMemoryCache,
 } from "./reader-book-memory-cache";
+import type { ReaderSourceFormat } from "./types";
 
 export interface LoadBookCallbacks {
 	/** 0–1, or undefined while the size is unknown. */
@@ -94,7 +95,7 @@ export async function loadBookForReader({
 	let readerUrl: string | undefined;
 
 	if (!filename || (!blob && facts)) {
-		const readerFile = await client.files.getReaderUrl(
+		const readerFile = await readerApi().files.getReaderUrl(
 			{ uuid, serverId },
 			{ signal },
 		);
@@ -130,7 +131,7 @@ export async function loadBookForReader({
 						await openHttpRangeZipSource(
 							readerUrl ??
 								(
-									await client.files.getReaderUrl(
+									await readerApi().files.getReaderUrl(
 										{ uuid, serverId },
 										{ signal },
 									)
@@ -164,14 +165,14 @@ export async function loadBookForReader({
 	if (!blob) {
 		callbacks.onDownloadProgress?.(0);
 		if (!readerUrl) {
-			const readerFile = await client.files.getReaderUrl(
+			const readerFile = await readerApi().files.getReaderUrl(
 				{ uuid, serverId },
 				{ signal },
 			);
 			filename ??= readerFile.filename;
 			readerUrl = readerFile.url;
 		}
-		const response = await fetch(readerUrl, { credentials: "include", signal });
+		const response = await fetchReaderFile(readerUrl, signal);
 		if (!response.ok) {
 			throw new Error(`Download failed with status ${response.status}`);
 		}
@@ -181,7 +182,8 @@ export async function loadBookForReader({
 			fileSizeBytes,
 		);
 		signal?.throwIfAborted();
-		if (cacheKey) void putCachedReaderBookFile(cacheKey, blob, cacheGeneration);
+		if (cacheKey && readerHost().cacheBookFiles !== false)
+			void putCachedReaderBookFile(cacheKey, blob, cacheGeneration);
 	}
 
 	signal?.throwIfAborted();
