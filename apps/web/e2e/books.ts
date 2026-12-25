@@ -39,5 +39,16 @@ export const illustrated = bookFile(
 	}),
 );
 
+/** Small ones to fill a shelf, with a cover or without it. */
+export const small = (title: string, cover?: [number, number, number]) =>
+	bookFile(
+		`${title}.epub`,
+		epubBook({
+			title,
+			chapters: [{ title: "第1章", body: paragraphs(1, 12) }],
+			cover: cover && png(200, 300, cover),
+		}),
+	);
+
 export const comic = bookFile("comic.cbz", comicBook(12));
 export const paper = bookFile("paper.pdf", pdfBook(24));

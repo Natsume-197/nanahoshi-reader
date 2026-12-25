@@ -64,7 +64,8 @@ export function createReaderPositionSaver<TPosition>({
 	};
 }
 
-const keyFor = (uuid: string) => `nanahoshi-reader-position:${uuid}`;
+export const positionKey = (uuid: string) =>
+	`nanahoshi-reader-position:${uuid}`;
 type StoredPosition = ReaderPosition & { lastBookmarkModified?: number };
 
 export function loadLocalReadingPosition(
@@ -72,7 +73,7 @@ export function loadLocalReadingPosition(
 ): ReaderPosition | undefined {
 	if (typeof window === "undefined") return undefined;
 	try {
-		const raw = window.localStorage.getItem(keyFor(uuid));
+		const raw = window.localStorage.getItem(positionKey(uuid));
 		if (!raw) return undefined;
 		const stored = JSON.parse(raw) as StoredPosition;
 		return {
@@ -104,7 +105,10 @@ export function saveLocalReadingPosition(
 		positionVersion: READER_POSITION_VERSION,
 	};
 	try {
-		window.localStorage.setItem(keyFor(uuid), JSON.stringify(savedPosition));
+		window.localStorage.setItem(
+			positionKey(uuid),
+			JSON.stringify(savedPosition),
+		);
 	} catch {
 		// no-op (private mode, quota...)
 	}

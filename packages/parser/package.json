@@ -6,7 +6,8 @@
 		".": "./src/index.ts",
 		"./formats": "./src/formats.ts",
 		"./node": "./src/node.ts",
-		"./types": "./src/ebook.ts"
+		"./types": "./src/ebook.ts",
+		"./zip": "./src/zip/browser.ts"
 	},
 	"scripts": {
 		"check-types": "tsc --noEmit"

@@ -26,10 +26,11 @@ Bun workspaces:
 - **The base knows no module.** Only `src/modules/*` may name one. A module may use the base, and another module only when it needs it.
 - **Nothing comes from an app.** What the reader needs from outside is asked through `ReaderHost` (`src/host/reader-host.ts`).
 - **A module fills places** of `ReaderModuleParts` (`src/reader-module.ts`). When one does not fit, add a place anybody could use, never a special case for that module.
+- **A place for books knows four things**: list, read, save and remove (`src/modules/library/place.ts`). What only one place needs is optional there.
 - **New things are optional**, in the host and in the parts: an app that updates must go on working untouched. Only `openFile` is required.
 - **A module that is off is not downloaded.** Each one has its own entry in `exports`; the base never imports it, not even lazily.
 - **A tap has one owner**, decided in `src/renderers/shared/reader-tap.ts`: links and furigana, then the modules, then the reading mode.
-- **What is already stored keeps its name** (`nanahoshi-*` keys, `NanahoshiReaderCache`): renaming it would lose people's positions and settings.
+- **What is already stored keeps its name** (`reader-library`, `nanahoshi-*` keys, `NanahoshiReaderCache`): renaming it would lose people's positions and settings.
 
 ## Commands
 
@@ -46,6 +47,7 @@ bun run generate       # the reader's texts, after editing packages/reader/src/i
 ## Testing
 
 - `bun:test`, next to the code. `scripts/test.sh` runs each file in its own process because `mock.module()` leaks between files.
+- The web without a connection is `apps/web/service-worker.js`, filled in by the build: it is not there with `bun run dev`. Browser checks run without it unless their `device` says `serviceWorkers: "allow"`.
 - Anything about layout, scrolling, selection or real files needs a browser check in `apps/web/e2e/checks`: jsdom draws nothing. `READER_E2E_PICTURES=<folder>` leaves pictures.
 - Make books with `@reader/test-utils/books`; never add real ones.
 

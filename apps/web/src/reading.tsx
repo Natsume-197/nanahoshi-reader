@@ -1,31 +1,37 @@
 import { Reader, type ReaderHost } from "@reader/reader";
-import type { DeviceBook } from "./book-file";
+import {
+	type LibraryBook,
+	type LibraryPlace,
+	libraryHost,
+} from "@reader/reader/modules/library";
+import { useState } from "react";
 import { language } from "./messages";
 import { setChromeColor } from "./page-theme";
 
-/** Loaded apart from the start page: the reader is most of the download. */
+/** Loaded apart from the shelf: the reader is most of the download. */
 export default function Reading({
-	book,
+	book: { id, filename, title, size },
+	place,
 	onExit,
 	onError,
 }: {
-	book: DeviceBook;
+	book: LibraryBook;
+	place: LibraryPlace;
 	onExit: () => void;
 	onError: (message: string) => void;
 }) {
-	const host: ReaderHost = {
-		openFile: async () => ({ filename: book.filename, blob: book.file }),
-		// The file is on this device already.
-		cacheFiles: false,
+	const [host] = useState<ReaderHost>(() => ({
+		...libraryHost(place),
 		locale: () => language,
 		setChromeColor,
 		notifyError: onError,
-	};
+	}));
 	return (
 		<Reader
 			host={host}
-			book={{ id: book.id, filename: book.filename, size: book.file.size }}
+			book={{ id, filename, title, size }}
 			onExit={onExit}
+			onBookCompleted={onExit}
 		/>
 	);
 }

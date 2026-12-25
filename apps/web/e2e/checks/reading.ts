@@ -243,7 +243,7 @@ export const reading: Check[] = [
 				await closeSettings(page);
 				await page.getByRole("button", { name: "Show reader menu" }).click();
 				await page.getByRole("button", { name: "Exit reader" }).click();
-				await page.getByRole("button", { name: /夜の駅/ }).click();
+				await page.getByRole("button", { name: /^夜の駅/ }).click();
 				await waitForBook(page, FLOWS.Continuous);
 				const start = await waitForProgress(page);
 				await showMenu(page);

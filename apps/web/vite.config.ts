@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import tailwindcss from "@tailwindcss/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
@@ -33,12 +35,44 @@ function dropPdfiumDefaultWasm(): Plugin {
 	};
 }
 
+// Tells the service worker what the build is made of, to keep it on the device.
+function offline(): Plugin {
+	return {
+		name: "offline",
+		apply: "build",
+		enforce: "post",
+		generateBundle(_, bundle) {
+			const template = readFileSync(
+				new URL("./service-worker.js", import.meta.url),
+				"utf8",
+			);
+			const paths = Object.keys(bundle).map((name) => `/${name}`);
+			const heavy = paths.filter((path) => /\.(wasm|woff2)$/.test(path));
+			const code = paths.filter((path) => /\.(js|css)$/.test(path));
+			// File names change with what they hold, all but that of the page.
+			const version = createHash("sha256").update(template + code.join());
+			for (const file of Object.values(bundle))
+				if (file.type === "asset" && file.fileName.endsWith(".html"))
+					version.update(file.source);
+			this.emitFile({
+				type: "asset",
+				fileName: "service-worker.js",
+				source: template
+					.replace("__CODE__", JSON.stringify(code))
+					.replace("__HEAVY__", JSON.stringify(heavy))
+					.replace("__VERSION__", version.digest("hex").slice(0, 12)),
+			});
+		},
+	};
+}
+
 export default defineConfig({
 	plugins: [
 		dropWoffFallbacks(),
 		dropPdfiumDefaultWasm(),
 		tailwindcss(),
 		viteReact(),
+		offline(),
 	],
 	resolve: {
 		dedupe: ["react", "react-dom", "use-sync-external-store"],

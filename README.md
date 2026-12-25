@@ -12,7 +12,9 @@ bun install
 bun run dev      # http://localhost:3200
 ```
 
-Drop a book on the page. The file never leaves the device.
+Drop some books on the page: they stay on a shelf, with the page you are on. They
+never leave the device. Built and served over https (or on `localhost`) it can be
+installed as an app, and it opens without a connection.
 
 ## Put it in an app
 
@@ -41,6 +43,13 @@ const modules = [sessions({ source })];
 - **`modules`** are the extras, each one from its own import: sessions, statistics,
   Read & Listen, or one written by the app. The ones not imported are never
   downloaded.
+
+### With a library
+
+`Library`, in `@reader/reader/modules/library`, is the shelf for an app that has
+none: it adds files, shows them and opens them. `apps/web/src/app.tsx` is all it
+takes. The books live in a `LibraryPlace`; `devicePlace()` keeps them in the
+browser. Another place only has to list, read, save and remove.
 
 Styles: after Tailwind and the design tokens, import `@reader/reader/styles.css`.
 `apps/web/src/styles.css` is a complete example.

@@ -15,11 +15,11 @@ import { type Browser, chromium } from "playwright-core";
 import { build } from "vite";
 import { comic, novel, paper } from "./books";
 import { insideAnApp } from "./checks/inside-an-app";
+import { library } from "./checks/library";
 import { modulesApart } from "./checks/modules-apart";
 import { readListen } from "./checks/read-listen";
 import { reading } from "./checks/reading";
 import { sessions } from "./checks/sessions";
-import { startPage } from "./checks/start-page";
 import type { Check } from "./kit";
 
 const wanted = process.argv.slice(2);
@@ -29,7 +29,7 @@ const checks = [
 	...sessions,
 	...reading,
 	...insideAnApp,
-	...startPage,
+	...library,
 ].filter(
 	({ name }) => !wanted.length || wanted.some((word) => name.includes(word)),
 );
@@ -121,6 +121,8 @@ try {
 		const startedAt = performance.now();
 		const context = await browser.newContext({
 			locale: "en-US",
+			// Only the checks about it need the web kept on the device.
+			serviceWorkers: "block",
 			viewport: { width: 1280, height: 900 },
 			...check.device,
 		});

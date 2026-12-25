@@ -4,6 +4,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./modules/library": "./src/modules/library/index.ts",
 		"./modules/read-listen": "./src/modules/read-listen/index.ts",
 		"./modules/sessions": "./src/modules/sessions/index.ts",
 		"./modules/statistics": "./src/modules/statistics/index.ts",

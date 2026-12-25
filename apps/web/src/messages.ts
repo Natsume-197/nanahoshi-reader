@@ -1,40 +1,29 @@
+/** The web's own words; those of the library and the reader come with them. */
 const en = {
-	title: "Open a book",
-	hint: "Drop an EPUB, a PDF or a comic here. The file never leaves this device.",
-	choose: "Choose a file",
-	drop: "Drop it to open it",
-	continueReading: "Continue reading",
-	unsupported: (name: string, formats: string) =>
-		`“${name}” cannot be opened. It has to be ${formats}.`,
-	unreadable: (name: string) =>
-		`“${name}” could not be read. Check that the file is still there.`,
-	dismiss: "Close",
+	installTitle: "Install it as an app",
+	installHint: "It opens on its own, also without a connection.",
+	installApple:
+		"Tap Share and then “Add to Home Screen”, better before adding books: Safari deletes them after 7 days without a visit, and the installed app does not see those of Safari.",
+	install: "Install",
+	notNow: "Not now",
 };
 
 const es: typeof en = {
-	title: "Abre un libro",
-	hint: "Suelta aquí un EPUB, un PDF o un cómic. El archivo no sale de este dispositivo.",
-	choose: "Elegir un archivo",
-	drop: "Suéltalo para abrirlo",
-	continueReading: "Seguir leyendo",
-	unsupported: (name, formats) =>
-		`«${name}» no se puede abrir. Tiene que ser ${formats}.`,
-	unreadable: (name) =>
-		`No se ha podido leer «${name}». Comprueba que el archivo siga en su sitio.`,
-	dismiss: "Cerrar",
+	installTitle: "Instálalo como una app",
+	installHint: "Se abre aparte, también sin conexión.",
+	installApple:
+		"Toca Compartir y luego «Añadir a pantalla de inicio», mejor antes de añadir libros: Safari los borra si pasas 7 días sin entrar, y la app instalada no ve los de Safari.",
+	install: "Instalar",
+	notNow: "Ahora no",
 };
 
 const ja: typeof en = {
-	title: "本を開く",
-	hint: "EPUB、PDF、コミックをここにドロップしてください。ファイルはこの端末から外に送信されません。",
-	choose: "ファイルを選ぶ",
-	drop: "ドロップして開く",
-	continueReading: "続きを読む",
-	unsupported: (name, formats) =>
-		`「${name}」は開けません。対応形式は${formats}です。`,
-	unreadable: (name) =>
-		`「${name}」を読み込めませんでした。ファイルがまだあるか確認してください。`,
-	dismiss: "閉じる",
+	installTitle: "アプリとしてインストール",
+	installHint: "単独のアプリとして開き、オフラインでも使えます。",
+	installApple:
+		"共有ボタンから「ホーム画面に追加」を選んでください。本を追加する前がおすすめです。Safariでは7日間開かないと本が削除され、インストールしたアプリからSafariの本は見えません。",
+	install: "インストール",
+	notNow: "今はしない",
 };
 
 const languages = { en, es, ja };
@@ -47,7 +36,3 @@ export function pickLanguage(tag: string): keyof typeof languages {
 	const code = tag.toLowerCase().split("-")[0] as keyof typeof languages;
 	return code in languages ? code : "en";
 }
-
-/** "EPUB, PDF or CBZ", said as each language does. */
-export const anyOf = (names: string[]) =>
-	new Intl.ListFormat(language, { type: "disjunction" }).format(names);
