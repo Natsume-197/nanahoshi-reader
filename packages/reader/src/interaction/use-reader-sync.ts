@@ -39,10 +39,13 @@ export function useReaderSync({
 	}, []);
 
 	const performSync = useCallback(async () => {
-		const store = readerHost().progress;
-		if (!enabled || !store) return;
-
+		if (!enabled) return;
+		// Asking for the position also keeps it on this device, which is all
+		// there is to do when the host has nowhere else to put it.
 		const { exploredCharCount, bookCharCount, modifiedAt } = getCharCounts();
+		const store = readerHost().progress;
+		if (!store) return;
+
 		const positionSnapshot =
 			exploredCharCount !== undefined && modifiedAt !== undefined
 				? `${exploredCharCount}:${modifiedAt}`

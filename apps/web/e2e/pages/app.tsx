@@ -1,0 +1,49 @@
+/**
+ * An app with the reader inside: its files and positions live on a server, and
+ * it adds a module the reader knows nothing about.
+ */
+import "../../src/styles.css";
+import "./words.css";
+import { Reader, type ReaderHost, type ReaderProgress } from "@reader/reader";
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+import { words } from "./words";
+
+const query = new URLSearchParams(location.search);
+const filename = query.get("file") ?? "";
+const id = query.get("id") ?? filename;
+const progress = `/progress/${id}`;
+
+const host: ReaderHost = {
+	openFile: async () => ({ filename, url: `/books/${filename}` }),
+	progress: {
+		async load(_, { signal }) {
+			const response = await fetch(progress, { signal });
+			return (await response.json()) as ReaderProgress | null;
+		},
+		save: (_, update, { keepalive }) =>
+			fetch(progress, {
+				method: "PUT",
+				body: JSON.stringify(update),
+				keepalive,
+			}),
+	},
+	locale: () => "en",
+};
+const modules = query.has("words") ? [words] : [];
+
+function App() {
+	const [open, setOpen] = useState(true);
+	return open ? (
+		<Reader
+			host={host}
+			book={{ id, filename, title: "The app's own title", hash: "1" }}
+			modules={modules}
+			onExit={() => setOpen(false)}
+		/>
+	) : (
+		<h1>The app's library</h1>
+	);
+}
+
+createRoot(document.getElementById("root") as HTMLElement).render(<App />);

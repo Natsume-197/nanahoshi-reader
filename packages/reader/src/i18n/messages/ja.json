@@ -36,6 +36,8 @@
 	"reader_loading_downloading": "ダウンロードしています…",
 	"reader_loading_opening": "ファイルを開いています…",
 	"reader_loading_parsing": "処理しています…",
+	"reader_open_damaged": "このファイルは壊れているか、本のファイルではありません。",
+	"reader_open_protected": "この本はパスワードまたはDRMで保護されているため、ここでは開けません。",
 	"reader_pdf_pages": "ページ",
 	"reader_pdf_print": "印刷",
 	"reader_pdf_rotate": "ページを回転",

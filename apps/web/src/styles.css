@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@import "@reader/ui/styles/theme.css";
+@import "@reader/reader/styles.css";
+
+/* The theme names Nanahoshi's own font, which this web does not download. */
+@theme inline {
+	--font-sans: "Geist Variable", "Noto Sans JP", sans-serif;
+	--font-heading: "Geist Variable", "Noto Sans JP", sans-serif;
+}
+
+html,
+body {
+	overscroll-behavior: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms;
+		animation-iteration-count: 1;
+		transition-duration: 0.01ms;
+		scroll-behavior: auto;
+	}
+}

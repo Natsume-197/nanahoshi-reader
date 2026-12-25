@@ -36,6 +36,8 @@
 	"reader_loading_downloading": "Descargando…",
 	"reader_loading_opening": "Abriendo el archivo…",
 	"reader_loading_parsing": "Procesando…",
+	"reader_open_damaged": "Este archivo está dañado o en realidad no es un libro.",
+	"reader_open_protected": "Este libro está protegido con contraseña o DRM y no se puede abrir aquí.",
 	"reader_pdf_pages": "Páginas",
 	"reader_pdf_print": "Imprimir",
 	"reader_pdf_rotate": "Girar páginas",

@@ -5,6 +5,7 @@ import {
 	loadBookForReader,
 } from "../document/load-book";
 import { loadPdfBytes } from "../document/load-pdf-bytes";
+import { openErrorMessage } from "../document/open-error";
 import {
 	createPdfSections,
 	type PdfReaderSource,
@@ -221,10 +222,7 @@ export function useBookLoader({
 						if (!cancelled) {
 							setLoadState({
 								phase: "error",
-								message:
-									error instanceof Error
-										? error.message
-										: "Failed to load book",
+								message: openErrorMessage(error),
 							});
 						}
 					}

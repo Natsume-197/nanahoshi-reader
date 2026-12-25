@@ -1,0 +1,402 @@
+import { comic, illustrated, novel, paper } from "../books";
+import {
+	assert,
+	assertNear,
+	type Check,
+	closeSettings,
+	eventually,
+	FLOWS,
+	hideMenu,
+	openFile,
+	openSettings,
+	readProgress,
+	scrollBy,
+	scrollTo,
+	setFlow,
+	setOrientation,
+	showMenu,
+	swipe,
+	waitForBook,
+	waitForProgress,
+	wheel,
+} from "../kit";
+
+const phone = {
+	viewport: { width: 390, height: 844 },
+	hasTouch: true,
+	isMobile: true,
+};
+
+export const reading: Check[] = [
+	{
+		name: "text: scrolling moves the position and a reload keeps it",
+		async run(kit) {
+			const { page } = kit;
+			await openFile(kit, novel);
+			await setFlow(page, "Continuous");
+			await closeSettings(page);
+			await scrollTo(page, 0.2);
+			await wheel(page, [900, 900, -420, 1_100, -280, 720]);
+			const before = await eventually(
+				() => readProgress(page),
+				({ percent }) => percent > 1 && percent < 99,
+				"The wheel did not move the book",
+			);
+
+			await page.reload();
+			await waitForBook(page, "text-scroll");
+			const after = await waitForProgress(page);
+			assert(after.current > 0, "The book reopened at the start");
+			assertNear(before, after, "Reopening", 2);
+		},
+	},
+	{
+		name: "text: every layout keeps the place",
+		async run(kit) {
+			const { page } = kit;
+			await openFile(kit, novel);
+			await setFlow(page, "Continuous");
+			await closeSettings(page);
+			await scrollTo(page, 0.5);
+			const scrolled = await waitForProgress(page);
+			assert(scrolled.percent > 30, "The book did not move to its middle");
+
+			await setFlow(page, "Pages");
+			const pages = await waitForProgress(page);
+			assertNear(scrolled, pages, "Continuous to pages");
+
+			const layout = await openSettings(page, "Layout");
+			await layout
+				.locator('fieldset[aria-label="Columns"]')
+				.getByRole("button", { name: "2" })
+				.click();
+			const text = await openSettings(page, "Text");
+			await text
+				.locator('fieldset[aria-label="Text size"]')
+				.getByRole("button", { name: "Increase" })
+				.click();
+			await page.setViewportSize({ width: 1120, height: 760 });
+			await page.waitForTimeout(900);
+			const reflowed = await waitForProgress(page);
+			assertNear(pages, reflowed, "Another size");
+
+			await setOrientation(page, "Vertical");
+			await page.waitForTimeout(500);
+			const vertical = await waitForProgress(page);
+			assertNear(reflowed, vertical, "Vertical writing");
+			await setOrientation(page, "Horizontal");
+
+			await setFlow(page, "Focus");
+			const focus = await waitForProgress(page);
+			assertNear(vertical, focus, "Pages to focus");
+			await closeSettings(page);
+			// A tap moves on; the leftmost fifth goes back.
+			await page
+				.locator('[data-reader-renderer="text-focus"]')
+				.click({ position: { x: 1000, y: 450 } });
+			const next = await eventually(
+				() => readProgress(page),
+				({ current }) => current > focus.current,
+				"A tap did not go to the next sentence",
+			);
+
+			await setFlow(page, "Continuous");
+			assertNear(next, await waitForProgress(page), "Focus to continuous");
+			await closeSettings(page);
+		},
+	},
+	{
+		name: "text: pages never leave a second scrollbar",
+		async run(kit) {
+			const { page } = kit;
+			await openFile(kit, novel, "text-paginated");
+			const check = async (state: string) => {
+				await page.waitForTimeout(400);
+				const metrics = await page.evaluate(() => {
+					const route = document.querySelector("main.reader-route-content");
+					const frame = document.querySelector(
+						'[data-reader-renderer="text-paginated"]',
+					)?.parentElement;
+					if (!route || !frame) throw new Error("There is no book in pages");
+					return {
+						overflowY: getComputedStyle(route).overflowY,
+						extra: [document.documentElement, document.body, route, frame].map(
+							(element) => element.scrollHeight - element.clientHeight,
+						),
+					};
+				});
+				assert(
+					metrics.overflowY === "hidden" &&
+						metrics.extra.every((pixels) => pixels <= 1),
+					`Something scrolls ${state}: ${JSON.stringify(metrics)}`,
+				);
+			};
+			await check("with the book alone");
+			await openSettings(page, "Layout");
+			await check("with the settings open");
+			await page
+				.getByRole("button", { name: "Collapse settings window" })
+				.click();
+			await check("with the settings collapsed");
+			await page
+				.getByRole("button", { name: "Expand settings window" })
+				.click();
+			await setOrientation(page, "Vertical");
+			await check("in vertical writing with the settings open");
+			await closeSettings(page);
+			await check("in vertical writing");
+		},
+	},
+	{
+		name: "text: on a phone, vertical pages turn from left to right",
+		device: phone,
+		async run(kit) {
+			const { page } = kit;
+			await openFile(kit, novel, "text-paginated");
+			await setOrientation(page, "Vertical");
+			await closeSettings(page);
+			await page.waitForTimeout(500);
+			const start = await waitForProgress(page);
+
+			await swipe(page, 200, 0);
+			const next = await eventually(
+				() => readProgress(page),
+				({ current }) => current > start.current,
+				"A swipe to the right did not turn the page",
+			);
+			await kit.picture("phone-vertical");
+
+			await swipe(page, 0, -250);
+			assert(
+				(await readProgress(page)).current === next.current,
+				"A swipe up turned the page",
+			);
+
+			await swipe(page, -200, 0);
+			await eventually(
+				() => readProgress(page),
+				({ current }) => current < next.current,
+				"A swipe to the left did not go back",
+			);
+		},
+	},
+	{
+		name: "text: the contents lead to their chapter",
+		async run(kit) {
+			const { page } = kit;
+			await openFile(kit, novel);
+			const { total } = await waitForProgress(page);
+			const openContents = async () => {
+				await showMenu(page);
+				await page.getByTitle("Open Table of Contents").click();
+				await page.locator('button[title^="Go to 第"]').first().waitFor();
+			};
+			await openContents();
+			const chapters = await page
+				.locator('button[title^="Go to 第"]')
+				.evaluateAll((buttons) =>
+					buttons.map((button) => ({
+						title: button.getAttribute("title") ?? "",
+						start: Number(button.lastElementChild?.textContent ?? Number.NaN),
+					})),
+				);
+			await page
+				.getByRole("button", { name: "Close Table of Contents" })
+				.last()
+				.click();
+			const index = chapters.findIndex(({ start }) => start > total * 0.3);
+			const [first, target] = [chapters[0], chapters[index]];
+			assert(first && target, `Odd contents: ${JSON.stringify(chapters)}`);
+			const end = chapters[index + 1]?.start ?? total;
+
+			for (const flow of ["Continuous", "Pages"] as const) {
+				await setFlow(page, flow);
+				await closeSettings(page);
+				if (flow === "Continuous") await scrollTo(page, 0.05);
+				await openContents();
+				await page.getByTitle(target.title, { exact: true }).click();
+				await hideMenu(page);
+				await eventually(
+					() => readProgress(page),
+					({ current }) => current >= target.start - 50 && current < end,
+					`${flow}: "${target.title}" did not lead there (${target.start}–${end})`,
+				);
+				await openContents();
+				await page.getByTitle(first.title, { exact: true }).click();
+				await hideMenu(page);
+				await eventually(
+					() => readProgress(page),
+					({ current }) => current < target.start,
+					`${flow}: the first chapter did not lead back`,
+				);
+			}
+		},
+	},
+	{
+		name: "text: reopening at a picture shows the picture",
+		async run(kit) {
+			const { page } = kit;
+			await openFile(kit, illustrated);
+			await setFlow(page, "Continuous");
+			await closeSettings(page);
+			const image = page.locator(
+				`[data-reader-renderer="${FLOWS.Continuous}"] img`,
+			);
+			await image.waitFor();
+			const fromCentre = () =>
+				image.evaluate((element) => {
+					const main = document.querySelector("main.reader-route-content");
+					if (!main) throw new Error("There is no book");
+					const box = element.getBoundingClientRect();
+					return {
+						distance: box.top + box.height / 2 - main.clientHeight / 2,
+						height: main.clientHeight,
+					};
+				});
+			await scrollBy(page, (await fromCentre()).distance);
+			await page.waitForTimeout(750);
+
+			await page.reload();
+			await image.waitFor({ timeout: 20_000 });
+			await eventually(
+				fromCentre,
+				({ distance, height }) => Math.abs(distance) < height * 0.4,
+				"The picture is not where it was",
+			);
+		},
+	},
+	{
+		name: "comic: pages turn, the strip scrolls and a reload keeps the place",
+		async run(kit) {
+			const { page } = kit;
+			await openFile(kit, comic, "visual");
+			const layout = await openSettings(page, "Layout");
+			await layout
+				.locator("#reader-quick-page-layout")
+				.selectOption("single-page");
+			await layout
+				.locator('fieldset[aria-label="Reading direction"]')
+				.getByRole("button", { name: "Western" })
+				.click();
+			await closeSettings(page);
+			const before = await waitForProgress(page);
+			await page.mouse.click(1280 * 0.85, 450);
+			const after = await eventually(
+				() => readProgress(page),
+				({ current }) => current > before.current,
+				"A click on the right did not turn the page",
+			);
+
+			await openSettings(page, "Layout");
+			await page
+				.locator("#reader-quick-page-layout")
+				.selectOption("vertical-strip");
+			await closeSettings(page);
+			await wheel(page, [900, 900, -420, 1_100, -280, 720]);
+			const strip = await eventually(
+				() => readProgress(page),
+				({ current }) => current > after.current,
+				"The strip did not scroll",
+			);
+			await page.reload();
+			await waitForBook(page, "visual");
+			const restored = await eventually(
+				() => readProgress(page),
+				({ current }) => current > 1,
+				"The comic reopened at its cover",
+			);
+			assertNear(strip, restored, "Reopening the comic", 10);
+		},
+	},
+	{
+		name: "pdf: zoom, hand, layouts, pages and search",
+		async run(kit) {
+			const { page } = kit;
+			const errors: string[] = [];
+			page.on("console", (message) => {
+				if (message.type() === "error") errors.push(message.text());
+			});
+			await openFile(kit, paper, "pdf");
+			const viewport = page.getByLabel("PDF document viewport");
+			await viewport.waitFor({ timeout: 30_000 });
+			const { total } = await waitForProgress(page);
+			assert(total === 24, `It counts ${total} pages`);
+			const menu = async () => {
+				await showMenu(page);
+				await page.getByRole("button", { name: "More actions" }).click();
+			};
+
+			for (const name of ["Zoom in", "Zoom in", "Hand tool"]) {
+				await menu();
+				await page.getByRole("button", { name }).click();
+				await page.waitForTimeout(700);
+				// Zooming moves the page, which already takes the menu away.
+				const close = page.getByRole("button", { name: "Close menu" });
+				if (await close.isVisible()) await close.click();
+			}
+			const top = () => viewport.evaluate((element) => element.scrollTop);
+			const beforePan = await top();
+			await page.mouse.move(640, 600);
+			await page.mouse.down();
+			await page.mouse.move(640, 300, { steps: 24 });
+			await page.mouse.up();
+			await eventually(
+				top,
+				(value) => value > beforePan + 30,
+				"The hand did not move the page",
+			);
+
+			for (const name of [
+				"Two pages, cover alone",
+				"Scroll horizontally",
+				"Scroll vertically",
+				"Single page",
+			]) {
+				await menu();
+				await page.getByRole("button", { name, exact: true }).click();
+				await page.waitForTimeout(500);
+				assert(await viewport.isVisible(), `"${name}" lost the document`);
+			}
+
+			await showMenu(page);
+			await page.getByRole("button", { name: "Pages", exact: true }).click();
+			const navigator = page.locator('aside[aria-label="PDF page navigator"]');
+			await navigator.locator("img, canvas").first().waitFor();
+			await navigator.getByLabel("Go to page").fill("16");
+			await navigator.getByLabel("Go to page").press("Enter");
+			await eventually(
+				() => readProgress(page),
+				({ current }) => current === 16,
+				"It did not go to page 16",
+			);
+			await navigator.waitFor({ state: "detached" });
+
+			await showMenu(page);
+			await page.getByRole("button", { name: "Search this PDF" }).click();
+			const search = page.getByLabel("Search PDF");
+			await search.getByRole("searchbox").fill("Page 21");
+			await search.getByText("1 / 1").waitFor();
+			await search.getByRole("button", { name: "Page 21" }).click();
+			await eventually(
+				() => readProgress(page),
+				({ current }) => current === 21,
+				"The search did not lead to page 21",
+			);
+			assert(
+				!errors.some((text) => text.includes("Maximum update depth")),
+				"The PDF fell into a loop of updates",
+			);
+
+			// The position is saved a moment after moving, not on every frame.
+			await page.waitForTimeout(750);
+			await page.reload();
+			await waitForBook(page, "pdf");
+			await eventually(
+				() => readProgress(page),
+				({ current }) => Math.abs(current - 21) <= 1,
+				"The PDF did not reopen at its page",
+				20_000,
+			);
+		},
+	},
+];

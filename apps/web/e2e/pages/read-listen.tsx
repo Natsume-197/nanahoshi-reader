@@ -1,3 +1,5 @@
+/** The real layouts and the marking of the narrated sentence, over invented text. */
+import "./read-listen.css";
 import type { LazyHtmlBook } from "../../../../packages/reader/src/document/lazy-html-book";
 import { countTextCharacters } from "../../../../packages/reader/src/document/processing/character-count";
 
@@ -19,14 +21,14 @@ declare global {
 	}
 }
 
-// Browser fixture: real reader engines and cue binding, synthetic aligned text.
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
 	ActiveReadListenCue,
 	ReadListenManualFollowPause,
-} from "../../../../packages/reader/src/read-listen/read-listen-bindings";
-import { resolveReadListenTimelinePosition } from "../../../../packages/reader/src/read-listen/timeline";
+} from "../../../../packages/reader/src/modules/read-listen/read-listen-bindings";
+import { ReadListenProvider } from "../../../../packages/reader/src/modules/read-listen/read-listen-context";
+import { resolveReadListenTimelinePosition } from "../../../../packages/reader/src/modules/read-listen/timeline";
 import type { BookReaderApi } from "../../../../packages/reader/src/reader-contract";
 import { BookReaderContinuous } from "../../../../packages/reader/src/renderers/continuous/book-reader-continuous";
 import { BookReaderPaginated } from "../../../../packages/reader/src/renderers/paginated/book-reader-paginated";
@@ -223,7 +225,6 @@ function Fixture() {
 					}
 					avoidPageBreak={params.get("avoid") === "true"}
 					pageColumns={Number(params.get("columns") ?? 1)}
-					reservePlayerSpace
 				/>
 			) : (
 				<BookReaderContinuous
@@ -256,4 +257,11 @@ root.style.height = "calc(100dvh - 80px)";
 root.style.width = "100dvw";
 root.style.overflow = paginated ? "hidden" : "auto";
 if (!paginated) root.style.scrollbarGutter = "stable";
-createRoot(root).render(<Fixture />);
+createRoot(root).render(
+	<ReadListenProvider
+		source={{} as never}
+		audio={{ useActions: () => ({}) } as never}
+	>
+		<Fixture />
+	</ReadListenProvider>,
+);

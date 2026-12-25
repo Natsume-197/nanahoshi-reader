@@ -91,6 +91,21 @@ test("refreshes on device return and discards responses after changing books", a
 	expect(onRemoteProgress).toHaveBeenCalledTimes(1);
 });
 
+test("closing the page without a progress store still asks for the position", async () => {
+	bindFakeReaderHost({});
+	// Asking is what stores it on this device.
+	const getCharCounts = mock(counts);
+	renderBindingHook(() =>
+		useReaderSync({ bookId: "book", enabled: true, getCharCounts }),
+	);
+	await act(async () => {});
+	getCharCounts.mockClear();
+	await act(async () => {
+		window.dispatchEvent(new window.Event("pagehide"));
+	});
+	expect(getCharCounts).toHaveBeenCalled();
+});
+
 test("reads without a progress store and still reports the closed book once", async () => {
 	const onClosed = mock(() => {});
 	bindFakeReaderHost({ onClosed });

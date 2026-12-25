@@ -1,0 +1,17 @@
+@import "../../../../packages/reader/src/ui/styles/reader.css";
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+}
+
+:root {
+	--safe-area-bottom: 0px;
+	--reader-player-reserve-mobile: 80px;
+	--reader-player-reserve-desktop: 80px;
+}

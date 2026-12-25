@@ -1,0 +1,172 @@
+/**
+ * Opens the reader in a real browser and uses it as a person would.
+ *
+ *   bun run test:browser            every check
+ *   bun run test:browser pdf comic  the ones whose name has one of those words
+ *
+ * READER_E2E_BROWSER  the browser to use, if it is not the usual Chrome
+ * READER_E2E_JOBS     how many checks at once (4)
+ * READER_E2E_PICTURES a folder to leave pictures in
+ */
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { availableParallelism, tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { type Browser, chromium } from "playwright-core";
+import { build } from "vite";
+import { comic, novel, paper } from "./books";
+import { insideAnApp } from "./checks/inside-an-app";
+import { modulesApart } from "./checks/modules-apart";
+import { readListen } from "./checks/read-listen";
+import { reading } from "./checks/reading";
+import { sessions } from "./checks/sessions";
+import { startPage } from "./checks/start-page";
+import type { Check } from "./kit";
+
+const wanted = process.argv.slice(2);
+const checks = [
+	// The longest first, so none is left running alone at the end.
+	...readListen,
+	...sessions,
+	...reading,
+	...insideAnApp,
+	...startPage,
+].filter(
+	({ name }) => !wanted.length || wanted.some((word) => name.includes(word)),
+);
+const jobs =
+	Number(process.env.READER_E2E_JOBS) || Math.min(4, availableParallelism());
+const pictures = process.env.READER_E2E_PICTURES;
+if (pictures) mkdirSync(pictures, { recursive: true });
+const executablePath =
+	process.env.READER_E2E_BROWSER ??
+	["/usr/bin/google-chrome-stable", "/usr/bin/google-chrome"].find(existsSync);
+
+const folder = mkdtempSync(join(tmpdir(), "reader-e2e-"));
+const site = (config: string, name: string) =>
+	build({
+		configFile: resolve(import.meta.dirname, config),
+		root: name === "web" ? resolve(import.meta.dirname, "..") : undefined,
+		logLevel: "error",
+		build: { outDir: join(folder, name), emptyOutDir: true },
+	});
+
+const books = new Map(
+	[novel, comic, paper].map((book) => [book.name, book.buffer]),
+);
+const positions = new Map<string, object>();
+
+/** The checks' own server: the built files and an app's books and positions. */
+function serve(name: string) {
+	return Bun.serve({
+		port: 0,
+		hostname: "127.0.0.1",
+		async fetch(request) {
+			const path = decodeURIComponent(new URL(request.url).pathname);
+			const [, area, id = ""] = path.split("/");
+			if (area === "books") {
+				const book = books.get(id);
+				return book
+					? new Response(book as unknown as BodyInit)
+					: new Response("", { status: 404 });
+			}
+			if (area === "progress") {
+				if (request.method === "PUT") {
+					const update = (await request.json()) as object;
+					positions.set(id, { ...positions.get(id), ...update });
+				}
+				return Response.json(positions.get(id) ?? null);
+			}
+			const file = Bun.file(
+				join(folder, name, path === "/" ? "index.html" : path),
+			);
+			return (await file.exists())
+				? new Response(file)
+				: new Response("", { status: 404 });
+		},
+	});
+}
+
+const failures: string[] = [];
+const report = (name: string, startedAt: number, error?: unknown) => {
+	const seconds = ((performance.now() - startedAt) / 1000).toFixed(1);
+	console.log(`${error ? "✗" : "✓"} ${name} (${seconds} s)`);
+	if (!error) return;
+	failures.push(name);
+	console.error(error instanceof Error ? error.message : error);
+};
+
+const servers: ReturnType<typeof serve>[] = [];
+const browsers: Browser[] = [];
+try {
+	await Promise.all([
+		site("../vite.config.ts", "web"),
+		site("vite.config.ts", "pages"),
+	]);
+	if (!wanted.length) {
+		const startedAt = performance.now();
+		const error = await modulesApart(
+			join(folder, "web"),
+			join(folder, "pages"),
+		).then(
+			() => undefined,
+			(reason) => reason,
+		);
+		report("build: a module that is off is not downloaded", startedAt, error);
+	}
+	servers.push(serve("web"), serve("pages"));
+	const [web, pages] = servers.map(({ port }) => `http://127.0.0.1:${port}`);
+
+	const run = async (check: Check, browser: Browser) => {
+		if (!web || !pages) return;
+		const startedAt = performance.now();
+		const context = await browser.newContext({
+			locale: "en-US",
+			viewport: { width: 1280, height: 900 },
+			...check.device,
+		});
+		const crashes: string[] = [];
+		context.on("weberror", (error) => crashes.push(error.error().message));
+		const page = await context.newPage();
+		page.setDefaultTimeout(10_000);
+		const picture = async (name: string) => {
+			if (!pictures || page.isClosed()) return;
+			const file = name.replace(/[^\p{L}\p{N}-]+/gu, "-");
+			await page.screenshot({ path: join(pictures, `${file}.png`) });
+		};
+		let error: unknown;
+		try {
+			await check.run({ browser, context, page, web, pages, picture });
+			if (crashes.length)
+				error = new Error(`The page broke: ${crashes.join(" | ")}`);
+		} catch (reason) {
+			error = reason;
+			await picture(`failed ${check.name}`).catch(() => {});
+		}
+		await context.close();
+		report(check.name, startedAt, error);
+	};
+	const queue = [...checks];
+	await Promise.all(
+		Array.from({ length: jobs }, async () => {
+			// One each: the windows of a single browser wait for each other to draw.
+			const browser = await chromium.launch({
+				executablePath,
+				// PDFs arrive in parts and the disk cache of a fresh profile can fail.
+				args: ["--disk-cache-size=0", "--media-cache-size=0"],
+			});
+			browsers.push(browser);
+			for (let check = queue.shift(); check; check = queue.shift())
+				await run(check, browser);
+		}),
+	);
+} finally {
+	await Promise.all(browsers.map((browser) => browser.close()));
+	for (const server of servers) server.stop(true);
+	rmSync(folder, { recursive: true, force: true });
+}
+console.log(
+	failures.length
+		? `\n${failures.length} failed:\n  ${failures.join("\n  ")}`
+		: `\nAll ${checks.length} browser checks passed`,
+);
+process.exit(failures.length ? 1 : 0);

@@ -1,6 +1,10 @@
 import { EmbedPDF } from "@embedpdf/core/react";
 import { usePdfiumEngine } from "@embedpdf/engines/react";
-import type { PdfDocumentObject, PdfEngine } from "@embedpdf/models";
+import {
+	type PdfDocumentObject,
+	type PdfEngine,
+	PdfErrorCode,
+} from "@embedpdf/models";
 import pdfiumWasmUrl from "@embedpdf/pdfium/pdfium.wasm?url";
 import { AnnotationLayer } from "@embedpdf/plugin-annotation/react";
 import { DocumentContent } from "@embedpdf/plugin-document-manager/react";
@@ -132,7 +136,13 @@ export function BookReaderPdf(props: BookReaderPdfProps) {
 	} as CSSProperties;
 
 	if (error) {
-		return <PdfFailureState message={error.message} style={surfaceStyle} />;
+		return (
+			<PdfFailureState
+				message={error.message}
+				style={surfaceStyle}
+				onExit={props.onExit}
+			/>
+		);
 	}
 	if (isLoading || !engine) {
 		return (
@@ -174,7 +184,12 @@ export function BookReaderPdf(props: BookReaderPdfProps) {
 								if (isError) {
 									return (
 										<PdfFailureState
-											message={documentState.error ?? "Could not open this PDF"}
+											message={
+												documentState.errorCode === PdfErrorCode.Password
+													? m.reader_open_protected()
+													: m.reader_open_damaged()
+											}
+											onExit={props.onExit}
 										/>
 									);
 								}
@@ -907,18 +922,23 @@ function PdfLoadingState({
 function PdfFailureState({
 	message,
 	style,
+	onExit,
 }: {
 	message: string;
 	style?: CSSProperties;
+	onExit: () => void;
 }) {
 	return (
 		<div
-			className="fixed inset-0 flex items-center justify-center p-6"
+			className="fixed inset-0 flex flex-col items-center justify-center gap-4 p-6"
 			style={style}
 		>
 			<p role="alert" className="max-w-md text-center text-destructive">
 				{message}
 			</p>
+			<button type="button" onClick={onExit} className="underline">
+				{m.reader_exit()}
+			</button>
 		</div>
 	);
 }

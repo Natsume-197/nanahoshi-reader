@@ -1,34 +1,28 @@
+/** The clock in the bar and the diary of a book, over an invented month of reading. */
+import "../../src/styles.css";
+import {
+	ReadingHistory,
+	SessionsProvider,
+} from "@reader/reader/modules/sessions";
 import type { SessionUpload } from "@reader/sessions/model";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type {
+	ReadingRun,
+	ReadingSessionsSource,
+	TrackingPreferences,
+} from "@reader/sessions/source";
+import { summarizeReading } from "@reader/sessions/statistics";
 import { createRoot } from "react-dom/client";
-import { summarizeReading } from "../../../../packages/api/src/routers/reading-sessions/reading-statistics";
 import { bindReaderHost } from "../../../../packages/reader/src/host/reader-host";
-import { ReadingHistory } from "../../../../packages/reader/src/sessions/reading-history";
-import { ReadingSessionControl } from "../../../../packages/reader/src/sessions/reading-session-control";
-import { useReadingTracker } from "../../../../packages/reader/src/tracking/use-reading-tracker";
-import { ReaderHeader } from "../../../../packages/reader/src/ui/chrome/reader-header";
-import { setLocale } from "../../src/paraglide/runtime";
-import { client, orpc } from "../../src/utils/orpc";
-import "../../src/index.css";
+import { ReadingSessionControl } from "../../../../packages/reader/src/modules/sessions/reading-session-control";
+import { useReadingTracker } from "../../../../packages/reader/src/modules/sessions/tracking/use-reading-tracker";
+import {
+	ReaderHeader,
+	ReaderIconButton,
+} from "../../../../packages/reader/src/ui/chrome/reader-header";
 
-setLocale("es", { reload: false });
-// The reader's panels reach the server through the host; the web client's
-// requests are answered by the fetch stub below.
 bindReaderHost({
-	api: client,
+	openFile: () => Promise.reject(new Error("There is no book here")),
 	locale: () => "es",
-	coverUrl: () => "",
-	setChromeColor: () => {},
-	notifyError: () => {},
-	openAppRoute: () => {},
-	usePlayAudiobook: () => () => {},
-	onProgressSaved: () => {},
-	onReadingSessionEnded: () => {},
-});
-const qc = new QueryClient({
-	defaultOptions: {
-		queries: { staleTime: Number.POSITIVE_INFINITY, retry: false },
-	},
 });
 const scenario = new URLSearchParams(location.search).get("history");
 const now = Date.now() - (scenario === "old" ? 60 * 86400000 : 0);
@@ -79,11 +73,12 @@ const sessions = (scenario === "empty" ? [] : diary).map(
 			mode: device === "manual" ? "retrospective" : "automatic",
 			source: device === "manual" ? "manual" : "web",
 			device: device === "manual" ? "" : device,
-			installationId: crypto.randomUUID(),
 			contentVersion: "test",
+			characterCount: null,
+			durationSeconds: null,
+			chapters: null,
 			timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 			revision: 1,
-			discardedAt: null,
 		};
 	},
 );
@@ -98,11 +93,11 @@ const segments = sessions.map((s, i) => ({
 	kind: s.mode === "retrospective" ? "manual" : "reading",
 }));
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const runs = [
+const run = { closureReason: null, goalDate: null, goalSetAt: null };
+const runs: ReadingRun[] = [
 	{
 		id: runId,
-		userId: "test",
-		bookId: 1,
+		...run,
 		startedAt: sessions[0]?.startedAt ?? new Date(now).toISOString(),
 		endedAt: null,
 		state: "reading",
@@ -110,32 +105,32 @@ const runs = [
 	...(scenario === "runs"
 		? [1, 2, 3].map((monthsAgo) => ({
 				id: crypto.randomUUID(),
-				userId: "test",
-				bookId: 1,
+				...run,
 				startedAt: new Date(now - monthsAgo * 30 * 86400000).toISOString(),
 				endedAt: new Date(now - (monthsAgo * 30 - 7) * 86400000).toISOString(),
 				state: "finished",
 			}))
 		: []),
 ];
-const data = {
+const history = {
 	runs,
 	runId,
+	characterCount: null,
+	durationSeconds: null,
+	chapters: null,
 	sessions,
 	segments,
 	legacySeconds: 0,
+	dayStartHour: 0,
 	...summarizeReading(segments, sessions, timezone),
 };
-qc.setQueryData(
-	orpc.readingSessions.history.queryKey({
-		input: { bookUuid: "preview", timeZone: timezone },
-	}),
-	data,
-);
-qc.setQueryData(orpc.readingSessions.preferences.queryKey(), {
+const preferences: TrackingPreferences = {
 	mode: "manual",
 	idleMinutes: 5,
-});
+	dayStartHour: 0,
+	goals: { readingUnit: "minutes", reading: null, listeningMinutes: null },
+};
+
 declare global {
 	interface Window {
 		readingTestUploads: SessionUpload[];
@@ -143,39 +138,22 @@ declare global {
 	}
 }
 window.readingTestUploads = [];
-window.readingTestPosition = 0.39;
-const originalFetch = window.fetch;
-window.fetch = async (input, init) => {
-	const url =
-		typeof input === "string"
-			? input
-			: input instanceof Request
-				? input.url
-				: input.toString();
-	if (url.includes("/rpc/readingSessions/")) {
-		if (!navigator.onLine) throw new TypeError("Offline fixture");
-		if (url.includes("/sync")) {
-			const body =
-				typeof init?.body === "string"
-					? init.body
-					: input instanceof Request
-						? await input.clone().text()
-						: null;
-			if (!body) throw new Error("Missing reading-session fixture upload body");
-			window.readingTestUploads.push(JSON.parse(body).json);
-		}
-		const json = url.includes("/history")
-			? data
-			: url.includes("/sync")
-				? { runId }
-				: { mode: "manual", idleMinutes: 5 };
-		return new Response(JSON.stringify({ json }), {
-			headers: { "Content-Type": "application/json" },
-		});
-	}
-	return originalFetch(input, init);
-};
-function Preview() {
+// Past what the diary covers: reading the same again adds nothing.
+window.readingTestPosition = 0.7;
+
+/** Only what these pages ask for; anything else would fail loudly. */
+const source = {
+	preferences: async () => preferences,
+	history: async () => history,
+	async sync(upload: SessionUpload) {
+		if (!navigator.onLine) throw new TypeError("There is no network");
+		window.readingTestUploads.push(structuredClone(upload));
+		return { runId };
+	},
+	discard: async () => ({}),
+} as unknown as ReadingSessionsSource;
+
+function Page() {
 	const fullToolbar = new URLSearchParams(location.search).has("toolbar");
 	const tracker = useReadingTracker({
 		userId: "preview",
@@ -201,11 +179,17 @@ function Preview() {
 				onImageGalleryClick={() => {}}
 				onSearchClick={() => {}}
 				onQuickSettingsClick={() => {}}
-				readListenAvailable={fullToolbar}
-				readListenActive={false}
-				onReadListenClick={() => {}}
 				onExitClick={() => {}}
-				sessionControl={<ReadingSessionControl tracker={tracker} />}
+				moduleControls={
+					<>
+						{fullToolbar && (
+							<ReaderIconButton title="Read & Listen" onClick={() => {}}>
+								♪
+							</ReaderIconButton>
+						)}
+						<ReadingSessionControl tracker={tracker} />
+					</>
+				}
 			/>
 			<main className="mx-auto max-w-5xl px-5 py-24 sm:px-10">
 				<p className="mb-2 text-muted-foreground text-sm">Patrick Rothfuss</p>
@@ -215,10 +199,9 @@ function Preview() {
 		</>
 	);
 }
-const root = document.getElementById("root");
-if (!root) throw new Error("Missing fixture root");
-createRoot(root).render(
-	<QueryClientProvider client={qc}>
-		<Preview />
-	</QueryClientProvider>,
+
+createRoot(document.getElementById("root") as HTMLElement).render(
+	<SessionsProvider source={source}>
+		<Page />
+	</SessionsProvider>,
 );

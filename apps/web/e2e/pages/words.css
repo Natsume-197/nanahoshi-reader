@@ -1,0 +1,7 @@
+::highlight(known-words) {
+	background-color: rgb(255 210 60 / 45%);
+}
+
+::highlight(tapped-word) {
+	background-color: rgb(80 200 120 / 70%);
+}
