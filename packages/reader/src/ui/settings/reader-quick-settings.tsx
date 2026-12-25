@@ -1,5 +1,5 @@
-import { useOnUnmount } from "@reader/ui/hooks/use-on-unmount";
-import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
+import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { flushSync } from "react-dom";
 
 /**
@@ -7,6 +7,37 @@ import { flushSync } from "react-dom";
  * in real time behind the panel.
  */
 
+import {
+	Drawer,
+	DrawerContent,
+	DrawerDescription,
+	DrawerHeader,
+	DrawerTitle,
+} from "@nanahoshi/ui/components/drawer";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuGroup,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuTrigger,
+} from "@nanahoshi/ui/components/dropdown-menu";
+import { Modal } from "@nanahoshi/ui/components/modal";
+import {
+	Popover,
+	PopoverContent,
+	PopoverDescription,
+	PopoverHeader,
+	PopoverTitle,
+	PopoverTrigger,
+} from "@nanahoshi/ui/components/popover";
+import { Separator } from "@nanahoshi/ui/components/separator";
+import {
+	constrainFloatingWindowOffset,
+	type FloatingWindowOffset,
+	useFloatingWindowDrag,
+	useFloatingWindowResize,
+} from "@nanahoshi/ui/hooks/use-floating-window-drag";
 import {
 	ArrowLeft,
 	CaretDown,
@@ -25,37 +56,6 @@ import {
 	Trash,
 	X,
 } from "@phosphor-icons/react";
-import {
-	Drawer,
-	DrawerContent,
-	DrawerDescription,
-	DrawerHeader,
-	DrawerTitle,
-} from "@reader/ui/components/drawer";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuTrigger,
-} from "@reader/ui/components/dropdown-menu";
-import { Modal } from "@reader/ui/components/modal";
-import {
-	Popover,
-	PopoverContent,
-	PopoverDescription,
-	PopoverHeader,
-	PopoverTitle,
-	PopoverTrigger,
-} from "@reader/ui/components/popover";
-import { Separator } from "@reader/ui/components/separator";
-import {
-	constrainFloatingWindowOffset,
-	type FloatingWindowOffset,
-	useFloatingWindowDrag,
-	useFloatingWindowResize,
-} from "@reader/ui/hooks/use-floating-window-drag";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import type { ReaderProfile } from "../../presentation/profiles";

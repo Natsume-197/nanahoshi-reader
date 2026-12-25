@@ -1,7 +1,7 @@
-import { Button } from "@reader/ui/components/button";
-import { Modal } from "@reader/ui/components/modal";
-import { Switch } from "@reader/ui/components/switch";
-import { cn } from "@reader/ui/lib/utils";
+import { Button } from "@nanahoshi/ui/components/button";
+import { Modal } from "@nanahoshi/ui/components/modal";
+import { Switch } from "@nanahoshi/ui/components/switch";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { m } from "../../i18n/paraglide/messages";

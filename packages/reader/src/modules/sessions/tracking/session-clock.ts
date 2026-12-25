@@ -1,5 +1,5 @@
-import type { SessionUpload } from "@reader/sessions/model";
-import { ReadCoverage } from "@reader/sessions/statistics";
+import type { SessionUpload } from "@nanahoshi/sessions/model";
+import { ReadCoverage } from "@nanahoshi/sessions/statistics";
 export type TrackingMode = "automatic" | "manual" | "off";
 export interface ClockSnapshot {
 	state: "idle" | "active" | "paused" | "finished";

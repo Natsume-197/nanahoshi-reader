@@ -1,6 +1,6 @@
-import { TooltipProvider } from "@reader/ui/components/tooltip";
-import { useIsomorphicLayoutEffect } from "@reader/ui/hooks/use-isomorphic-layout-effect";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+import { TooltipProvider } from "@nanahoshi/ui/components/tooltip";
+import { useIsomorphicLayoutEffect } from "@nanahoshi/ui/hooks/use-isomorphic-layout-effect";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import {
 	createContext,
 	type ReactNode,

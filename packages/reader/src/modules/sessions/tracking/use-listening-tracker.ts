@@ -1,6 +1,6 @@
-import type { SessionUpload } from "@reader/sessions/model";
-import type { ReadingSessionsSource } from "@reader/sessions/source";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+import type { SessionUpload } from "@nanahoshi/sessions/model";
+import type { ReadingSessionsSource } from "@nanahoshi/sessions/source";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { ListeningClock, type Playback } from "../listening-clock";

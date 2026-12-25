@@ -1,6 +1,6 @@
-import "@reader/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, expect, mock, test } from "bun:test";
-import type { ReadingSessionsSource } from "@reader/sessions/source";
+import type { ReadingSessionsSource } from "@nanahoshi/sessions/source";
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { AppLink } = await import("./app-link");

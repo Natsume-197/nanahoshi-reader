@@ -1,5 +1,5 @@
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
-import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
 import { useState } from "react";
 import type { ReaderTheme } from "../../presentation/settings";
 

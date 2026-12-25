@@ -1,7 +1,7 @@
-import { bookOfAudiobook } from "@reader/reader/modules/library";
-import type { StatsView } from "@reader/reader/modules/statistics";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
-import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
+import { bookOfAudiobook } from "@nanahoshi/reader/modules/library";
+import type { StatsView } from "@nanahoshi/reader/modules/statistics";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { useRef, useState } from "react";
 
 /** What is on screen is in the address, so reloading and Back do the expected. */

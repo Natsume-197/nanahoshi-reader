@@ -1,6 +1,6 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { BookmarkSimple } from "@phosphor-icons/react";
-import { cn } from "@reader/ui/lib/utils";
 import { memo, useMemo, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import {

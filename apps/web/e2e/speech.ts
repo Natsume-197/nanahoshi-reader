@@ -1,4 +1,4 @@
-import { epubBook } from "@reader/test-utils/books";
+import { epubBook } from "@nanahoshi/test-utils/books";
 import { bookFile } from "./kit";
 
 /**

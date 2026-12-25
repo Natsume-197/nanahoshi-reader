@@ -1,4 +1,4 @@
-import { cn } from "@reader/ui/lib/utils";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { memo } from "react";
 import { useAudioPlayerState } from "./audio-player-context";
 import { getActiveChapterIndex } from "./chapters";

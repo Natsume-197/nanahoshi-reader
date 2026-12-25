@@ -1,24 +1,24 @@
-import { DotsThreeVertical, X } from "@phosphor-icons/react";
-import { Button } from "@reader/ui/components/button";
+import { Button } from "@nanahoshi/ui/components/button";
 import {
 	Drawer,
 	DrawerContent,
 	DrawerHeader,
 	DrawerTitle,
-} from "@reader/ui/components/drawer";
+} from "@nanahoshi/ui/components/drawer";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@reader/ui/components/popover";
-import { Separator } from "@reader/ui/components/separator";
+} from "@nanahoshi/ui/components/popover";
+import { Separator } from "@nanahoshi/ui/components/separator";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
-} from "@reader/ui/components/tooltip";
-import { useIsMobile } from "@reader/ui/hooks/use-mobile";
-import { cn } from "@reader/ui/lib/utils";
+} from "@nanahoshi/ui/components/tooltip";
+import { useIsMobile } from "@nanahoshi/ui/hooks/use-mobile";
+import { cn } from "@nanahoshi/ui/lib/utils";
+import { DotsThreeVertical, X } from "@phosphor-icons/react";
 import { memo, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { ReadListenIcon } from "../read-listen/read-listen-icon";

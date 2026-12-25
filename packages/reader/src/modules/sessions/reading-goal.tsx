@@ -1,6 +1,6 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { BookOpen, Flag, Headphones, Plus } from "@phosphor-icons/react";
-import { Button } from "@reader/ui/components/button";
-import { cn } from "@reader/ui/lib/utils";
 import { m } from "../../i18n/paraglide/messages";
 import { AppLink } from "./app-link";
 import { type HistoryCopy, historyCopy, type Medium } from "./history-copy";

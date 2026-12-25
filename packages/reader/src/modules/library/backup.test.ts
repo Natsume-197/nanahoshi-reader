@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { openZip } from "@reader/parser/zip";
+import { openZip } from "@nanahoshi/parser/zip";
 import { restoreBackup, writeBackup } from "./backup";
 import { fakeBook, memoryPlace } from "./memory-place";
 import { writeZip } from "./zip-writer";

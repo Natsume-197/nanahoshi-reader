@@ -1,5 +1,5 @@
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { Headphones } from "@phosphor-icons/react";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import type { ComponentType } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import type { ReaderModule } from "../../reader-module";

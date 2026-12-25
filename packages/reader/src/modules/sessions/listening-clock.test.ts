@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { SessionUpload } from "@reader/sessions/model";
+import type { SessionUpload } from "@nanahoshi/sessions/model";
 import { ListeningClock, RESUME_WINDOW_MS } from "./listening-clock";
 
 type Segment = SessionUpload["segments"][number];

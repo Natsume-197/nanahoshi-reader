@@ -1,4 +1,4 @@
-import "@reader/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, render } from "@testing-library/react";
 import { useReaderSurfaceResize } from "./reader-layout";

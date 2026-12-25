@@ -1,4 +1,4 @@
-import "@reader/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { bindFakeReaderHost } from "../host/fake-reader-host";

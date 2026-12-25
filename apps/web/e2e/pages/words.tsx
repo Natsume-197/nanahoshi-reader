@@ -2,8 +2,8 @@
  * A dictionary written outside the reader, with only what the reader offers to
  * anybody: it colours the words somebody knows and answers a tap on one.
  */
-import type { ReaderModule } from "@reader/reader";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+import type { ReaderModule } from "@nanahoshi/reader";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { useState } from "react";
 
 const KNOWN = ["雨", "傘", "駅"];

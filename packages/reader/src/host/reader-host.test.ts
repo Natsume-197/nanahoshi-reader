@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { uiLabels } from "@reader/ui/lib/labels";
+import { uiLabels } from "@nanahoshi/ui/lib/labels";
 import { m } from "../i18n/paraglide/messages";
 import { bindFakeReaderHost } from "./fake-reader-host";
 import { bindReaderLocale } from "./reader-host";

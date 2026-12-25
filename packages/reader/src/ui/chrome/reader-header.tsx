@@ -1,3 +1,4 @@
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import {
 	ArrowLeft,
 	ArrowsOut,
@@ -9,7 +10,6 @@ import {
 	MagnifyingGlass,
 	SlidersHorizontal,
 } from "@phosphor-icons/react";
-import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
 import {
 	type CSSProperties,
 	type ReactNode,

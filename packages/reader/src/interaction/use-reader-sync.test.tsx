@@ -1,5 +1,5 @@
-import { renderBindingHook } from "@reader/test-utils/render-binding-hook";
-import "@reader/test-utils/setup-dom";
+import { renderBindingHook } from "@nanahoshi/test-utils/render-binding-hook";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, expect, mock, test } from "bun:test";
 import { act, cleanup } from "@testing-library/react";
 import { bindFakeReaderHost } from "../host/fake-reader-host";

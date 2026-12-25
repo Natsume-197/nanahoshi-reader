@@ -1,7 +1,8 @@
-# Reader
+# Nanahoshi Reader
 
 A book reader for the web: EPUB, MOBI, AZW3, FB2, PDF and comics (CBZ, CBR, CB7).
-It works on its own, and inside an app such as Nanahoshi or Nadeshiko.
+It works on its own, without [Nanahoshi](https://github.com/Natsume-197/Nanahoshi),
+and also inside an app such as Nanahoshi or Nadeshiko.
 
 ## Try it
 
@@ -27,8 +28,8 @@ first time.
 ## Put it in an app
 
 ```tsx
-import { Reader, type ReaderHost } from "@reader/reader";
-import { sessions } from "@reader/reader/modules/sessions";
+import { Reader, type ReaderHost } from "@nanahoshi/reader";
+import { sessions } from "@nanahoshi/reader/modules/sessions";
 
 const host: ReaderHost = {
 	openFile: async (book) => ({
@@ -54,7 +55,7 @@ const modules = [sessions({ source })];
 
 ### With a library
 
-`Library`, in `@reader/reader/modules/library`, is the shelf for an app that has
+`Library`, in `@nanahoshi/reader/modules/library`, is the shelf for an app that has
 none: it adds files, shows them and opens them. `apps/web/src/app.tsx` is all it
 takes. The books live in a `LibraryPlace`; `devicePlace()` keeps them in the
 browser. Another place only has to list, read, save and remove, and to keep files
@@ -64,16 +65,16 @@ all of it in one file; what else should go in there is a `copyParts`.
 ### With sessions and statistics
 
 `sessions({ source })` counts what is read, and `StatsPage`, in
-`@reader/reader/modules/statistics`, shows it. They ask a `source` for everything:
+`@nanahoshi/reader/modules/statistics`, shows it. They ask a `source` for everything:
 
 - An app with a server writes its own, with the twelve calls of
   [`ReadingSessionsSource`](packages/sessions/src/source.ts).
-- `deviceSessions({ books })`, from `@reader/sessions/device`, keeps them in the
+- `deviceSessions({ books })`, from `@nanahoshi/sessions/device`, keeps them in the
   browser. `apps/web/src/sessions.ts` is all it takes.
 
 ### With audiobooks
 
-The player is in `@reader/reader/modules/player`, and asks a `PlayerSource` where
+The player is in `@nanahoshi/reader/modules/player`, and asks a `PlayerSource` where
 the audio is and where to keep how far it got. There are two ways to have it:
 
 - `player({ source, audiobook, open, onOpenChange })` is a module: it plays under
@@ -83,30 +84,30 @@ the audio is and where to keep how far it got. There are two ways to have it:
   playing from one page to the next.
 
 `readListen({ source, audio: playerAudio(…) })`, from
-`@reader/reader/modules/read-listen`, makes the text follow it, and
+`@nanahoshi/reader/modules/read-listen`, makes the text follow it, and
 `listeningSessions({ source })`, given to the player as its `follower`, counts
 what is listened to in the statistics.
 
 ### With text that follows the audio
 
-`sync({ source, onReadListen })`, from `@reader/reader/modules/sync`, is the
+`sync({ source, onReadListen })`, from `@nanahoshi/reader/modules/sync`, is the
 button that makes the text of a book follow its audiobook, for the ones that do
 not have it yet. It asks a `SyncSource` to do it:
 
-- `deviceSync({ place })`, from `@reader/reader/modules/sync/device`, listens to
+- `deviceSync({ place })`, from `@nanahoshi/reader/modules/sync/device`, listens to
   the audiobook in the browser with the engine of Honomiya, one book at a time.
   It uses the graphics card when it can, goes on where it was if the page is
   closed, and leaves the text next to the book. The app has to serve the models
   at `/models/`, or wherever `modelsUrl` says.
 - An app with a server writes its own: `start`, `cancel`, `state` and `watch`.
 
-`useShelfSync(source, onReadListen)`, from `@reader/reader/modules/sync/shelf`,
+`useShelfSync(source, onReadListen)`, from `@nanahoshi/reader/modules/sync/shelf`,
 gives a `Library` the same thing on its cards, and offers it when an audiobook is
 added. `apps/web/src/app.tsx` does both.
 
 ### Colours
 
-After Tailwind and the design tokens, import `@reader/reader/styles.css`;
+After Tailwind and the design tokens, import `@nanahoshi/reader/styles.css`;
 `apps/web/src/styles.css` is a complete example. An app with a colour of its own
 also sets `--app-primary` on the root, and the buttons over a book will take it.
 `--app-listening` is the colour of what is listened to in the statistics.

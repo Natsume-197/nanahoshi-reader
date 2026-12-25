@@ -1,3 +1,12 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuTrigger,
+} from "@nanahoshi/ui/components/dropdown-menu";
+import { Modal } from "@nanahoshi/ui/components/modal";
 import {
 	ArrowsDownUp,
 	FileArrowUp,
@@ -5,15 +14,6 @@ import {
 	MagnifyingGlass,
 	Plus,
 } from "@phosphor-icons/react";
-import { Button } from "@reader/ui/components/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
-	DropdownMenuTrigger,
-} from "@reader/ui/components/dropdown-menu";
-import { Modal } from "@reader/ui/components/modal";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";

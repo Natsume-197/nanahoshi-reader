@@ -1,6 +1,6 @@
+import { Separator } from "@nanahoshi/ui/components/separator";
+import { Switch } from "@nanahoshi/ui/components/switch";
 import { GearSix } from "@phosphor-icons/react";
-import { Separator } from "@reader/ui/components/separator";
-import { Switch } from "@reader/ui/components/switch";
 import { memo } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import {

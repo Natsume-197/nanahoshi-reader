@@ -1,5 +1,5 @@
-import { useOnUnmount } from "@reader/ui/hooks/use-on-unmount";
-import { cn } from "@reader/ui/lib/utils";
+import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { useState } from "react";
 import type { LibraryBook } from "./place";
 

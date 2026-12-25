@@ -1,4 +1,4 @@
-import type { ReadingOverview } from "@reader/sessions/source";
+import type { ReadingOverview } from "@nanahoshi/sessions/source";
 import type { CSSProperties, ReactNode } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";

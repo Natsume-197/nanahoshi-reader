@@ -1,4 +1,4 @@
-import { openZip } from "@reader/parser/zip";
+import { openZip } from "@nanahoshi/parser/zip";
 import { z } from "zod";
 import { audioType, SYNCED_TEXT, sizeOf } from "./audio-files";
 import {

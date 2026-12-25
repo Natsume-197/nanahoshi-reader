@@ -1,8 +1,8 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { Separator } from "@nanahoshi/ui/components/separator";
+import { Slider } from "@nanahoshi/ui/components/slider";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { ArrowCounterClockwise, Minus, Plus } from "@phosphor-icons/react";
-import { Button } from "@reader/ui/components/button";
-import { Separator } from "@reader/ui/components/separator";
-import { Slider } from "@reader/ui/components/slider";
-import { cn } from "@reader/ui/lib/utils";
 import { memo } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import {

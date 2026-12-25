@@ -1,7 +1,7 @@
-import "@reader/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, expect, spyOn, test } from "bun:test";
-import type { SessionUpload } from "@reader/sessions/model";
-import type { ReadingSessionsSource } from "@reader/sessions/source";
+import type { SessionUpload } from "@nanahoshi/sessions/model";
+import type { ReadingSessionsSource } from "@nanahoshi/sessions/source";
 import { listeningSessions } from "./listening-sessions";
 
 const { act, cleanup, render } = await import("@testing-library/react");

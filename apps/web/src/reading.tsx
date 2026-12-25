@@ -1,11 +1,11 @@
-import { Reader, type ReaderHost } from "@reader/reader";
+import { Reader, type ReaderHost } from "@nanahoshi/reader";
 import {
 	type LibraryBook,
 	type LibraryPlace,
 	libraryHost,
-} from "@reader/reader/modules/library";
-import { sessions } from "@reader/reader/modules/sessions";
-import { useOnUnmount } from "@reader/ui/hooks/use-on-unmount";
+} from "@nanahoshi/reader/modules/library";
+import { sessions } from "@nanahoshi/reader/modules/sessions";
+import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
 import { Suspense, use, useState } from "react";
 import { type Go, SHELF } from "./address";
 import type { Listening } from "./listening";

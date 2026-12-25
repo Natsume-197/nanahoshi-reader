@@ -1,5 +1,5 @@
-import type { ReadingSessionsSource } from "@reader/sessions/source";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+import type { ReadingSessionsSource } from "@nanahoshi/sessions/source";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { type NetworkMode, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext } from "react";
 import { SharedQueryClient } from "../shared-query-client";

@@ -1,4 +1,4 @@
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { type RefObject, useRef } from "react";
 import type { ReaderPosition } from "../../document/types";
 import { m } from "../../i18n/paraglide/messages";

@@ -1,5 +1,5 @@
+import { Button } from "@nanahoshi/ui/components/button";
 import { DeviceMobile, X } from "@phosphor-icons/react";
-import { Button } from "@reader/ui/components/button";
 import { useState, useSyncExternalStore } from "react";
 import { text } from "./messages";
 

@@ -1,22 +1,22 @@
-import { Button } from "@reader/ui/components/button";
+import { Button } from "@nanahoshi/ui/components/button";
 import {
 	Drawer,
 	DrawerContent,
 	DrawerHeader,
 	DrawerTitle,
-} from "@reader/ui/components/drawer";
+} from "@nanahoshi/ui/components/drawer";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@reader/ui/components/popover";
+} from "@nanahoshi/ui/components/popover";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
-} from "@reader/ui/components/tooltip";
-import { useIsMobile } from "@reader/ui/hooks/use-mobile";
-import { cn } from "@reader/ui/lib/utils";
+} from "@nanahoshi/ui/components/tooltip";
+import { useIsMobile } from "@nanahoshi/ui/hooks/use-mobile";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
 type Side = "top" | "bottom";

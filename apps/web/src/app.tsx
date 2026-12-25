@@ -1,7 +1,10 @@
+import { goneThrough, Library } from "@nanahoshi/reader/modules/library";
+import {
+	useShelfSync,
+	useSyncState,
+} from "@nanahoshi/reader/modules/sync/shelf";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { ChartBar } from "@phosphor-icons/react";
-import { goneThrough, Library } from "@reader/reader/modules/library";
-import { useShelfSync, useSyncState } from "@reader/reader/modules/sync/shelf";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import { type ComponentProps, lazy, Suspense, useRef } from "react";
 import {
 	bookAddress,

@@ -1,4 +1,4 @@
-import { EbookParserError, EncryptedEbookError } from "@reader/parser";
+import { EbookParserError, EncryptedEbookError } from "@nanahoshi/parser";
 import { m } from "../i18n/paraglide/messages";
 
 /** What to say when a book does not open; the technical part is for the console. */

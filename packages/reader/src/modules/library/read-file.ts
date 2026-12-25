@@ -1,4 +1,4 @@
-import { openEbook } from "@reader/parser";
+import { openEbook } from "@nanahoshi/parser";
 import { thumbnail } from "./cover-thumbnail";
 import type { LibraryBook } from "./place";
 

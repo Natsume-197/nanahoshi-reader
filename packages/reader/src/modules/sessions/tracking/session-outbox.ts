@@ -2,7 +2,7 @@ import {
 	ReadingSegmentInput,
 	type SessionUpload,
 	SyncReadingSessionInput,
-} from "@reader/sessions/model";
+} from "@nanahoshi/sessions/model";
 import { z } from "zod";
 
 const StoredSession = SyncReadingSessionInput.extend({

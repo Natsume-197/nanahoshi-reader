@@ -1,7 +1,7 @@
-import "@reader/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import type { ReadingSessionsSource } from "@reader/sessions/source";
-import { epubBook } from "@reader/test-utils/books";
+import type { ReadingSessionsSource } from "@nanahoshi/sessions/source";
+import { epubBook } from "@nanahoshi/test-utils/books";
 import type { ReaderHost } from "./host/reader-host";
 import type { ReadListenAudio, ReadListenSource } from "./modules/read-listen";
 import type { OpenBook, ReaderModule } from "./reader-module";

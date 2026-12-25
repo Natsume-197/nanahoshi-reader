@@ -1,13 +1,13 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { Input } from "@nanahoshi/ui/components/input";
+import { Separator } from "@nanahoshi/ui/components/separator";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import {
 	BookmarkSimple,
 	Check,
 	PencilSimple,
 	Trash,
 } from "@phosphor-icons/react";
-import { Button } from "@reader/ui/components/button";
-import { Input } from "@reader/ui/components/input";
-import { Separator } from "@reader/ui/components/separator";
-import { cn } from "@reader/ui/lib/utils";
 import { memo, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import {

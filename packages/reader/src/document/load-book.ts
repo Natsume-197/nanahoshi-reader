@@ -2,7 +2,7 @@ import {
 	ebookSourceFormatForFilename,
 	openEbook,
 	openEpubSource,
-} from "@reader/parser";
+} from "@nanahoshi/parser";
 import {
 	type ReaderBook,
 	type ReaderFile,

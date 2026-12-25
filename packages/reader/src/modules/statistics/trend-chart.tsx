@@ -1,4 +1,4 @@
-import { cn } from "@reader/ui/lib/utils";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { niceMaximum, timeMaximum } from "../sessions/reading-history-model";
 import type { SeriesPoint, StatsView } from "../sessions/stats-model";
 import { rovingKey } from "../sessions/stats-shared";

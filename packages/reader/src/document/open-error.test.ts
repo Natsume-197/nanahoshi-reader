@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { EncryptedEbookError, openEbook } from "@reader/parser";
+import { EncryptedEbookError, openEbook } from "@nanahoshi/parser";
 import { openErrorMessage } from "./open-error";
 
 const log = spyOn(console, "error").mockImplementation(() => {});

@@ -1,6 +1,6 @@
-import { libraryBooks } from "@reader/reader/modules/library";
-import type { SessionsOptions } from "@reader/reader/modules/sessions";
-import { deviceSessions } from "@reader/sessions/device";
+import { libraryBooks } from "@nanahoshi/reader/modules/library";
+import type { SessionsOptions } from "@nanahoshi/reader/modules/sessions";
+import { deviceSessions } from "@nanahoshi/sessions/device";
 import { bookAddress, type Go, SHELF, STATISTICS } from "./address";
 import { place } from "./place";
 

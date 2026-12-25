@@ -1,4 +1,4 @@
-import type { EbookDocument } from "@reader/parser";
+import type { EbookDocument } from "@nanahoshi/parser";
 import { formatStyleSheet } from "./processing/format-style-sheet";
 import { recountBookData } from "./processing/recount-book-data";
 import { sanitizeStoredBookHtml } from "./processing/sanitize-html";

@@ -1,13 +1,13 @@
-import type { ReaderModule } from "@reader/reader";
+import type { ReaderModule } from "@nanahoshi/reader";
 import {
 	type LibraryBook,
 	type LibraryPlace,
 	openAudiobook,
-} from "@reader/reader/modules/library";
-import { player, playerAudio } from "@reader/reader/modules/player";
-import { readListen } from "@reader/reader/modules/read-listen";
-import { listeningSessions } from "@reader/reader/modules/sessions";
-import { sync as syncText } from "@reader/reader/modules/sync";
+} from "@nanahoshi/reader/modules/library";
+import { player, playerAudio } from "@nanahoshi/reader/modules/player";
+import { readListen } from "@nanahoshi/reader/modules/read-listen";
+import { listeningSessions } from "@nanahoshi/reader/modules/sessions";
+import { sync as syncText } from "@nanahoshi/reader/modules/sync";
 import { BackCloses, type Go } from "./address";
 import { sessionOptions } from "./sessions";
 import { sync } from "./sync";

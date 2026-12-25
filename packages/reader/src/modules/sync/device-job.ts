@@ -1,4 +1,4 @@
-import { openEbook } from "@reader/parser";
+import { openEbook } from "@nanahoshi/parser";
 import {
 	type CtcModelDescriptor,
 	defaultCtcModelForLanguage,

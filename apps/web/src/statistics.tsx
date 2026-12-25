@@ -1,10 +1,10 @@
-import { CaretLeft } from "@phosphor-icons/react";
 import {
 	SessionsProvider,
 	StatsPage,
 	type StatsView,
-} from "@reader/reader/modules/statistics";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+} from "@nanahoshi/reader/modules/statistics";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { CaretLeft } from "@phosphor-icons/react";
 import { useState } from "react";
 import { type Go, SHELF, statisticsAddress } from "./address";
 import { text } from "./messages";

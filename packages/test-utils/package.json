@@ -1,5 +1,5 @@
 {
-	"name": "@reader/test-utils",
+	"name": "@nanahoshi/test-utils",
 	"private": true,
 	"type": "module",
 	"exports": {

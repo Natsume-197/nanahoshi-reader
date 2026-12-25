@@ -1,3 +1,10 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@nanahoshi/ui/components/tooltip";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import {
 	ArrowClockwise,
 	ArrowCounterClockwise,
@@ -8,13 +15,6 @@ import {
 	SkipBack,
 	SkipForward,
 } from "@phosphor-icons/react";
-import { Button } from "@reader/ui/components/button";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@reader/ui/components/tooltip";
-import { cn } from "@reader/ui/lib/utils";
 import { memo } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import {

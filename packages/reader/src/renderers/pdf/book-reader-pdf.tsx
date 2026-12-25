@@ -27,10 +27,10 @@ import { SpreadMode, useSpread } from "@embedpdf/plugin-spread/react";
 import { Viewport } from "@embedpdf/plugin-viewport/react";
 import type { ZoomScope } from "@embedpdf/plugin-zoom";
 import { useZoom, ZoomGestureWrapper } from "@embedpdf/plugin-zoom/react";
-import { Skeleton } from "@reader/ui/components/skeleton";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
-import { useOnUnmount } from "@reader/ui/hooks/use-on-unmount";
-import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
+import { Skeleton } from "@nanahoshi/ui/components/skeleton";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import {
 	type CSSProperties,
 	type ReactNode,

@@ -3,14 +3,14 @@ import "../../src/styles.css";
 import {
 	ReadingHistory,
 	SessionsProvider,
-} from "@reader/reader/modules/sessions";
-import type { SessionUpload } from "@reader/sessions/model";
+} from "@nanahoshi/reader/modules/sessions";
+import type { SessionUpload } from "@nanahoshi/sessions/model";
 import type {
 	ReadingRun,
 	ReadingSessionsSource,
 	TrackingPreferences,
-} from "@reader/sessions/source";
-import { summarizeReading } from "@reader/sessions/statistics";
+} from "@nanahoshi/sessions/source";
+import { summarizeReading } from "@nanahoshi/sessions/statistics";
 import { createRoot } from "react-dom/client";
 import { bindReaderHost } from "../../../../packages/reader/src/host/reader-host";
 import { ReadingSessionControl } from "../../../../packages/reader/src/modules/sessions/reading-session-control";

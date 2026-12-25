@@ -1,6 +1,6 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { Modal } from "@nanahoshi/ui/components/modal";
 import { MagnifyingGlass } from "@phosphor-icons/react";
-import { Button } from "@reader/ui/components/button";
-import { Modal } from "@reader/ui/components/modal";
 import { useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";

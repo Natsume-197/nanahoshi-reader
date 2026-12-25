@@ -1,5 +1,5 @@
 {
-	"name": "@reader/reader",
+	"name": "@nanahoshi/reader",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -47,9 +47,9 @@
 		"@fontsource/noto-serif-jp": "^5.3.0",
 		"@noble/hashes": "^2.5.1",
 		"@phosphor-icons/react": "^2.1.10",
-		"@reader/parser": "workspace:*",
-		"@reader/sessions": "workspace:*",
-		"@reader/ui": "workspace:*",
+		"@nanahoshi/parser": "workspace:*",
+		"@nanahoshi/sessions": "workspace:*",
+		"@nanahoshi/ui": "workspace:*",
 		"@tanstack/react-query": "^5.103.1",
 		"dompurify": "^3.4.15",
 		"honomiya": "https://github.com/Natsume-197/Honomiya/releases/download/engine-v0.3.0/honomiya-engine-0.3.0.tgz",
@@ -64,7 +64,7 @@
 	},
 	"devDependencies": {
 		"@inlang/paraglide-js": "^2.25.4",
-		"@reader/test-utils": "workspace:*",
+		"@nanahoshi/test-utils": "workspace:*",
 		"@testing-library/react": "^16.3.3",
 		"@types/bun": "catalog:",
 		"@types/jsdom": "^30.0.0",

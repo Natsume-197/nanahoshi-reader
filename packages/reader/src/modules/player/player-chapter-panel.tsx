@@ -1,5 +1,5 @@
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
-import { cn } from "@reader/ui/lib/utils";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { memo, useRef } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { ChapterList } from "./chapter-list";

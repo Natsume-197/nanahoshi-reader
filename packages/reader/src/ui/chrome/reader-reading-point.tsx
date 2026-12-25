@@ -1,5 +1,5 @@
+import { useDocumentEvent } from "@nanahoshi/ui/hooks/use-document-event";
 import { ArrowUUpLeft, BookmarkSimple } from "@phosphor-icons/react";
-import { useDocumentEvent } from "@reader/ui/hooks/use-document-event";
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReaderPosition, Section } from "../../document/types";

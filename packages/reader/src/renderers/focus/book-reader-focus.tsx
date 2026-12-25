@@ -1,4 +1,4 @@
-import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import {
 	type CSSProperties,
 	type MouseEvent as ReactMouseEvent,

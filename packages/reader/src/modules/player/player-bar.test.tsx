@@ -1,4 +1,4 @@
-import "@reader/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { m } from "../../i18n/paraglide/messages";
@@ -52,7 +52,7 @@ mock.module("./read-listen-player", () => ({
 const { cleanup, fireEvent, render, waitFor } = await import(
 	"@testing-library/react"
 );
-const { TooltipProvider } = await import("@reader/ui/components/tooltip");
+const { TooltipProvider } = await import("@nanahoshi/ui/components/tooltip");
 const { PlayerBar } = await import("./player-bar");
 
 beforeEach(() => {

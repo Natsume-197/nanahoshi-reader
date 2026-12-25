@@ -1,4 +1,4 @@
-import { cn } from "@reader/ui/lib/utils";
+import { cn } from "@nanahoshi/ui/lib/utils";
 
 export function Segmented<Value extends string>({
 	label,

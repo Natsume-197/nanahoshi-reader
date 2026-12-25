@@ -1,6 +1,6 @@
 /* Where Tailwind finds the classes of the reader. A page that shows it needs,
    in its own stylesheet and in this order: "tailwindcss", "tw-animate-css",
-   "shadcn/tailwind.css", the colours of "@reader/ui/styles/theme.css" (or its
+   "shadcn/tailwind.css", the colours of "@nanahoshi/ui/styles/theme.css" (or its
    own, with the same names) and this file. */
 @source ".";
 @source "../../ui/src";

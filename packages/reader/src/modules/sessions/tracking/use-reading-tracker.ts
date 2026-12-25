@@ -1,5 +1,5 @@
-import type { SessionUpload } from "@reader/sessions/model";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+import type { SessionUpload } from "@nanahoshi/sessions/model";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import {

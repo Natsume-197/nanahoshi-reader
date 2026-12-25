@@ -1,4 +1,4 @@
-import "@reader/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 
 import {
 	afterAll,
@@ -296,7 +296,7 @@ test("unmount aborts the opening and disposes a late session exactly once", asyn
 
 for (const abandoned of [true, false]) {
 	test(`failed lazy setup closes the acquired archive (${abandoned ? "abort" : "fallback"})`, async () => {
-		const parser = await import("@reader/parser");
+		const parser = await import("@nanahoshi/parser");
 		const lazy = await import("./lazy-html-book");
 		const close = mock(async () => {});
 		const ebook = { close } as unknown as Awaited<

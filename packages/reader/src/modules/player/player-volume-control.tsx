@@ -1,7 +1,7 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
+import { Button } from "@nanahoshi/ui/components/button";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { SpeakerHigh, SpeakerLow, SpeakerX } from "@phosphor-icons/react";
-import { Button } from "@reader/ui/components/button";
-import { cn } from "@reader/ui/lib/utils";
 import { memo, useRef } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import {

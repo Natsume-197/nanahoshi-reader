@@ -1,6 +1,6 @@
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { CircleNotch, X } from "@phosphor-icons/react";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
-import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";

@@ -1,6 +1,6 @@
-import "@reader/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import type { ReadingSessionsSource } from "@reader/sessions/source";
+import type { ReadingSessionsSource } from "@nanahoshi/sessions/source";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { preferencesKey, SessionsProvider } from "../sessions-context";

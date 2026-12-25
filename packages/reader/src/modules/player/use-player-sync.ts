@@ -1,8 +1,8 @@
-import { useDocumentEvent } from "@reader/ui/hooks/use-document-event";
-import { useInterval } from "@reader/ui/hooks/use-interval";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
-import { useOnUnmount } from "@reader/ui/hooks/use-on-unmount";
-import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
+import { useDocumentEvent } from "@nanahoshi/ui/hooks/use-document-event";
+import { useInterval } from "@nanahoshi/ui/hooks/use-interval";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { createElement, useCallback, useRef } from "react";
 import type { PlayerSource } from "./source";
 

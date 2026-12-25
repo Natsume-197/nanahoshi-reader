@@ -1,6 +1,6 @@
-import "@reader/test-utils/setup-dom";
+import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, expect, test } from "bun:test";
-import type { SessionUpload } from "@reader/sessions/model";
+import type { SessionUpload } from "@nanahoshi/sessions/model";
 import {
 	acknowledgeSession,
 	pendingSessions,

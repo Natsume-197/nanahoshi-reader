@@ -1,5 +1,5 @@
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
-import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import {

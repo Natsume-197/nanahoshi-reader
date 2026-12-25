@@ -1,5 +1,5 @@
 {
-	"name": "@reader/parser",
+	"name": "@nanahoshi/parser",
 	"private": true,
 	"type": "module",
 	"exports": {

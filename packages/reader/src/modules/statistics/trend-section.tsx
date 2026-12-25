@@ -1,11 +1,11 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import {
 	CaretLeft,
 	CaretRight,
 	TrendDown,
 	TrendUp,
 } from "@phosphor-icons/react";
-import { Button } from "@reader/ui/components/button";
-import { cn } from "@reader/ui/lib/utils";
 import { useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";

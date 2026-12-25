@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { epubBook } from "@reader/test-utils/books";
+import { epubBook } from "@nanahoshi/test-utils/books";
 import { fakeBook, memoryPlace } from "../library/memory-place";
 import type { LibraryPlace } from "../library/place";
 import { languageOf, synchronize } from "./device-job";

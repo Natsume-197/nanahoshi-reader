@@ -1,4 +1,4 @@
-import { ebookSourceFormatForFilename } from "@reader/parser/formats";
+import { ebookSourceFormatForFilename } from "@nanahoshi/parser/formats";
 import { openErrorMessage } from "../../document/open-error";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";

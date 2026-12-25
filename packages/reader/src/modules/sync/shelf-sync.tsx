@@ -1,10 +1,10 @@
+import { DropdownMenuItem } from "@nanahoshi/ui/components/dropdown-menu";
 import {
 	CheckCircle,
 	CircleNotch,
 	Hourglass,
 	WarningCircle,
 } from "@phosphor-icons/react";
-import { DropdownMenuItem } from "@reader/ui/components/dropdown-menu";
 import { type ReactNode, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import type { AudioTools } from "../library/audio-tools";

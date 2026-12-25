@@ -4,7 +4,11 @@
  */
 import "../../src/styles.css";
 import "./words.css";
-import { Reader, type ReaderHost, type ReaderProgress } from "@reader/reader";
+import {
+	Reader,
+	type ReaderHost,
+	type ReaderProgress,
+} from "@nanahoshi/reader";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { words } from "./words";

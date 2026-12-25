@@ -1,4 +1,4 @@
-import { openEbook } from "@reader/parser";
+import { openEbook } from "@nanahoshi/parser";
 import { adaptHtmlEbook } from "./html-ebook.adapter";
 import { adaptPagedEbook } from "./paged-ebook.adapter";
 import type { ReaderBookFacts } from "./reader-book-cache";

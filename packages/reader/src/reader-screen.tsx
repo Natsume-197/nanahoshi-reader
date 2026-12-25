@@ -1,7 +1,7 @@
-import { ebookSourceFormatForFilename } from "@reader/parser/formats";
-import { useIsMobile } from "@reader/ui/hooks/use-mobile";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
-import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
+import { ebookSourceFormatForFilename } from "@nanahoshi/parser/formats";
+import { useIsMobile } from "@nanahoshi/ui/hooks/use-mobile";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import {
 	type CSSProperties,
 	type RefObject,

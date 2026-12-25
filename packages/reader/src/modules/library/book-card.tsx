@@ -1,4 +1,11 @@
 import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@nanahoshi/ui/components/dropdown-menu";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import {
 	CheckCircle,
 	DotsThreeVertical,
 	DownloadSimple,
@@ -6,13 +13,6 @@ import {
 	Trash,
 	WarningCircle,
 } from "@phosphor-icons/react";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@reader/ui/components/dropdown-menu";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import { useRef } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { SessionUpload } from "@reader/sessions/model";
+import type { SessionUpload } from "@nanahoshi/sessions/model";
 import type { Page } from "playwright-core";
 import { type Check, eventually, type Kit } from "../kit";
 import type {} from "../pages/sessions";

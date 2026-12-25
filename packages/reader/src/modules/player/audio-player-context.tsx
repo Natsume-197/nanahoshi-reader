@@ -1,6 +1,6 @@
-import { useInterval } from "@reader/ui/hooks/use-interval";
-import { useIsomorphicLayoutEffect } from "@reader/ui/hooks/use-isomorphic-layout-effect";
-import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+import { useInterval } from "@nanahoshi/ui/hooks/use-interval";
+import { useIsomorphicLayoutEffect } from "@nanahoshi/ui/hooks/use-isomorphic-layout-effect";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import {
 	type ComponentType,
 	createContext,

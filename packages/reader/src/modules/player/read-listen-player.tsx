@@ -1,5 +1,5 @@
+import { cn } from "@nanahoshi/ui/lib/utils";
 import { Crosshair, CursorClick } from "@phosphor-icons/react";
-import { cn } from "@reader/ui/lib/utils";
 import { m } from "../../i18n/paraglide/messages";
 import type { ReaderTheme } from "../../presentation/settings";
 import { ReadListenIcon } from "../read-listen/read-listen-icon";

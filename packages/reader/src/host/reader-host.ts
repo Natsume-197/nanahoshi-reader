@@ -1,4 +1,4 @@
-import { bindUiLabels } from "@reader/ui/lib/labels";
+import { bindUiLabels } from "@nanahoshi/ui/lib/labels";
 import { m } from "../i18n/paraglide/messages";
 import {
 	baseLocale,

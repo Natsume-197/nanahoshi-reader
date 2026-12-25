@@ -1,3 +1,6 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { useIsBelowLg } from "@nanahoshi/ui/hooks/use-mobile";
+import { cn } from "@nanahoshi/ui/lib/utils";
 import {
 	BookmarkSimple,
 	CaretDown,
@@ -8,9 +11,6 @@ import {
 	WarningCircle,
 	X,
 } from "@phosphor-icons/react";
-import { Button } from "@reader/ui/components/button";
-import { useIsBelowLg } from "@reader/ui/hooks/use-mobile";
-import { cn } from "@reader/ui/lib/utils";
 import { memo, useMemo, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import {

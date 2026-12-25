@@ -1,5 +1,5 @@
 import "./styles.css";
-import { bindReaderLocale } from "@reader/reader/modules/library";
+import { bindReaderLocale } from "@nanahoshi/reader/modules/library";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
 import { language } from "./messages";

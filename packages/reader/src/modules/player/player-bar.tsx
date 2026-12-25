@@ -1,10 +1,10 @@
-import { CaretUp, Headphones, WarningCircle, X } from "@phosphor-icons/react";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
-} from "@reader/ui/components/tooltip";
-import { cn } from "@reader/ui/lib/utils";
+} from "@nanahoshi/ui/components/tooltip";
+import { cn } from "@nanahoshi/ui/lib/utils";
+import { CaretUp, Headphones, WarningCircle, X } from "@phosphor-icons/react";
 import { memo, useMemo } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import {

@@ -5,7 +5,7 @@ import {
 	pdfBook,
 	png,
 	wavAudio,
-} from "@reader/test-utils/books";
+} from "@nanahoshi/test-utils/books";
 import { bookFile } from "./kit";
 
 const paragraphs = (chapter: number, count: number) =>

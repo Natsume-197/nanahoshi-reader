@@ -54,7 +54,7 @@ bun run generate       # the reader's texts, after editing packages/reader/src/i
 - The web without a connection is `apps/web/service-worker.js`, filled in by the build: it is not there with `bun run dev`. Browser checks run without it unless their `device` says `serviceWorkers: "allow"`.
 - Anything about layout, scrolling, selection or real files needs a browser check in `apps/web/e2e/checks`: jsdom draws nothing. `READER_E2E_PICTURES=<folder>` leaves pictures.
 - Reading for minutes takes no time with `page.clock`: `apps/web/e2e/checks/statistics.ts` has `read`.
-- Make books and audio with `@reader/test-utils/books`; never add real ones. `apps/web/e2e/books.ts` has one read aloud, with its synchronized text.
+- Make books and audio with `@nanahoshi/test-utils/books`; never add real ones. `apps/web/e2e/books.ts` has one read aloud, with its synchronized text.
 - `apps/web/e2e/speech.ts` has a book in an invented language with its audio, and the tiny model that understands it: the whole of synchronizing runs for real in a second, without the models.
 
 ## Conventions
@@ -79,7 +79,7 @@ bun run generate       # the reader's texts, after editing packages/reader/src/i
 
 ### Escape hatch: `useMountEffect`
 
-Defined in `packages/ui/src/hooks/use-mount-effect.ts` (import `@reader/ui/hooks/use-mount-effect`). This is the **only** place `useEffect` is imported directly. Use it exclusively for setup/cleanup of external systems on mount (service workers, SSE, IndexedDB repair, etc.).
+Defined in `packages/ui/src/hooks/use-mount-effect.ts` (import `@nanahoshi/ui/hooks/use-mount-effect`). This is the **only** place `useEffect` is imported directly. Use it exclusively for setup/cleanup of external systems on mount (service workers, SSE, IndexedDB repair, etc.).
 
 ### Utility hooks (prefer these over `useMountEffect` in components)
 
