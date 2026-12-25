@@ -137,3 +137,12 @@ words somebody knows and answers when one is tapped.
 bun run validate       # types, style and unit tests
 bun run test:browser   # uses the reader in a real Chrome
 ```
+
+## License
+
+Copyright (C) 2026 Natsume-197 and contributors.
+
+Nanahoshi Reader is free software under the [GNU Affero General Public License, version 3](LICENSE),
+with an [additional permission](LICENSE-EXCEPTION.md) for the library that opens CBR and
+CB7 comics. If you change it, or put it in your own app, and let others use the result,
+also over a network, you have to offer them its source code.

@@ -1,5 +1,6 @@
 {
 	"name": "nanahoshi-reader-workspace",
+	"license": "AGPL-3.0-only",
 	"private": true,
 	"type": "module",
 	"packageManager": "bun@1.4.2",

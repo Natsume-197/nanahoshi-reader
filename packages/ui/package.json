@@ -1,5 +1,6 @@
 {
 	"name": "@nanahoshi/ui",
+	"license": "AGPL-3.0-only",
 	"private": true,
 	"type": "module",
 	"exports": {
