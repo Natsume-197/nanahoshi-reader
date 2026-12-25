@@ -4,11 +4,11 @@ import { Skeleton } from "@reader/ui/components/skeleton";
 import { cn } from "@reader/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { readerQueryUtils } from "../../host/reader-host";
 import { m } from "../../i18n/paraglide/messages";
 import { AppLink } from "../sessions/app-link";
 import { GoalEditor } from "../sessions/goal-editor";
 import { Segmented } from "../sessions/segmented";
+import { overviewQuery, useSessions } from "../sessions/sessions-context";
 import type { StatsDay, StatsGoals, StatsView } from "../sessions/stats-model";
 import { CARD, mediaOf, type Overview, TONES } from "../sessions/stats-shared";
 import { ActivitySection } from "./activity-section";
@@ -40,11 +40,8 @@ export function StatsPage({
 	const [timeZone] = useState(
 		() => Intl.DateTimeFormat().resolvedOptions().timeZone,
 	);
-	const query = useQuery(
-		readerQueryUtils().readingSessions.overview.queryOptions({
-			input: { timeZone },
-		}),
-	);
+	const { source } = useSessions();
+	const query = useQuery(overviewQuery(source, { timeZone }));
 	return (
 		<div
 			style={TONES}
@@ -94,6 +91,7 @@ function StatsSkeleton() {
 }
 
 function StatsContent({ data, view }: { data: Overview; view: StatsView }) {
+	const { links } = useSessions();
 	const [goalOpen, setGoalOpen] = useState(false);
 	const [selectedDay, setSelectedDay] = useState<string | null>(null);
 	const days = data.days as StatsDay[];
@@ -133,12 +131,14 @@ function StatsContent({ data, view }: { data: Overview; view: StatsView }) {
 					<p className="max-w-md text-muted-foreground text-sm">
 						{m.stats_empty_hint()}
 					</p>
-					<Button
-						variant="secondary"
-						render={<AppLink href="/dashboard/books" />}
-					>
-						{m.stats_empty_action()}
-					</Button>
+					{links?.library && (
+						<Button
+							variant="secondary"
+							render={<AppLink href={links.library} />}
+						>
+							{m.stats_empty_action()}
+						</Button>
+					)}
 				</div>
 				{editor}
 			</>

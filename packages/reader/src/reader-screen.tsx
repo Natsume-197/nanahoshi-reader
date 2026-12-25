@@ -12,7 +12,11 @@ import {
 } from "react";
 import { createPdfSections } from "./document/pdf-source";
 import type { ReaderPosition, SectionWithProgress } from "./document/types";
-import { readerApi, readerHost } from "./host/reader-host";
+import {
+	notifyReaderError,
+	type ReaderBook,
+	readerHost,
+} from "./host/reader-host";
 import { m } from "./i18n/paraglide/messages";
 import { BackDismiss } from "./interaction/back-dismiss";
 import { useBookLoader } from "./interaction/use-book-loader";
@@ -24,7 +28,6 @@ import {
 	type ReadingTracker,
 	useReadingTracker,
 } from "./modules/sessions/tracking/use-reading-tracker";
-import { usePresenceIdle } from "./presence/use-presence-idle";
 import {
 	commitCustomThemes,
 	commitProfilesStore,
@@ -90,26 +93,13 @@ import "@fontsource/noto-serif-jp/japanese-700.css";
 import "@fontsource/noto-sans-jp/japanese-400.css";
 import "@fontsource/noto-sans-jp/japanese-700.css";
 
-export interface ReaderScreenBook {
-	title?: string | null;
-	filename?: string | null;
-	cover?: string | null;
-	filesizeKb?: number | null;
-	filehash?: string | null;
-	pageCount?: number | null;
-	languageCode?: string | null;
-	contentForm?: "text" | "images" | null;
-}
-
 export interface ReaderScreenProps {
-	book: ReaderScreenBook | null | undefined;
-	uuid: string;
-	userId: string;
-	/** Server that authorizes this reading session; null while still resolving. */
-	serverId: string | null;
+	book: ReaderBook;
+	/** Whose settings this browser keeps; another owner starts from scratch. */
+	owner?: string;
 	onExit: () => void;
-	/** After the book is marked completed on the server. */
-	onBookCompleted: () => void | Promise<void>;
+	/** After the book is saved as finished. Without it the menu does not offer it. */
+	onBookCompleted?: () => void | Promise<void>;
 	/** Leave room for the host's audio player bar. */
 	reservePlayerSpace?: boolean;
 	/** The host's audio player covers the reader; block reading input. */
@@ -154,27 +144,24 @@ function FocusReaderScrollContainer({
 
 export function ReaderScreen({
 	book,
-	uuid,
-	userId,
-	serverId: bookServerId,
+	owner = "local",
 	onExit,
 	onBookCompleted,
 	reservePlayerSpace = false,
 	playerExpanded: isAudioPlayerExpanded = false,
 	readListen,
 }: ReaderScreenProps) {
-	const bookSourceFormat = book?.filename
+	const uuid = book.id;
+	const bookSourceFormat = book.filename
 		? (ebookSourceFormatForFilename(book.filename) ?? undefined)
 		: undefined;
 	const isPdfBook = bookSourceFormat === "pdf";
 	const readListenActive = readListen?.active ?? false;
 	const isMobile = useIsMobile();
-	// Reading without touching the page for a while shows the member as away.
-	usePresenceIdle();
 
 	const [profilesStore, setProfilesStore] = useState<ReaderProfilesStore>(
 		() => {
-			prepareReaderStorage(userId);
+			prepareReaderStorage(owner);
 			return loadProfilesStore();
 		},
 	);
@@ -259,7 +246,7 @@ export function ReaderScreen({
 		bookCharCountRef,
 	};
 
-	const bookTitle = book?.title ?? book?.filename ?? "Book";
+	const bookTitle = book.title ?? book.filename ?? "Book";
 	// A rendered EPUB's dimensions depend on its own CSS, fonts and late image
 	// loads. Until a virtual reader can preserve that geometry exactly, use one
 	// complete document so continuous and paginated share the proven position
@@ -267,17 +254,9 @@ export function ReaderScreen({
 	const allowLazySections = false;
 
 	const loadState = useBookLoader({
-		uuid,
+		book,
 		bookTitle,
-		cover: book?.cover ?? null,
-		serverId: bookServerId,
-		fileSizeBytes: book?.filesizeKb ? book.filesizeKb * 1024 : undefined,
-		fileHash: book?.filehash,
-		fileName: book?.filename ?? undefined,
-		pageCount: book?.pageCount,
 		sourceFormat: bookSourceFormat,
-		language: book?.languageCode ?? undefined,
-		contentForm: book?.contentForm,
 		allowLazySections,
 		readerSettings: settings,
 		onLoaded: ({ data, position, positionClockAt }) => {
@@ -306,7 +285,7 @@ export function ReaderScreen({
 		return {
 			exploredCharCount: position?.exploredCharCount,
 			bookCharCount: bookCharCountRef.current,
-			positionIntentAt: position?.modifiedAt,
+			modifiedAt: position?.modifiedAt,
 		};
 	}, [
 		readerSession.getResumePosition,
@@ -328,9 +307,9 @@ export function ReaderScreen({
 						[...sectionProgress.values()],
 						bookCharCountRef.current,
 					),
-		userId,
+		userId: owner,
 		bookUuid: uuid,
-		contentVersion: book?.filehash ?? uuid,
+		contentVersion: book.hash ?? uuid,
 		bookCharCount: isPdfBook ? undefined : bookCharCountRef.current,
 		enabled:
 			!tocOpen &&
@@ -347,8 +326,7 @@ export function ReaderScreen({
 		},
 	});
 	const { syncNow, binding: readerSync } = useReaderSync({
-		bookUuid: uuid,
-		trackTime: false,
+		bookId: uuid,
 		enabled:
 			loadState.phase === "ready" &&
 			(!isPdfBook || pdfDocumentPageCount !== null) &&
@@ -358,15 +336,7 @@ export function ReaderScreen({
 			if (!apiRef.current) return;
 			const position = resolveReadingPosition(
 				undefined,
-				{
-					exploredCharCount: progress.exploredCharCount ?? 0,
-					bookCharCount: progress.bookCharCount ?? 0,
-					modifiedAt:
-						progress.positionIntentAt ??
-						(progress.positionUpdatedAt
-							? new Date(progress.positionUpdatedAt).getTime()
-							: 0),
-				},
+				progress,
 				bookCharCountRef.current,
 			);
 			if (position && readerSession.applyRemotePosition(position)) {
@@ -398,7 +368,7 @@ export function ReaderScreen({
 			selected ?? apiRef.current?.getPosition({ manualBookmark: true });
 		if (!position) return;
 		if (!readerSession.saveManualPosition(position))
-			readerHost().notifyError(m.reader_point_error());
+			notifyReaderError(m.reader_point_error());
 		else void syncNow();
 	};
 	const goToReadingPoint = () => {
@@ -413,7 +383,7 @@ export function ReaderScreen({
 			apiRef.current?.getPosition() ?? overlayEntryPositionRef.current;
 		if (!position) return;
 		if (!readerSession.setManualSaving(manual, position))
-			readerHost().notifyError(m.reader_point_error());
+			notifyReaderError(m.reader_point_error());
 		else void syncNow();
 	};
 
@@ -561,7 +531,7 @@ export function ReaderScreen({
 	// move together while reading.
 	const applyReaderBackground = (color: string) => {
 		document.body.style.setProperty("background-color", color);
-		readerHost().setChromeColor(color);
+		readerHost().setChromeColor?.(color);
 	};
 
 	// Fullscreen overlays conceal the native scrollbar without removing its
@@ -687,12 +657,12 @@ export function ReaderScreen({
 	// screen already paints it) and restore the app chrome on exit.
 	useMountEffect(() => {
 		document.body.classList.add("reader-route-font");
-		readerHost().setChromeColor(
+		readerHost().setChromeColor?.(
 			getReaderTheme(settings.theme, customThemesRef.current).backgroundColor,
 		);
 		return () => {
 			document.body.classList.remove("reader-route-font");
-			readerHost().setChromeColor(null);
+			readerHost().setChromeColor?.(null);
 			readerHost().setImmersive?.(false);
 		};
 	});
@@ -851,18 +821,19 @@ export function ReaderScreen({
 		try {
 			await readingTracker.completeReading();
 			const total = bookCharCountRef.current;
-			await readerApi().readingProgress.saveProgress({
-				bookUuid: uuid,
-				exploredCharCount: total,
-				bookCharCount: total,
-				status: "completed",
-				positionIntentAt: Date.now(),
-			});
-			readerHost().onProgressSaved();
-			readerHost().onReadingSessionEnded();
-			await onBookCompleted();
+			await readerHost().progress?.save(
+				uuid,
+				{
+					exploredCharCount: total,
+					bookCharCount: total,
+					status: "completed",
+					modifiedAt: Date.now(),
+				},
+				{ keepalive: false },
+			);
+			await onBookCompleted?.();
 		} catch {
-			readerHost().notifyError(m.reading_error());
+			notifyReaderError(m.reading_error());
 		}
 	};
 

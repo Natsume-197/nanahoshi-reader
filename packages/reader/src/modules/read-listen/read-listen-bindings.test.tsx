@@ -1,9 +1,12 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render as renderPlain } from "@testing-library/react";
 import { JSDOM } from "jsdom";
-import type { ComponentProps } from "react";
-import { bindFakeReaderHost } from "../../host/fake-reader-host";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 import type { BookReaderApi } from "../../reader-contract";
+import {
+	ReadListenContext,
+	type ReadListenSource,
+} from "./read-listen-context";
 
 let activeAudiobookUuid: string | null = "audio-1";
 const loadAudiobook = mock(() => {});
@@ -18,28 +21,30 @@ function setReducedMotion(matches: boolean) {
 	});
 }
 
-bindFakeReaderHost(
-	{},
-	{
-		readListenAudio: {
-			useState: () => ({
-				audiobookUuid: activeAudiobookUuid,
-				isPlaying: false,
-				playbackRate: 1,
-				globalCurrentTime: 0,
-			}),
-			useActions: () => ({
-				load: loadAudiobook,
-				release: () => setExpanded(false),
-				seekTo,
-				play: () => {},
-				pause: () => {},
-				getGlobalCurrentTime: () => 0,
-			}),
-			Controls: () => null,
-		},
+const options = {
+	source: {} as ReadListenSource,
+	audio: {
+		useState: () => ({
+			audiobookUuid: activeAudiobookUuid,
+			isPlaying: false,
+			playbackRate: 1,
+			globalCurrentTime: 0,
+		}),
+		useActions: () => ({
+			load: loadAudiobook,
+			release: () => setExpanded(false),
+			seekTo,
+			play: () => {},
+			pause: () => {},
+			getGlobalCurrentTime: () => 0,
+		}),
+		Controls: () => null,
 	},
+};
+const wrapper = ({ children }: { children: ReactNode }) => (
+	<ReadListenContext value={options}>{children}</ReadListenContext>
 );
+const render = (ui: ReactElement) => renderPlain(ui, { wrapper });
 
 const { ActiveReadListenCue, LoadReadListenAudiobook, SeekReadListenFromText } =
 	await import("./read-listen-bindings");

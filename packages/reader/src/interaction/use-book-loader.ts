@@ -15,7 +15,7 @@ import type {
 	ReaderPosition,
 	ReaderSourceFormat,
 } from "../document/types";
-import { readerApi, readerHost } from "../host/reader-host";
+import { type ReaderBook, readerHost } from "../host/reader-host";
 import type { ReaderSettings } from "../presentation/settings";
 import { readerColumnHeight } from "../renderers/shared/viewport";
 import { resolveReadingPosition } from "../session/reader-position";
@@ -36,20 +36,9 @@ export type LoadState =
 	  };
 
 interface UseBookLoaderArgs {
-	uuid: string;
+	book: ReaderBook;
 	bookTitle: string;
-	cover?: string | null;
-	/** Server that authorizes and serves this reading session. */
-	serverId: string | null;
-	/** File size in bytes from the book metadata, used as the download progress
-	 *  total when the response omits Content-Length (chunked transfer). */
-	fileSizeBytes?: number;
-	fileHash?: string | null;
-	fileName?: string;
-	pageCount?: number | null;
 	sourceFormat?: ReaderSourceFormat;
-	language?: string | null;
-	contentForm?: "text" | "images" | null;
 	/** Paginated and virtualized continuous consume lazy sections. */
 	allowLazySections: boolean;
 	readerSettings: Pick<
@@ -67,24 +56,17 @@ interface UseBookLoaderArgs {
 
 /**
  * Downloads and parses a book for the active reader session, formats the HTML,
- * and resolves the reading marker and automatic position against server progress.
+ * and resolves the reading marker and automatic position against saved progress.
  */
 export function useBookLoader({
-	uuid,
+	book,
 	bookTitle,
-	cover,
-	serverId,
-	fileSizeBytes,
-	fileHash,
-	fileName,
-	pageCount,
 	sourceFormat,
-	language,
-	contentForm,
 	allowLazySections,
 	readerSettings,
 	onLoaded,
 }: UseBookLoaderArgs): LoadState {
+	const { id: uuid } = book;
 	const onLoadedRef = useRef(onLoaded);
 	onLoadedRef.current = onLoaded;
 
@@ -112,37 +94,12 @@ export function useBookLoader({
 				(async () => {
 					try {
 						const localPosition = loadLocalReadingPosition(uuid);
-						// Server progress is fetched in parallel with download and parsing.
-						const serverProgressPromise = readerApi()
-							.readingProgress.getProgress({ bookUuid: uuid }, { signal })
-							.then((progress) => ({
-								exploredCharCount: progress?.exploredCharCount ?? 0,
-								bookCharCount: progress?.bookCharCount ?? 0,
-								// The server commits position writes by this intent clock. A
-								// response timestamp is only transport timing and can otherwise
-								// make an older device look newer after a delayed sync.
-								modifiedAt:
-									progress?.positionIntentAt ??
-									(progress?.positionUpdatedAt
-										? new Date(progress.positionUpdatedAt).getTime()
-										: progress?.lastReadAt
-											? new Date(progress.lastReadAt).getTime()
-											: 0),
-							}))
-							.catch(() => ({
-								exploredCharCount: 0,
-								bookCharCount: 0,
-								modifiedAt: 0,
-							}));
+						// Fetched in parallel with download and parsing.
+						const savedProgressPromise = loadSavedProgress(uuid, signal);
 
 						if (sourceFormat === "pdf") {
-							if (!serverId)
-								throw new Error("PDF reading requires a server connection");
 							const pdfData = await loadPdfBytes({
-								uuid,
-								serverId,
-								fileHash,
-								fileSizeBytes,
+								book,
 								signal,
 								onDownloadProgress: (progress) => {
 									if (!cancelled)
@@ -151,22 +108,22 @@ export function useBookLoader({
 							});
 							if (cancelled) return;
 							setLoadState({ phase: "parsing" });
-							const serverProgress = await serverProgressPromise;
+							const savedProgress = await savedProgressPromise;
 							if (cancelled) return;
-							const expectedPageCount = Math.max(1, pageCount ?? 1);
+							const expectedPageCount = Math.max(1, book.pageCount ?? 1);
 							const position = resolveReadingPosition(
 								localPosition,
-								serverProgress,
+								savedProgress,
 								expectedPageCount,
 							);
 							const sections = createPdfSections(expectedPageCount);
 							const data: ReaderBookData = {
 								uuid,
 								sourceFormat: "pdf",
-								contentForm: contentForm ?? "text",
+								contentForm: book.contentForm ?? "text",
 								title: bookTitle,
-								cover,
-								language: language ?? "",
+								cover: book.cover,
+								language: book.language ?? "",
 								elementHtml: "",
 								styleSheet: "",
 								blobs: {},
@@ -177,7 +134,7 @@ export function useBookLoader({
 								data,
 								position,
 								positionClockAt: Math.max(
-									serverProgress.modifiedAt,
+									savedProgress.modifiedAt,
 									localPosition?.modifiedAt ?? 0,
 								),
 							});
@@ -188,21 +145,16 @@ export function useBookLoader({
 								position,
 								pdfSource: {
 									data: pdfData,
-									name: fileName ?? `${bookTitle}.pdf`,
-									previewUrl: pdfPreviewUrl(cover),
+									name: book.filename ?? `${bookTitle}.pdf`,
+									previewUrl: book.cover ?? undefined,
 								},
 							});
 							return;
 						}
 
 						bookSession = await loadBookForReader({
-							uuid,
+							book,
 							bookTitle,
-							cover,
-							fileSizeBytes,
-							fileHash,
-							fileName,
-							serverId,
 							sourceFormat,
 							allowLazySections,
 							signal,
@@ -242,11 +194,11 @@ export function useBookLoader({
 							}
 							return;
 						}
-						const serverProgress = await serverProgressPromise;
+						const savedProgress = await savedProgressPromise;
 						if (cancelled) return;
 						const position = resolveReadingPosition(
 							localPosition,
-							serverProgress,
+							savedProgress,
 							data.characters,
 						);
 
@@ -254,7 +206,7 @@ export function useBookLoader({
 							data: renderedData,
 							position,
 							positionClockAt: Math.max(
-								serverProgress.modifiedAt,
+								savedProgress.modifiedAt,
 								localPosition?.modifiedAt ?? 0,
 							),
 						});
@@ -288,11 +240,7 @@ export function useBookLoader({
 				};
 			},
 		};
-		// The reader route is outside DashboardLayout. On a cold SSR navigation the
-		// active organization is available only after the auth client hydrates; retry
-		// the load when that server id arrives instead of permanently retaining the
-		// initial “requires a server connection” error.
-	}, [uuid, allowLazySections, serverId]);
+	}, [uuid, allowLazySections, book.source]);
 
 	return useSyncExternalStore(
 		store.subscribe,
@@ -301,7 +249,15 @@ export function useBookLoader({
 	);
 }
 
-function pdfPreviewUrl(cover: string | null | undefined) {
-	const filename = cover?.split("/").pop();
-	return filename ? readerHost().coverUrl(filename, 1_200) : undefined;
+const NO_PROGRESS = { exploredCharCount: 0, bookCharCount: 0, modifiedAt: 0 };
+
+/** Unreachable progress never stops a book from opening at its local position. */
+async function loadSavedProgress(bookId: string, signal: AbortSignal) {
+	try {
+		return (
+			(await readerHost().progress?.load(bookId, { signal })) ?? NO_PROGRESS
+		);
+	} catch {
+		return NO_PROGRESS;
+	}
 }

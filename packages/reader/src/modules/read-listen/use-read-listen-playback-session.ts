@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import { readerQueryUtils } from "../../host/reader-host";
 import { m } from "../../i18n/paraglide/messages";
 import { type ReadListenAudiobook, useReadListenAudioState } from "./audio";
+import { useReadListen } from "./read-listen-context";
 import {
 	createReadListenTimeline,
 	isReadListenUnsyncedStretch,
@@ -40,16 +40,17 @@ export function useReadListenPlaybackSession({
 	ebookUuid: string;
 }): ReadListenPlaybackSession {
 	const player = useReadListenAudioState();
-	const sessionQuery = useQuery(
-		readerQueryUtils().readListen.getSession.queryOptions({
-			input: { pairUuid, ebookUuid },
-		}),
-	);
+	const { source } = useReadListen();
+	const sessionQuery = useQuery({
+		queryKey: ["read-listen", "session", { pairUuid, ebookUuid }],
+		queryFn: ({ signal }) =>
+			source.getSession({ pairUuid, ebookUuid }, { signal }),
+	});
 	const audiobookUuid = sessionQuery.data?.pair.audiobookUuid;
 	const detailsQuery = useQuery({
-		...readerQueryUtils().audiobooks.getDetails.queryOptions({
-			input: { uuid: audiobookUuid ?? NIL_UUID },
-		}),
+		queryKey: ["read-listen", "audiobook", audiobookUuid],
+		queryFn: ({ signal }) =>
+			source.getAudiobook({ uuid: audiobookUuid ?? NIL_UUID }, { signal }),
 		enabled: Boolean(audiobookUuid),
 	});
 

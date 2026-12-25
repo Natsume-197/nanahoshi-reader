@@ -3,23 +3,25 @@ import {
 	openEbook,
 	openEpubSource,
 } from "@reader/parser";
-import { readerApi, readerHost } from "../host/reader-host";
+import {
+	type ReaderBook,
+	type ReaderFile,
+	readerHost,
+} from "../host/reader-host";
 import {
 	createReaderBookSession,
 	type ReaderBookSession,
 } from "../session/reader-book-session";
-import { fetchReaderFile } from "./fetch-reader-file";
 import { openHttpRangeZipSource } from "./http-range-zip-source";
 import { openLazyHtmlBook } from "./lazy-html-book";
 import { loadEbook } from "./load-ebook";
-import { readBlobWithProgress } from "./processing/fetch-with-progress";
+import { readBookFile } from "./read-book-file";
 import {
-	canCacheReaderBook,
 	getCachedReaderBookFile,
 	getReaderBookCacheGeneration,
 	getReaderBookFacts,
-	putCachedReaderBookFile,
 	putReaderBookFacts,
+	readerBookCacheKey,
 	readerBookFactsFromData,
 } from "./reader-book-cache";
 import {
@@ -38,25 +40,16 @@ export type LoadedReaderBook = ReaderBookSession;
 
 /** Downloads and parses one ebook for the active reading session. */
 export async function loadBookForReader({
-	uuid,
+	book,
 	bookTitle,
-	cover,
-	fileSizeBytes,
-	fileHash,
-	fileName,
-	serverId,
 	sourceFormat,
 	allowLazySections = false,
 	callbacks = {},
 	signal,
 }: {
-	uuid: string;
+	book: ReaderBook;
+	/** Shown when the file does not name itself. */
 	bookTitle: string;
-	cover?: string | null;
-	fileSizeBytes?: number;
-	fileHash?: string | null;
-	fileName?: string;
-	serverId: string | null;
 	sourceFormat?: ReaderSourceFormat;
 	/** Only paginated text can consume section HTML independently. */
 	allowLazySections?: boolean;
@@ -65,14 +58,11 @@ export async function loadBookForReader({
 	signal?: AbortSignal;
 }): Promise<LoadedReaderBook> {
 	signal?.throwIfAborted();
-	if (!serverId) throw new Error("Reading requires a server connection");
 
+	const { id: uuid, cover } = book;
 	const cacheGeneration = getReaderBookCacheGeneration();
-	const cacheCandidate = { serverId, uuid, fileHash };
-	const cacheKey = canCacheReaderBook(cacheCandidate)
-		? cacheCandidate
-		: undefined;
-	let filename = fileName;
+	const cacheKey = readerBookCacheKey(book);
+	let filename = book.filename ?? undefined;
 	const cached =
 		cacheKey && !allowLazySections
 			? getReaderBookMemoryCache(cacheKey)
@@ -95,15 +85,12 @@ export async function loadBookForReader({
 			])
 		: [undefined, undefined];
 	signal?.throwIfAborted();
-	let readerUrl: string | undefined;
+	let file: ReaderFile | undefined;
 
 	if (!filename || (!blob && facts)) {
-		const readerFile = await readerApi().files.getReaderUrl(
-			{ uuid, serverId },
-			{ signal },
-		);
-		filename ??= readerFile.filename;
-		readerUrl = readerFile.url;
+		file = await readerHost().openFile(book, { signal });
+		filename ??= file.filename;
+		blob ??= file.blob;
 	}
 	signal?.throwIfAborted();
 	const resolvedFormat = filename
@@ -120,29 +107,23 @@ export async function loadBookForReader({
 	// Facts make the outline and absolute character coordinates available without
 	// walking every chapter again. If bytes are not cached, the same session is
 	// backed by HTTP Range instead of a whole-file download.
+	const source = blob ?? file?.url;
 	if (
 		allowLazySections &&
 		facts &&
+		source &&
 		(resolvedFormat === "epub" || resolvedFormat === "kepub")
 	) {
 		let ebook: Awaited<ReturnType<typeof openEbook>> | undefined;
 		try {
 			callbacks.onParsing?.();
-			ebook = blob
-				? await openEbook(blob, { filename })
-				: await openEpubSource(
-						await openHttpRangeZipSource(
-							readerUrl ??
-								(
-									await readerApi().files.getReaderUrl(
-										{ uuid, serverId },
-										{ signal },
-									)
-								).url,
-							signal,
-						),
-						resolvedFormat,
-					);
+			ebook =
+				typeof source === "string"
+					? await openEpubSource(
+							await openHttpRangeZipSource(source, signal),
+							resolvedFormat,
+						)
+					: await openEbook(source, { filename });
 			signal?.throwIfAborted();
 			const lazyBook = await openLazyHtmlBook({
 				ebook,
@@ -165,30 +146,13 @@ export async function loadBookForReader({
 		}
 	}
 
-	if (!blob) {
-		callbacks.onDownloadProgress?.(0);
-		if (!readerUrl) {
-			const readerFile = await readerApi().files.getReaderUrl(
-				{ uuid, serverId },
-				{ signal },
-			);
-			filename ??= readerFile.filename;
-			readerUrl = readerFile.url;
-		}
-		const response = await fetchReaderFile(readerUrl, signal);
-		if (!response.ok) {
-			throw new Error(`Download failed with status ${response.status}`);
-		}
-		blob = await readBlobWithProgress(
-			response,
-			(progress) => callbacks.onDownloadProgress?.(progress),
-			fileSizeBytes,
-		);
-		signal?.throwIfAborted();
-		if (cacheKey && readerHost().cacheBookFiles !== false)
-			void putCachedReaderBookFile(cacheKey, blob, cacheGeneration);
-	}
-
+	blob ??= await readBookFile({
+		book,
+		file: file ?? (await readerHost().openFile(book, { signal })),
+		cacheGeneration,
+		signal,
+		onDownloadProgress: (progress) => callbacks.onDownloadProgress?.(progress),
+	});
 	signal?.throwIfAborted();
 	callbacks.onParsing?.();
 	const data = await loadEbook(

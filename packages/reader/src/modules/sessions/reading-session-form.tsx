@@ -2,11 +2,11 @@ import { Button } from "@reader/ui/components/button";
 import { Modal } from "@reader/ui/components/modal";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { readerApi, readerHost } from "../../host/reader-host";
 import { m } from "../../i18n/paraglide/messages";
 import type { HistoryCopy } from "./history-copy";
 import type { ReadingHistoryData } from "./reading-history";
 import { formatClock, parseClock } from "./reading-history-model";
+import { useSessions } from "./sessions-context";
 
 function localDate(iso: string) {
 	const date = new Date(iso);
@@ -40,6 +40,7 @@ export function ReadingSessionForm({
 	// Editing an existing session also offers discarding it, so table rows keep a single action.
 	onDiscard?: () => void;
 }) {
+	const { source, track } = useSessions();
 	const [id] = useState(() => crypto.randomUUID());
 	const [date, setDate] = useState(() =>
 		localDate(
@@ -86,12 +87,12 @@ export function ReadingSessionForm({
 				kind: "manual" as const,
 			};
 			if (session)
-				return readerApi().readingSessions.correct({
+				return source.correct({
 					bookUuid,
 					id: session.id,
 					segment,
 				});
-			return readerApi().readingSessions.sync({
+			return source.sync({
 				bookUuid,
 				id,
 				runId,
@@ -109,7 +110,7 @@ export function ReadingSessionForm({
 			});
 		},
 		onSuccess: () => {
-			readerHost().track?.("reading_session_saved", {
+			track?.("reading_session_saved", {
 				entry_mode: session ? "corrected" : "manual",
 			});
 			onSaved();

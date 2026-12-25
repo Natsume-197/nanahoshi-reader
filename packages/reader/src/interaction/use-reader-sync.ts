@@ -4,24 +4,19 @@ import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import { useOnUnmount } from "@reader/ui/hooks/use-on-unmount";
 import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
 import { createElement, useCallback, useRef } from "react";
-import { type ReaderApi, readerApi, readerHost } from "../host/reader-host";
-import { claimReadingTimeSlice } from "../renderers/shared/reading-time-slice";
+import { type ReaderProgress, readerHost } from "../host/reader-host";
 
 interface UseReaderSyncOptions {
-	onRemoteProgress?: (
-		progress: NonNullable<
-			Awaited<ReturnType<ReaderApi["readingProgress"]["getProgress"]>>
-		>,
-	) => void;
-	bookUuid: string;
+	onRemoteProgress?: (progress: ReaderProgress) => void;
+	bookId: string;
+	/** The book is on screen. */
 	enabled: boolean;
-	trackTime?: boolean;
 	/** exploredCharCount undefined = the reader has not reported a position yet;
-	 * the count is then omitted so existing server progress is never wiped. */
+	 * the count is then omitted so existing saved progress is never wiped. */
 	getCharCounts: () => {
 		exploredCharCount: number | undefined;
 		bookCharCount: number;
-		positionIntentAt: number | undefined;
+		modifiedAt: number | undefined;
 	};
 }
 
@@ -29,13 +24,11 @@ const SYNC_INTERVAL_MS = 45_000;
 const COMPLETION_THRESHOLD = 0.9;
 
 export function useReaderSync({
-	bookUuid,
+	bookId,
 	enabled,
-	trackTime = true,
 	getCharCounts,
 	onRemoteProgress,
 }: UseReaderSyncOptions) {
-	const lastSyncRef = useRef(Date.now());
 	const syncRef = useRef<(() => Promise<void>) | undefined>(undefined);
 	const lastPositionSnapshotRef = useRef<string | undefined>(undefined);
 	const queueRef = useRef<Promise<void>>(Promise.resolve());
@@ -46,28 +39,19 @@ export function useReaderSync({
 	}, []);
 
 	const performSync = useCallback(async () => {
-		if (!enabled) return;
+		const store = readerHost().progress;
+		if (!enabled || !store) return;
 
-		const { exploredCharCount, bookCharCount, positionIntentAt } =
-			getCharCounts();
+		const { exploredCharCount, bookCharCount, modifiedAt } = getCharCounts();
 		const positionSnapshot =
-			exploredCharCount !== undefined && positionIntentAt !== undefined
-				? `${exploredCharCount}:${positionIntentAt}`
+			exploredCharCount !== undefined && modifiedAt !== undefined
+				? `${exploredCharCount}:${modifiedAt}`
 				: undefined;
 		const positionWrite =
 			positionSnapshot !== undefined &&
 			positionSnapshot !== lastPositionSnapshotRef.current
-				? { exploredCharCount, positionIntentAt }
+				? { exploredCharCount, modifiedAt }
 				: {};
-
-		// Claim the time slice up front: advancing lastSyncRef before the await
-		// keeps a second trigger firing in the same tick from re-sending it.
-		const now = Date.now();
-		const elapsedSinceLastSync = claimReadingTimeSlice(
-			lastSyncRef.current,
-			now,
-		);
-		lastSyncRef.current = now;
 
 		const progress =
 			exploredCharCount !== undefined && bookCharCount > 0
@@ -77,24 +61,18 @@ export function useReaderSync({
 			progress >= COMPLETION_THRESHOLD ? "completed" : "reading";
 		try {
 			// keepalive so syncs fired while the page is hiding/freezing (app
-			// switch, tab close) start immediately and survive on mobile. The server
-			// rejects an older intent if responses arrive out of order.
-			await readerApi().readingProgress.saveProgress(
-				{
-					bookUuid,
-					...positionWrite,
-					bookCharCount,
-					...(trackTime ? { readingTimeSeconds: elapsedSinceLastSync } : {}),
-					status: newStatus,
-				},
-				{ context: { keepalive: true } },
+			// switch, tab close) start immediately and survive on mobile. The store
+			// rejects an older position if responses arrive out of order.
+			await store.save(
+				bookId,
+				{ ...positionWrite, bookCharCount, status: newStatus },
+				{ keepalive: true },
 			);
 			if (positionSnapshot) lastPositionSnapshotRef.current = positionSnapshot;
-			readerHost().onProgressSaved();
 		} catch (err) {
 			console.error("Failed to sync reading progress:", err);
 		}
-	}, [bookUuid, enabled, getCharCounts, trackTime]);
+	}, [bookId, enabled, getCharCounts]);
 	const syncProgress = useCallback(
 		() => enqueue(performSync),
 		[enqueue, performSync],
@@ -103,12 +81,12 @@ export function useReaderSync({
 	syncRef.current = syncProgress;
 
 	const refreshSessionRef = useRef<object | null>(null);
-	const refreshIdentity = useRef({ bookUuid, enabled });
+	const refreshIdentity = useRef({ bookId, enabled });
 	if (
-		refreshIdentity.current.bookUuid !== bookUuid ||
+		refreshIdentity.current.bookId !== bookId ||
 		refreshIdentity.current.enabled !== enabled
 	) {
-		refreshIdentity.current = { bookUuid, enabled };
+		refreshIdentity.current = { bookId, enabled };
 	}
 	refreshSessionRef.current = refreshIdentity.current;
 	useOnUnmount(() => {
@@ -118,13 +96,12 @@ export function useReaderSync({
 	const remoteHandlerRef = useRef(onRemoteProgress);
 	remoteHandlerRef.current = onRemoteProgress;
 	const refreshProgress = () => {
-		if (!enabled || !onRemoteProgress) return;
+		const store = readerHost().progress;
+		if (!enabled || !onRemoteProgress || !store) return;
 		const session = refreshSessionRef.current;
 		void enqueue(async () => {
 			try {
-				const progress = await readerApi().readingProgress.getProgress({
-					bookUuid,
-				});
+				const progress = await store.load(bookId, {});
 				if (progress && session && session === refreshSessionRef.current)
 					remoteHandlerRef.current?.(progress);
 			} catch (err) {
@@ -155,26 +132,28 @@ export function useReaderSync({
 		}
 	}, SYNC_INTERVAL_MS);
 
-	const previousSessionRef = useRef({ enabled: false, bookUuid: "" });
+	// The book the host still has to be told about when it closes.
+	const openBookRef = useRef<string | undefined>(undefined);
+	const reportClosed = () => {
+		const closed = openBookRef.current;
+		openBookRef.current = undefined;
+		if (closed !== undefined) readerHost().onClosed?.(closed);
+	};
+	const previousSessionRef = useRef({ enabled: false, bookId: "" });
 	const binding = createElement(ReaderSyncTransition, {
-		key: `${bookUuid}:${enabled}`,
+		key: `${bookId}:${enabled}`,
 		transition: () => {
 			const previous = previousSessionRef.current;
 			const started =
-				enabled && (!previous.enabled || previous.bookUuid !== bookUuid);
+				enabled && (!previous.enabled || previous.bookId !== bookId);
 			const stopped = previous.enabled && !enabled;
-			previousSessionRef.current = { enabled, bookUuid };
+			previousSessionRef.current = { enabled, bookId };
 			if (started) {
+				openBookRef.current = bookId;
 				lastPositionSnapshotRef.current = undefined;
 				syncRef.current?.();
 			}
-			if (stopped) {
-				enqueue(async () => {
-					await readerApi()
-						.presence.clearActivity({ context: { keepalive: true } })
-						.catch(() => {});
-				});
-			}
+			if (stopped) void enqueue(async () => reportClosed());
 		},
 	});
 
@@ -191,18 +170,11 @@ export function useReaderSync({
 		}
 	});
 
-	// Sync on unmount, then clear "reading" presence: the final sync re-marks
-	// the activity, so clearing first would lose the race. Session end is the one
-	// strong signal worth a recommendations refetch.
+	// The last save goes first: a host that clears its "reading now" mark when
+	// the book closes would otherwise see that save bring the mark back.
 	useOnUnmount(() => {
-		const finalSync = enabled
-			? syncRef.current?.().then(() => readerHost().onReadingSessionEnded())
-			: undefined;
-		void Promise.resolve(finalSync).finally(() => {
-			readerApi()
-				.presence.clearActivity({ context: { keepalive: true } })
-				.catch(() => {});
-		});
+		const finalSync = enabled ? syncRef.current?.() : undefined;
+		void Promise.resolve(finalSync).finally(reportClosed);
 	});
 
 	return { syncNow: syncProgress, binding };

@@ -4,9 +4,9 @@ import { Switch } from "@reader/ui/components/switch";
 import { cn } from "@reader/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { readerApi, readerQueryUtils } from "../../host/reader-host";
 import { m } from "../../i18n/paraglide/messages";
 import { Segmented } from "./segmented";
+import { sessionsKey, useSessions } from "./sessions-context";
 import type { StatsGoals } from "./stats-model";
 
 const PRESETS = {
@@ -103,6 +103,7 @@ export function GoalEditor({
 	onClose: () => void;
 }) {
 	const queryClient = useQueryClient();
+	const { source } = useSessions();
 	const [readingUnit, setReadingUnit] = useState(goals.readingUnit);
 	// A first visit opens with every goal on, since setting one is why they came.
 	const unset = goals.reading === null && goals.listeningMinutes === null;
@@ -118,7 +119,7 @@ export function GoalEditor({
 	);
 	const mutation = useMutation({
 		mutationFn: () =>
-			readerApi().readingSessions.setGoals({
+			source.setGoals({
 				readingUnit,
 				reading: readingOn ? reading : null,
 				listeningMinutes: listeningOn ? listening : null,
@@ -126,7 +127,7 @@ export function GoalEditor({
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({
 				// Goals live in the preferences too, which the reader reads.
-				queryKey: readerQueryUtils().readingSessions.key(),
+				queryKey: sessionsKey(),
 			});
 			onClose();
 		},

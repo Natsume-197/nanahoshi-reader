@@ -1,15 +1,18 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { bindFakeReaderHost } from "../host/fake-reader-host";
+import type { ReaderFile } from "../host/reader-host";
 
 process.env.VITE_SERVER_URL ??= "http://localhost:3000";
 
 const cache = await import("./reader-book-cache");
 const getFile = mock(async (): Promise<Blob | undefined> => undefined);
 const putFile = mock(async () => {});
-const getReaderUrl = mock(async () => ({
-	filename: "odyssey.pdf",
-	url: "https://reader.test/odyssey.pdf",
-}));
+const openFile = mock(
+	async (): Promise<ReaderFile> => ({
+		filename: "odyssey.pdf",
+		url: "https://reader.test/odyssey.pdf",
+	}),
+);
 const download = mock(async () => new Response("%PDF-1.4 bytes"));
 
 mock.module("./reader-book-cache", () => ({
@@ -17,7 +20,7 @@ mock.module("./reader-book-cache", () => ({
 	getCachedReaderBookFile: getFile,
 	putCachedReaderBookFile: putFile,
 }));
-bindFakeReaderHost({ files: { getReaderUrl } });
+bindFakeReaderHost({ openFile });
 const { loadPdfBytes } = await import("./load-pdf-bytes");
 
 const originalFetch = globalThis.fetch;
@@ -25,25 +28,21 @@ afterAll(() => {
 	globalThis.fetch = originalFetch;
 });
 beforeEach(() => {
-	for (const fn of [getFile, putFile, getReaderUrl, download]) fn.mockClear();
+	for (const fn of [getFile, putFile, openFile, download]) fn.mockClear();
 	getFile.mockImplementation(async () => undefined);
 	globalThis.fetch = download as unknown as typeof fetch;
 });
 
 const text = (buffer: ArrayBuffer) => new TextDecoder().decode(buffer);
-const options = {
-	uuid: "odyssey",
-	serverId: "server",
-	fileHash: "hash",
-	onDownloadProgress: () => {},
-};
+const book = { id: "odyssey", source: "server", hash: "hash" };
+const options = { book, onDownloadProgress: () => {} };
 
 describe("loadPdfBytes", () => {
 	test("reopening a cached PDF never touches the network", async () => {
 		getFile.mockImplementation(async () => new Blob(["cached pdf"]));
 
 		expect(text(await loadPdfBytes(options))).toBe("cached pdf");
-		expect(getReaderUrl).not.toHaveBeenCalled();
+		expect(openFile).not.toHaveBeenCalled();
 		expect(download).not.toHaveBeenCalled();
 	});
 
@@ -51,8 +50,7 @@ describe("loadPdfBytes", () => {
 		const progress: (number | undefined)[] = [];
 
 		const bytes = await loadPdfBytes({
-			...options,
-			fileSizeBytes: "%PDF-1.4 bytes".length,
+			book: { ...book, size: "%PDF-1.4 bytes".length },
 			onDownloadProgress: (value) => progress.push(value),
 		});
 
@@ -63,9 +61,20 @@ describe("loadPdfBytes", () => {
 	});
 
 	test("a book without a content hash is read but not cached", async () => {
-		await loadPdfBytes({ ...options, fileHash: null });
+		await loadPdfBytes({ ...options, book: { ...book, hash: null } });
 
 		expect(getFile).not.toHaveBeenCalled();
+		expect(putFile).not.toHaveBeenCalled();
+	});
+
+	test("bytes the host already has are neither downloaded nor cached again", async () => {
+		openFile.mockResolvedValueOnce({
+			filename: "odyssey.pdf",
+			blob: new Blob(["local pdf"]),
+		});
+
+		expect(text(await loadPdfBytes(options))).toBe("local pdf");
+		expect(download).not.toHaveBeenCalled();
 		expect(putFile).not.toHaveBeenCalled();
 	});
 

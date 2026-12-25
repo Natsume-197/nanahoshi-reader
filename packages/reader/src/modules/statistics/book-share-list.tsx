@@ -5,8 +5,8 @@ import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";
 import { AppLink } from "../sessions/app-link";
 import { readingDuration } from "../sessions/reading-duration";
+import { useSessions } from "../sessions/sessions-context";
 import type { BookShare } from "../sessions/stats-model";
-import { coverImage } from "./cover-image";
 import { TONE_BG } from "./goal-gauge";
 
 export interface StatsBook {
@@ -20,7 +20,9 @@ export interface StatsBook {
 const VISIBLE = 5;
 
 function Cover({ book }: { book: StatsBook }) {
-	const image = coverImage(book.cover, [128, 200, 300]);
+	const { coverImage = (src: string) => ({ src, srcSet: undefined }) } =
+		useSessions();
+	const image = book.cover ? coverImage(book.cover, [128, 200, 300]) : null;
 	const Icon = book.mediaType === "audiobook" ? Headphones : BookOpen;
 	return (
 		<span
@@ -53,6 +55,7 @@ export function BookShareList({
 	shares: BookShare[];
 	books: StatsBook[];
 }) {
+	const { links } = useSessions();
 	const [expanded, setExpanded] = useState(false);
 	const percent = new Intl.NumberFormat(getLocale(), {
 		style: "percent",
@@ -128,11 +131,13 @@ export function BookShareList({
 					);
 					const rowClass =
 						"flex items-center gap-3 rounded-xl px-2 py-2 transition-colors";
+					const href =
+						book.uuid && links?.book?.(book.uuid, book.mediaType ?? "ebook");
 					return (
 						<li key={share.book}>
-							{book.uuid ? (
+							{href ? (
 								<AppLink
-									href={`/dashboard/${book.mediaType === "audiobook" ? "audiobooks" : "books"}/${book.uuid}`}
+									href={href}
 									className={cn(
 										rowClass,
 										"hover:bg-foreground/[0.04] focus-visible:outline-2 focus-visible:outline-ring",

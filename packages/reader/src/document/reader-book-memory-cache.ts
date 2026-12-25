@@ -4,7 +4,7 @@ import type { ReaderBookData } from "./types";
 const MAX_BOOKS_IN_MEMORY = 2;
 
 interface CachedBookData {
-	fileHash: string;
+	hash: string;
 	data: ReaderBookData;
 }
 
@@ -19,7 +19,7 @@ export function getReaderBookMemoryCache(
 ): ReaderBookData | undefined {
 	const id = cacheId(key);
 	const entry = books.get(id);
-	if (!entry || entry.fileHash !== key.fileHash) return undefined;
+	if (!entry || entry.hash !== key.hash) return undefined;
 	// Map insertion order supplies a simple, dependency-free LRU policy.
 	books.delete(id);
 	books.set(id, entry);
@@ -32,7 +32,7 @@ export function putReaderBookMemoryCache(
 ): void {
 	const id = cacheId(key);
 	books.delete(id);
-	books.set(id, { fileHash: key.fileHash, data: cloneReaderBookData(data) });
+	books.set(id, { hash: key.hash, data: cloneReaderBookData(data) });
 	while (books.size > MAX_BOOKS_IN_MEMORY) {
 		const oldest = books.keys().next().value;
 		if (oldest === undefined) break;
@@ -45,7 +45,7 @@ export function clearReaderBookMemoryCache(): void {
 }
 
 function cacheId(key: ReaderBookCacheKey) {
-	return `${key.serverId}:${key.uuid}`;
+	return `${key.source}:${key.id}`;
 }
 
 function cloneReaderBookData(data: ReaderBookData): ReaderBookData {

@@ -1,10 +1,13 @@
 import type { ComponentType } from "react";
-import { type ReaderApi, readerHost } from "../../host/reader-host";
 import type { ReaderTheme } from "../../presentation/settings";
+import { useReadListen } from "./read-listen-context";
+import type { ReadListenAudioFile } from "./timeline";
 
-export type ReadListenAudiobook = Awaited<
-	ReturnType<ReaderApi["audiobooks"]["getDetails"]>
->;
+/** What the source answers, handed to the player as it came. */
+export interface ReadListenAudiobook {
+	uuid: string;
+	audioFiles?: ReadListenAudioFile[] | null;
+}
 
 export interface ReadListenAudioState {
 	/** The audiobook loaded in the app's player, if any. */
@@ -50,17 +53,12 @@ export interface ReadListenAudio {
 	Controls: ComponentType<{ context: ReadListenControls }>;
 }
 
-function audio(): ReadListenAudio {
-	const port = readerHost().readListenAudio;
-	if (!port) throw new Error("Read & Listen needs the app's audio player");
-	return port;
-}
-
-export const useReadListenAudioState = () => audio().useState();
-export const useReadListenAudioActions = () => audio().useActions();
+export const useReadListenAudioState = () => useReadListen().audio.useState();
+export const useReadListenAudioActions = () =>
+	useReadListen().audio.useActions();
 export const ReadListenPlayerControls = (props: {
 	context: ReadListenControls;
 }) => {
-	const { Controls } = audio();
+	const { Controls } = useReadListen().audio;
 	return <Controls {...props} />;
 };

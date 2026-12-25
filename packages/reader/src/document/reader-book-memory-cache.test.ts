@@ -6,7 +6,7 @@ import {
 } from "./reader-book-memory-cache";
 import type { ReaderBookData } from "./types";
 
-const key = { serverId: "server", uuid: "book", fileHash: "hash-a" };
+const key = { source: "server", id: "book", hash: "hash-a" };
 const data: ReaderBookData = {
 	uuid: "book",
 	title: "Book",
@@ -28,7 +28,7 @@ describe("reader book memory cache", () => {
 
 		expect(getReaderBookMemoryCache(key)).toMatchObject({ characters: 4 });
 		expect(
-			getReaderBookMemoryCache({ ...key, fileHash: "hash-b" }),
+			getReaderBookMemoryCache({ ...key, hash: "hash-b" }),
 		).toBeUndefined();
 	});
 

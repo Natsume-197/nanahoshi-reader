@@ -7,7 +7,7 @@ function phaseLabel(phase: LoadState["phase"]) {
 	if (phase === "parsing") return m.reader_loading_parsing();
 	if (phase !== "downloading") return "";
 	// A host that keeps books on disk hands over a local file: nothing downloads.
-	return readerHost().cacheBookFiles === false
+	return readerHost().cacheFiles === false
 		? m.reader_loading_opening()
 		: m.reader_loading_downloading();
 }

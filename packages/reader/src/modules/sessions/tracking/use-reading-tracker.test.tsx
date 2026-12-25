@@ -1,21 +1,18 @@
 import "@reader/test-utils/setup-dom";
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
+import type { ReadingSessionsSource } from "@reader/sessions/source";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { bindFakeReaderHost } from "../../../host/fake-reader-host";
-import { readerQueryUtils } from "../../../host/reader-host";
+import { preferencesKey, SessionsProvider } from "../sessions-context";
 import { SessionClock } from "./session-clock";
 
 const upload = mock(async () => ({ runId: crypto.randomUUID() }));
 const discard = mock(async () => undefined);
-bindFakeReaderHost({
-	readingSessions: {
-		preferences: async () => ({ mode: "automatic", idleMinutes: 5 }),
-		sync: upload,
-		discard,
-	},
-});
-const preferenceKey = readerQueryUtils().readingSessions.preferences.queryKey();
+const source = {
+	preferences: async () => ({ mode: "automatic", idleMinutes: 5 }),
+	sync: upload,
+	discard,
+} as unknown as ReadingSessionsSource;
 const { act, cleanup, renderHook } = await import("@testing-library/react");
 const { useReadingTracker } = await import("./use-reading-tracker");
 const navigatorDescriptor = Object.getOwnPropertyDescriptor(
@@ -65,7 +62,7 @@ function mount(grantRecording: boolean, supportsLocks = true) {
 	const queryClient = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
-	queryClient.setQueryData(preferenceKey, {
+	queryClient.setQueryData(preferencesKey(), {
 		mode: "automatic",
 		idleMinutes: 5,
 	});
@@ -81,7 +78,7 @@ function mount(grantRecording: boolean, supportsLocks = true) {
 		{
 			wrapper: ({ children }: { children: ReactNode }) => (
 				<QueryClientProvider client={queryClient}>
-					{children}
+					<SessionsProvider source={source}>{children}</SessionsProvider>
 				</QueryClientProvider>
 			),
 		},

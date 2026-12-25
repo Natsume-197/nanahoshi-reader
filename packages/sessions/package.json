@@ -5,7 +5,8 @@
 	"exports": {
 		"./model": "./src/model.ts",
 		"./statistics": "./src/statistics.ts",
-		"./overview": "./src/overview.ts"
+		"./overview": "./src/overview.ts",
+		"./source": "./src/source.ts"
 	},
 	"scripts": {
 		"check-types": "tsc --noEmit"

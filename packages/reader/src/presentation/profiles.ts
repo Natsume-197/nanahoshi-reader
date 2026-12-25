@@ -6,8 +6,7 @@
  * The active-profile pointer is per device and never synced.
  */
 
-import { ORPCError } from "@orpc/client";
-import { readerApi } from "../host/reader-host";
+import { readerHost } from "../host/reader-host";
 import { getReaderStorageOwner, READER_STORAGE_KEYS } from "./reader-storage";
 import {
 	type CustomReaderThemes,
@@ -478,12 +477,18 @@ let themesPushTimer: ReturnType<typeof setTimeout> | undefined;
 let profilesPushInFlight: Promise<boolean> | undefined;
 let themesPushInFlight: Promise<boolean> | undefined;
 
+/** Somebody else wrote since the revision this device knew. */
+const isRevisionConflict = (error: unknown) =>
+	(error as { status?: unknown } | null)?.status === 409;
+
 async function pushProfiles(): Promise<boolean> {
+	const remote = readerHost().settings;
+	if (!remote) return false;
 	const store = loadProfilesStore();
 	const meta = loadProfilesMeta();
 	if (meta.conflict) return false;
 	try {
-		const result = await readerApi().userSettings.set({
+		const result = await remote.set({
 			key: "reader-profiles",
 			value: { updatedAt: store.updatedAt, profiles: store.profiles },
 			expectedUpdatedAt: meta.serverUpdatedAt ?? null,
@@ -506,10 +511,10 @@ async function pushProfiles(): Promise<boolean> {
 		});
 		return true;
 	} catch (error) {
-		if (!(error instanceof ORPCError) || error.status !== 409) return false;
+		if (!isRevisionConflict(error)) return false;
 		// Resolve a failed CAS without undoing an explicit local edit.
 		try {
-			const server = await readerApi().userSettings.get({
+			const server = await remote.get({
 				key: "reader-profiles",
 			});
 			if (!server) return false;
@@ -521,7 +526,7 @@ async function pushProfiles(): Promise<boolean> {
 			// later sync instead of retrying the same request indefinitely.
 			if (latest.dirty && latest.updatedAt > 0) {
 				const latestMeta = loadProfilesMeta();
-				const remote = normalizeProfilesStore(
+				const saved = normalizeProfilesStore(
 					server.value,
 					loadVisualReaderSettings(),
 				);
@@ -529,13 +534,13 @@ async function pushProfiles(): Promise<boolean> {
 					hasReaderProfileConflict(
 						meta.baseProfiles,
 						latest.profiles,
-						remote.profiles,
+						saved.profiles,
 					)
 				) {
 					saveProfilesMeta({
 						...latestMeta,
 						conflict: {
-							profiles: remote.profiles,
+							profiles: saved.profiles,
 							serverUpdatedAt: serverRevision,
 						},
 					});
@@ -549,7 +554,7 @@ async function pushProfiles(): Promise<boolean> {
 					profiles: mergeReaderProfiles(
 						meta.baseProfiles,
 						latest.profiles,
-						remote.profiles,
+						saved.profiles,
 					),
 				};
 				saveProfilesStore(merged);
@@ -560,7 +565,7 @@ async function pushProfiles(): Promise<boolean> {
 					...latestMeta,
 					updatedAt: latest.updatedAt,
 					dirty: true,
-					baseProfiles: remote.profiles,
+					baseProfiles: saved.profiles,
 					serverUpdatedAt: serverRevision,
 				});
 				window.dispatchEvent(
@@ -598,9 +603,11 @@ async function pushProfiles(): Promise<boolean> {
 }
 
 async function pushThemes(): Promise<boolean> {
+	const remote = readerHost().settings;
+	if (!remote) return false;
 	const meta = loadThemesMeta();
 	try {
-		const result = await readerApi().userSettings.set({
+		const result = await remote.set({
 			key: "reader-custom-themes",
 			value: { updatedAt: meta.updatedAt, themes: loadCustomThemes() },
 			expectedUpdatedAt: meta.serverUpdatedAt ?? null,
@@ -613,9 +620,9 @@ async function pushThemes(): Promise<boolean> {
 		});
 		return true;
 	} catch (error) {
-		if (!(error instanceof ORPCError) || error.status !== 409) return false;
+		if (!isRevisionConflict(error)) return false;
 		try {
-			const server = await readerApi().userSettings.get({
+			const server = await remote.get({
 				key: "reader-custom-themes",
 			});
 			const value = server?.value as
@@ -722,10 +729,11 @@ export function shouldAdoptServerProfiles(
  */
 export async function syncReaderProfiles(): Promise<ReaderProfilesSyncResult> {
 	const result: ReaderProfilesSyncResult = { profiles: null, themes: null };
-	if (typeof window === "undefined") return result;
+	const remote = readerHost().settings;
+	if (typeof window === "undefined" || !remote) return result;
 
 	try {
-		const server = await readerApi().userSettings.get({
+		const server = await remote.get({
 			key: "reader-profiles",
 		});
 		const local = loadProfilesStore();
@@ -775,7 +783,7 @@ export async function syncReaderProfiles(): Promise<ReaderProfilesSyncResult> {
 	}
 
 	try {
-		const server = await readerApi().userSettings.get({
+		const server = await remote.get({
 			key: "reader-custom-themes",
 		});
 		const meta = loadThemesMeta();

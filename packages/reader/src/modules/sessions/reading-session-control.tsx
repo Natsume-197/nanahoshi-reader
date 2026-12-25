@@ -19,7 +19,6 @@ import { useIsMobile } from "@reader/ui/hooks/use-mobile";
 import { cn } from "@reader/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useId, useRef, useState } from "react";
-import { readerQueryUtils } from "../../host/reader-host";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";
 import { AppLink } from "./app-link";
@@ -38,6 +37,7 @@ import {
 import { Segmented } from "./segmented";
 import { DailyGoalCard, ProgressRing } from "./session-goal";
 import { readingGoalProgress, sessionSpeed } from "./session-panel-model";
+import { historyQuery, todayQuery, useSessions } from "./sessions-context";
 import { TONES } from "./stats-shared";
 import type { TrackingMode } from "./tracking/session-clock";
 import type { ReadingTracker } from "./tracking/use-reading-tracker";
@@ -48,19 +48,15 @@ const number = (value: number) =>
 
 function useBookHistory(bookUuid: string) {
 	const [zone] = useState(timeZone);
-	return useQuery(
-		readerQueryUtils().readingSessions.history.queryOptions({
-			input: { bookUuid, timeZone: zone },
-		}),
-	);
+	const { source } = useSessions();
+	return useQuery(historyQuery(source, { bookUuid, timeZone: zone }));
 }
 
 function useToday(tracker: ReadingTracker, enabled: boolean) {
 	const [zone] = useState(timeZone);
+	const { source } = useSessions();
 	return useQuery({
-		...readerQueryUtils().readingSessions.today.queryOptions({
-			input: { timeZone: zone },
-		}),
+		...todayQuery(source, { timeZone: zone }),
 		enabled: enabled && !!tracker.preferences,
 	});
 }
@@ -513,6 +509,7 @@ function BookSummary({
 	onHistory: () => void;
 }) {
 	const [zone] = useState(timeZone);
+	const { links } = useSessions();
 	const query = useBookHistory(tracker.bookUuid);
 	const data = query.data;
 	const scale = readingScale(data?.characterCount);
@@ -607,13 +604,15 @@ function BookSummary({
 					<ClockCounterClockwise aria-hidden="true" className="size-4" />
 					{m.reading_view_history()}
 				</button>
-				<AppLink
-					href="/dashboard/stats?view=reading"
-					className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-sm hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-ring"
-				>
-					<ChartBar aria-hidden="true" className="size-4" />
-					{m.reading_open_stats()}
-				</AppLink>
+				{links?.statistics && (
+					<AppLink
+						href={links.statistics}
+						className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-sm hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-ring"
+					>
+						<ChartBar aria-hidden="true" className="size-4" />
+						{m.reading_open_stats()}
+					</AppLink>
+				)}
 			</div>
 		</section>
 	);

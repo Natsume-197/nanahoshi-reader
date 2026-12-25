@@ -10,6 +10,7 @@ import {
 	test,
 } from "bun:test";
 import { bindFakeReaderHost } from "../host/fake-reader-host";
+import type { ReaderFile } from "../host/reader-host";
 import type { ReaderBookFacts } from "./reader-book-cache";
 import type { ReaderBookData } from "./types";
 
@@ -25,10 +26,12 @@ const getFacts = mock(
 );
 const putFile = mock(async () => {});
 const putFacts = mock(async () => {});
-const getReaderUrl = mock(async () => ({
-	filename: "book.epub",
-	url: "https://reader.test/book",
-}));
+const openFile = mock(
+	async (): Promise<ReaderFile> => ({
+		filename: "book.epub",
+		url: "https://reader.test/book",
+	}),
+);
 const download = mock(
 	async (_url?: unknown, _init?: RequestInit) => new Response("ebook bytes"),
 );
@@ -63,18 +66,15 @@ mock.module("./reader-book-cache", () => ({
 	putReaderBookFacts: putFacts,
 }));
 mock.module("./load-ebook", () => ({ loadEbook: parse }));
-bindFakeReaderHost({
-	files: { getReaderUrl },
-	readingProgress: { getProgress: async () => null },
-});
+bindFakeReaderHost({ openFile });
 const { loadBookForReader } = await import("./load-book");
-const options = {
-	uuid: "book",
-	serverId: "server",
-	fileHash: "hash",
-	fileName: "book.epub",
-	bookTitle: "Book",
+const book = {
+	id: "book",
+	source: "server",
+	hash: "hash",
+	filename: "book.epub",
 };
+const options = { book, bookTitle: "Book" };
 const originalFetch = globalThis.fetch;
 afterAll(() => {
 	globalThis.fetch = originalFetch;
@@ -87,7 +87,7 @@ beforeEach(async () => {
 		getFacts,
 		putFile,
 		putFacts,
-		getReaderUrl,
+		openFile,
 		download,
 		parse,
 	])
@@ -97,18 +97,21 @@ beforeEach(async () => {
 
 describe("reader startup critical path", () => {
 	test("memory hit skips storage, network and parsing but still validates format", async () => {
-		memory.putReaderBookMemoryCache(options, data);
+		memory.putReaderBookMemoryCache(book, data);
 		expect((await loadBookForReader(options)).data.characters).toBe(4);
 		expect(getFile).not.toHaveBeenCalled();
 		expect(getFacts).not.toHaveBeenCalled();
-		expect(getReaderUrl).not.toHaveBeenCalled();
+		expect(openFile).not.toHaveBeenCalled();
 		expect(download).not.toHaveBeenCalled();
 		expect(parse).not.toHaveBeenCalled();
 		await expect(
 			loadBookForReader({ ...options, sourceFormat: "mobi" }),
 		).rejects.toThrow("Unsupported");
 		await expect(
-			loadBookForReader({ ...options, fileName: "book.exe" }),
+			loadBookForReader({
+				...options,
+				book: { ...book, filename: "book.exe" },
+			}),
 		).rejects.toThrow("Unsupported");
 	});
 
@@ -131,10 +134,36 @@ describe("reader startup critical path", () => {
 			expect(loaded.data.characters).toBe(4);
 			expect(putFile).toHaveBeenCalledTimes(1);
 			expect(putFacts).toHaveBeenCalledTimes(1);
-			expect(memory.getReaderBookMemoryCache(options)?.characters).toBe(4);
+			expect(memory.getReaderBookMemoryCache(book)?.characters).toBe(4);
 		} finally {
 			writes.resolve();
 		}
+	});
+
+	test("bytes the host already has are neither downloaded nor cached again", async () => {
+		openFile.mockResolvedValueOnce({
+			filename: "book.epub",
+			blob: new Blob(["ebook bytes"]),
+		});
+		const onDownloadProgress = mock(() => {});
+		const loaded = await loadBookForReader({
+			...options,
+			callbacks: { onDownloadProgress },
+		});
+		expect(loaded.data.characters).toBe(4);
+		expect(download).not.toHaveBeenCalled();
+		expect(onDownloadProgress).not.toHaveBeenCalled();
+		expect(putFile).not.toHaveBeenCalled();
+	});
+
+	test("the host names a book opened without a file name", async () => {
+		const loaded = await loadBookForReader({
+			...options,
+			book: { ...book, filename: undefined },
+		});
+		expect(loaded.data.characters).toBe(4);
+		expect(openFile).toHaveBeenCalledTimes(1);
+		expect(download).toHaveBeenCalledTimes(1);
 	});
 
 	test("reuses valid facts without rewriting them", async () => {
@@ -159,7 +188,7 @@ describe("reader startup critical path", () => {
 		parsed.resolve(data);
 		await opening;
 		expect(putFacts).not.toHaveBeenCalled();
-		expect(memory.getReaderBookMemoryCache(options)).toBeUndefined();
+		expect(memory.getReaderBookMemoryCache(book)).toBeUndefined();
 	});
 });
 
@@ -223,7 +252,7 @@ describe("abandoned reader loads", () => {
 		controller.abort();
 		parsed.resolve(data);
 		await expect(opening).rejects.toHaveProperty("name", "AbortError");
-		expect(memory.getReaderBookMemoryCache(options)).toBeUndefined();
+		expect(memory.getReaderBookMemoryCache(book)).toBeUndefined();
 		expect(putFacts).not.toHaveBeenCalled();
 	});
 });

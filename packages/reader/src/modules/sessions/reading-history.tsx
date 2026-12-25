@@ -7,6 +7,7 @@ import {
 	Plus,
 	Trash,
 } from "@phosphor-icons/react";
+import type { ReadingHistory as ReadingHistoryData } from "@reader/sessions/source";
 import { Button } from "@reader/ui/components/button";
 import {
 	DropdownMenu,
@@ -20,11 +21,6 @@ import { Skeleton } from "@reader/ui/components/skeleton";
 import { cn } from "@reader/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
-import {
-	type ReaderApi,
-	readerApi,
-	readerQueryUtils,
-} from "../../host/reader-host";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";
 import { createDayStore } from "./day-store";
@@ -67,9 +63,9 @@ import { type Figure, FigureGrid, ProgressRing } from "./reading-overview";
 import { ReadingPaceChart } from "./reading-pace-chart";
 import { ReadingSessionForm } from "./reading-session-form";
 import { Segmented } from "./segmented";
-export type ReadingHistoryData = Awaited<
-	ReturnType<ReaderApi["readingSessions"]["history"]>
->;
+import { historyQuery, sessionsKey, useSessions } from "./sessions-context";
+
+export type { ReadingHistoryData };
 export function percentage(value: number | null) {
 	return value === null ? "—" : `${Math.round(value * 100)} %`;
 }
@@ -217,14 +213,11 @@ function BookReadingHistory({
 		id: string;
 	} | null>(null);
 	const queryClient = useQueryClient();
-	const query = useQuery(
-		readerQueryUtils().readingSessions.history.queryOptions({
-			input: { bookUuid, runId, timeZone },
-		}),
-	);
+	const { source } = useSessions();
+	const query = useQuery(historyQuery(source, { bookUuid, runId, timeZone }));
 	const refresh = () =>
 		queryClient.invalidateQueries({
-			queryKey: readerQueryUtils().readingSessions.key(),
+			queryKey: sessionsKey(),
 		});
 	const mutation = useMutation({
 		mutationFn: async (action: {
@@ -232,13 +225,13 @@ function BookReadingHistory({
 			id: string;
 		}) => {
 			if (action.type === "discard")
-				return readerApi().readingSessions.discard({ bookUuid, id: action.id });
+				return source.discard({ bookUuid, id: action.id });
 			if (action.type === "discardRun")
-				return readerApi().readingSessions.discardRun({
+				return source.discardRun({
 					bookUuid,
 					id: action.id,
 				});
-			const result = await readerApi().readingSessions.mutateRun({
+			const result = await source.mutateRun({
 				bookUuid,
 				id: action.id,
 				action: action.type,

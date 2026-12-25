@@ -1,7 +1,6 @@
 import "@reader/test-utils/setup-dom";
 
 import { beforeEach, describe, expect, mock, test } from "bun:test";
-import { ORPCError } from "@orpc/client";
 import { bindFakeReaderHost } from "../host/fake-reader-host";
 
 process.env.VITE_SERVER_URL = "http://localhost:3000";
@@ -47,12 +46,9 @@ const setSetting = mock(async () => {
 	return { updatedAt: serverUpdatedAt };
 });
 
-bindFakeReaderHost({
-	userSettings: {
-		get: getSetting,
-		set: setSetting,
-	},
-});
+bindFakeReaderHost({ settings: { get: getSetting, set: setSetting } });
+const revisionConflict = () =>
+	Object.assign(new Error("CONFLICT"), { status: 409 });
 
 const {
 	hasPendingReaderProfileConflict,
@@ -92,9 +88,7 @@ describe("reader profile account restoration", () => {
 			serverProfiles.profiles[0].settings.fontSize = 30;
 			serverProfiles.profiles[0].settings.theme = "Dark";
 			serverUpdatedAt = new Date("2026-09-01T02:00:00.000Z");
-			setSetting.mockRejectedValueOnce(
-				new ORPCError("CONFLICT", { status: 409 }),
-			);
+			setSetting.mockRejectedValueOnce(revisionConflict());
 			await syncReaderProfiles();
 			expect(hasPendingReaderProfileConflict()).toBe(true);
 			expect(loadProfilesStore().profiles[0].settings.fontSize).toBe(18);
@@ -122,9 +116,7 @@ describe("reader profile account restoration", () => {
 				fontSize: 18,
 			}),
 		);
-		setSetting.mockRejectedValueOnce(
-			new ORPCError("CONFLICT", { status: 409 }),
-		);
+		setSetting.mockRejectedValueOnce(revisionConflict());
 		await syncReaderProfiles();
 		expect(hasPendingReaderProfileConflict()).toBe(true);
 		expect(setSetting.mock.calls).toHaveLength(1);
@@ -150,9 +142,7 @@ describe("reader profile account restoration", () => {
 			settings: { theme: "Sepia", fontSize: 22 },
 		});
 		serverUpdatedAt = new Date("2026-09-01T02:00:00.000Z");
-		setSetting.mockRejectedValueOnce(
-			new ORPCError("CONFLICT", { status: 409 }),
-		);
+		setSetting.mockRejectedValueOnce(revisionConflict());
 		await syncReaderProfiles();
 		expect(loadProfilesStore().profiles).toMatchObject([
 			{ settings: { fontSize: 18, theme: "Dark" } },
@@ -181,9 +171,7 @@ describe("reader profile account restoration", () => {
 				fontSize: 18,
 			}),
 		);
-		setSetting.mockRejectedValueOnce(
-			new ORPCError("CONFLICT", { status: 409 }),
-		);
+		setSetting.mockRejectedValueOnce(revisionConflict());
 		await syncReaderProfiles();
 		expect(loadProfilesStore().profiles[0]?.settings.fontSize).toBe(18);
 		expect(loadProfilesStore().dirty).toBe(true);
@@ -205,9 +193,7 @@ describe("reader profile account restoration", () => {
 			}),
 		);
 		serverUpdatedAt = new Date("2026-09-01T02:00:00.000Z");
-		setSetting.mockRejectedValueOnce(
-			new ORPCError("CONFLICT", { status: 409 }),
-		);
+		setSetting.mockRejectedValueOnce(revisionConflict());
 		await syncReaderProfiles();
 		expect(loadProfilesStore().profiles[0]?.settings.fontSize).toBe(18);
 		expect(loadProfilesStore().dirty).toBeFalsy();
@@ -253,7 +239,7 @@ describe("reader profile account restoration", () => {
 				fontSize: 18,
 			}),
 		);
-		rejectFirstSet(new ORPCError("CONFLICT", { status: 409 }));
+		rejectFirstSet(revisionConflict());
 
 		await syncing;
 

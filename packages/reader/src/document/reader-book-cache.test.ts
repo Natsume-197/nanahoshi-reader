@@ -8,6 +8,7 @@ import {
 	getReaderBookCacheGeneration,
 	putCachedReaderBookFile,
 	putReaderBookFacts,
+	readerBookCacheKey,
 	readerBookFactsFromData,
 } from "./reader-book-cache";
 import type { ReaderBookData } from "./types";
@@ -28,6 +29,22 @@ const data: ReaderBookData = {
 		{ reference: "chapter-2", charactersWeight: 30, characters: 30 },
 	],
 };
+
+describe("reader book cache key", () => {
+	test("two places with the same ids never share a file", () => {
+		const book = { id: "book", hash: "hash" };
+		expect(readerBookCacheKey({ ...book, source: "server" })).not.toEqual(
+			readerBookCacheKey({ ...book, source: "drive" }),
+		);
+		expect(readerBookCacheKey(book)).toEqual({ ...book, source: "default" });
+	});
+
+	test("a file that cannot be told from a newer one has no key", () => {
+		expect(
+			readerBookCacheKey({ id: "book", source: "server" }),
+		).toBeUndefined();
+	});
+});
 
 describe("reader book facts", () => {
 	test("reuses exact own counts without another DOM pass, including child sections and empty covers", () => {
@@ -84,7 +101,7 @@ describe("reader book facts", () => {
 				return deletion;
 			},
 		} as unknown as IDBFactory;
-		const key = { serverId: "server", uuid: "book", fileHash: "hash" };
+		const key = { source: "server", id: "book", hash: "hash" };
 		const facts = {
 			...data,
 			schemaVersion: 3 as const,

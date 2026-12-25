@@ -1,9 +1,18 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render as renderPlain,
+} from "@testing-library/react";
 import { JSDOM } from "jsdom";
-import { bindFakeReaderHost } from "../../host/fake-reader-host";
+import type { ReactElement, ReactNode } from "react";
 import type { BookReaderApi } from "../../reader-contract";
 import { FOCUS_SENTENCE_NAVIGATION_EVENT } from "../../renderers/focus/focus-navigation";
+import {
+	ReadListenContext,
+	type ReadListenOptions,
+} from "./read-listen-context";
 import {
 	rememberReadListenReaderEntry,
 	rememberReadListenReaderPosition,
@@ -74,7 +83,7 @@ const cues = [
 
 mock.module("@tanstack/react-query", () => ({
 	useQuery: (options: { queryKey: unknown[] }) =>
-		JSON.stringify(options.queryKey).includes("getSession")
+		options.queryKey.includes("session")
 			? {
 					data: {
 						pair: { audiobookUuid: "audio-1" },
@@ -94,39 +103,36 @@ mock.module("@tanstack/react-query", () => ({
 				},
 }));
 
-bindFakeReaderHost(
-	{
-		presence: {
-			markReadListenActivity: () => Promise.resolve(),
-			clearActivity: () => Promise.resolve(),
-		},
-		// Queries are mocked above; these only give the query keys a path.
-		readListen: { getSession: () => Promise.resolve(undefined as never) },
-		audiobooks: { getDetails: () => Promise.resolve(undefined as never) },
-	},
-	{
-		readListenAudio: {
-			useState: () => ({
-				audiobookUuid: "audio-1",
-				isPlaying: playerPlaying,
-				playbackRate: 1,
-				globalCurrentTime: playerTime,
-			}),
-			useActions: () => ({
-				load: () => {},
-				release: () => {},
-				seekTo,
-				play,
-				pause,
-				getGlobalCurrentTime: () => playerTime,
-			}),
-			Controls: ({ context }) => {
-				capturedReadListen = context as typeof capturedReadListen;
-				return null;
-			},
+const onActivity = mock((_activity: unknown) => {});
+const options: ReadListenOptions = {
+	// The queries are mocked above; nothing asks the source.
+	source: {} as ReadListenOptions["source"],
+	onActivity,
+	audio: {
+		useState: () => ({
+			audiobookUuid: "audio-1",
+			isPlaying: playerPlaying,
+			playbackRate: 1,
+			globalCurrentTime: playerTime,
+		}),
+		useActions: () => ({
+			load: () => {},
+			release: () => {},
+			seekTo,
+			play,
+			pause,
+			getGlobalCurrentTime: () => playerTime,
+		}),
+		Controls: ({ context }) => {
+			capturedReadListen = context as unknown as typeof capturedReadListen;
+			return null;
 		},
 	},
+};
+const wrapper = ({ children }: { children: ReactNode }) => (
+	<ReadListenContext value={options}>{children}</ReadListenContext>
 );
+const render = (ui: ReactElement) => renderPlain(ui, { wrapper });
 
 const { ReadListenRuntime, readListenLineEndDelay, readListenLineStartTime } =
 	await import("./read-listen-runtime");

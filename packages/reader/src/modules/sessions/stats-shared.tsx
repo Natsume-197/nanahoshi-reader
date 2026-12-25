@@ -1,12 +1,10 @@
+import type { ReadingOverview } from "@reader/sessions/source";
 import type { CSSProperties, ReactNode } from "react";
-import type { ReaderApi } from "../../host/reader-host";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";
 import type { StatsGoals, StatsView } from "./stats-model";
 
-export type Overview = Awaited<
-	ReturnType<ReaderApi["readingSessions"]["overview"]>
->;
+export type Overview = ReadingOverview;
 export type Medium = "reading" | "listening";
 
 // Listening is the primary pushed toward the page's contrast side, so it reads as its own medium in both themes.

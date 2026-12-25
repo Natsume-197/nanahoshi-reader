@@ -1,3 +1,4 @@
+import type { ReaderBook } from "../host/reader-host";
 import { clearReaderBookMemoryCache } from "./reader-book-memory-cache";
 import type { ReaderBookData, ReaderSourceFormat, Section } from "./types";
 
@@ -8,10 +9,10 @@ const FACTS_STORE = "facts";
 const FACTS_SCHEMA_VERSION = 3;
 
 export interface ReaderBookCacheKey {
-	serverId: string;
-	uuid: string;
-	/** Content identity from the scanner, never a signed download URL. */
-	fileHash: string;
+	source: string;
+	id: string;
+	/** Content identity, never a signed download URL. */
+	hash: string;
 }
 
 /** Persisted facts let an unchanged book skip its second full DOM recount. */
@@ -45,17 +46,20 @@ export function getReaderBookCacheGeneration(): number {
 	return cacheGeneration;
 }
 
-export function canCacheReaderBook(
-	key: Omit<ReaderBookCacheKey, "fileHash"> & { fileHash?: string | null },
-): key is ReaderBookCacheKey {
-	return Boolean(key.serverId && key.uuid && key.fileHash);
+/** Without a hash there is no telling an old copy from a new one: no cache. */
+export function readerBookCacheKey({
+	id,
+	source,
+	hash,
+}: ReaderBook): ReaderBookCacheKey | undefined {
+	return id && hash ? { id, source: source || "default", hash } : undefined;
 }
 
 export async function getCachedReaderBookFile(
 	key: ReaderBookCacheKey,
 ): Promise<Blob | undefined> {
 	const record = await readRecord<CachedFile>(FILES_STORE, recordId(key));
-	return record?.fileHash === key.fileHash ? record.blob : undefined;
+	return record?.fileHash === key.hash ? record.blob : undefined;
 }
 
 export async function putCachedReaderBookFile(
@@ -67,7 +71,7 @@ export async function putCachedReaderBookFile(
 		FILES_STORE,
 		{
 			id: recordId(key),
-			fileHash: key.fileHash,
+			fileHash: key.hash,
 			blob,
 		} satisfies CachedFile,
 		generation,
@@ -78,7 +82,7 @@ export async function getReaderBookFacts(
 	key: ReaderBookCacheKey,
 ): Promise<ReaderBookFacts | undefined> {
 	const record = await readRecord<CachedFacts>(FACTS_STORE, recordId(key));
-	return record?.fileHash === key.fileHash && isReaderBookFacts(record.facts)
+	return record?.fileHash === key.hash && isReaderBookFacts(record.facts)
 		? record.facts
 		: undefined;
 }
@@ -92,7 +96,7 @@ export async function putReaderBookFacts(
 		FACTS_STORE,
 		{
 			id: recordId(key),
-			fileHash: key.fileHash,
+			fileHash: key.hash,
 			facts,
 		} satisfies CachedFacts,
 		generation,
@@ -164,7 +168,7 @@ export function applyReaderBookFacts(
 }
 
 function recordId(key: ReaderBookCacheKey) {
-	return `${key.serverId}:${key.uuid}`;
+	return `${key.source}:${key.id}`;
 }
 
 function isReaderBookFacts(value: unknown): value is ReaderBookFacts {

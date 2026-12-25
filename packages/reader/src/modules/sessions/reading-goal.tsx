@@ -1,11 +1,11 @@
 import { BookOpen, Flag, Headphones, Plus } from "@phosphor-icons/react";
 import { Button } from "@reader/ui/components/button";
 import { cn } from "@reader/ui/lib/utils";
-import { readerHost } from "../../host/reader-host";
 import { m } from "../../i18n/paraglide/messages";
 import { AppLink } from "./app-link";
 import { type HistoryCopy, historyCopy, type Medium } from "./history-copy";
 import type { GoalStatus } from "./reading-history-model";
+import { type SessionsOptions, useSessions } from "./sessions-context";
 
 const PACE_SESSIONS = 3;
 
@@ -87,6 +87,8 @@ export function EmptyHistory({
 	onAddSession: () => void;
 }) {
 	const copy = historyCopy(medium);
+	const { links, usePlayAudiobook } = useSessions();
+	const readHref = links?.read?.(bookUuid);
 	const Icon = medium === "listening" ? Headphones : BookOpen;
 	return (
 		<div
@@ -103,16 +105,22 @@ export function EmptyHistory({
 				<p className="text-muted-foreground text-sm">{copy.emptyHint()}</p>
 			</div>
 			<div className="flex flex-wrap justify-center gap-2">
-				{medium === "listening" ? (
-					<ListenButton bookUuid={bookUuid} copy={copy} />
-				) : (
-					<Button asChild size="lg">
-						<AppLink href={`/reader/${bookUuid}`}>
-							<BookOpen aria-hidden="true" weight="bold" />
-							{copy.emptyStart()}
-						</AppLink>
-					</Button>
-				)}
+				{medium === "listening"
+					? usePlayAudiobook && (
+							<ListenButton
+								bookUuid={bookUuid}
+								copy={copy}
+								usePlayAudiobook={usePlayAudiobook}
+							/>
+						)
+					: readHref && (
+							<Button asChild size="lg">
+								<AppLink href={readHref}>
+									<BookOpen aria-hidden="true" weight="bold" />
+									{copy.emptyStart()}
+								</AppLink>
+							</Button>
+						)}
 				<Button variant="secondary" size="lg" onClick={onAddSession}>
 					<Plus aria-hidden="true" />
 					{m.reading_empty_manual()}
@@ -125,11 +133,13 @@ export function EmptyHistory({
 function ListenButton({
 	bookUuid,
 	copy,
+	usePlayAudiobook,
 }: {
 	bookUuid: string;
 	copy: HistoryCopy;
+	usePlayAudiobook: NonNullable<SessionsOptions["usePlayAudiobook"]>;
 }) {
-	const play = readerHost().usePlayAudiobook();
+	const play = usePlayAudiobook();
 	return (
 		<Button size="lg" onClick={() => void play(bookUuid)}>
 			<Headphones aria-hidden="true" weight="bold" />

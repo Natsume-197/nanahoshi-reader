@@ -1,11 +1,9 @@
-import { readerApi, readerHost } from "../host/reader-host";
-import { fetchReaderFile } from "./fetch-reader-file";
-import { readBlobWithProgress } from "./processing/fetch-with-progress";
+import { type ReaderBook, readerHost } from "../host/reader-host";
+import { readBookFile } from "./read-book-file";
 import {
-	canCacheReaderBook,
 	getCachedReaderBookFile,
 	getReaderBookCacheGeneration,
-	putCachedReaderBookFile,
+	readerBookCacheKey,
 } from "./reader-book-cache";
 
 /**
@@ -14,45 +12,26 @@ import {
  * reopen skips the network.
  */
 export async function loadPdfBytes({
-	uuid,
-	serverId,
-	fileHash,
-	fileSizeBytes,
+	book,
 	signal,
 	onDownloadProgress,
 }: {
-	uuid: string;
-	serverId: string;
-	fileHash?: string | null;
-	fileSizeBytes?: number;
+	book: ReaderBook;
 	signal?: AbortSignal;
 	onDownloadProgress: (progress: number | undefined) => void;
 }): Promise<ArrayBuffer> {
 	const cacheGeneration = getReaderBookCacheGeneration();
-	const cacheCandidate = { serverId, uuid, fileHash };
-	const cacheKey = canCacheReaderBook(cacheCandidate)
-		? cacheCandidate
-		: undefined;
+	const cacheKey = readerBookCacheKey(book);
 	const cached = cacheKey ? await getCachedReaderBookFile(cacheKey) : undefined;
 	signal?.throwIfAborted();
 	if (cached) return cached.arrayBuffer();
 
-	onDownloadProgress(0);
-	const { url } = await readerApi().files.getReaderUrl(
-		{ uuid, serverId },
-		{ signal },
-	);
-	const response = await fetchReaderFile(url, signal);
-	if (!response.ok) {
-		throw new Error(`Download failed with status ${response.status}`);
-	}
-	const blob = await readBlobWithProgress(
-		response,
+	const blob = await readBookFile({
+		book,
+		file: await readerHost().openFile(book, { signal }),
+		cacheGeneration,
+		signal,
 		onDownloadProgress,
-		fileSizeBytes,
-	);
-	signal?.throwIfAborted();
-	if (cacheKey && readerHost().cacheBookFiles !== false)
-		void putCachedReaderBookFile(cacheKey, blob, cacheGeneration);
+	});
 	return blob.arrayBuffer();
 }

@@ -1,7 +1,6 @@
 import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import { type RefObject, useCallback, useMemo, useRef, useState } from "react";
 import type { ReaderSourceFormat, Section } from "../../document/types";
-import { readerApi } from "../../host/reader-host";
 import { m } from "../../i18n/paraglide/messages";
 import type {
 	ReaderTheme,
@@ -20,6 +19,7 @@ import {
 	ReadListenSentenceSeeking,
 	SeekReadListenFromText,
 } from "./read-listen-bindings";
+import { useReadListen } from "./read-listen-context";
 import { findReadListenCueNearCharacter } from "./text-position";
 import {
 	type ReadListenTimelineCue,
@@ -458,19 +458,14 @@ function ReadListenPresence({
 	ebookUuid: string;
 	pairUuid: string;
 }) {
+	const { onActivity } = useReadListen();
 	useMountEffect(() => {
-		const markActivity = () => {
-			readerApi()
-				.presence.markReadListenActivity({ pairUuid, ebookUuid })
-				.catch(() => {});
-		};
+		const markActivity = () => onActivity?.({ pairUuid, ebookUuid });
 		markActivity();
 		const interval = window.setInterval(markActivity, 30_000);
 		return () => {
 			window.clearInterval(interval);
-			readerApi()
-				.presence.clearActivity({ context: { keepalive: true } })
-				.catch(() => {});
+			onActivity?.(null);
 		};
 	});
 
