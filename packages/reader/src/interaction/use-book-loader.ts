@@ -115,7 +115,8 @@ export function useBookLoader({
 							const position = resolveReadingPosition(
 								localPosition,
 								savedProgress,
-								expectedPageCount,
+								// Unknown is not one page: that would turn 13 of 24 into 1 of 1.
+								book.pageCount ?? undefined,
 							);
 							const sections = createPdfSections(expectedPageCount);
 							const data: ReaderBookData = {
