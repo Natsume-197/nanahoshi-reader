@@ -1,5 +1,5 @@
-import { Button } from "@nanahoshi/ui/components/button";
 import { X } from "@phosphor-icons/react";
+import { Button } from "@reader/ui/components/button";
 import { m } from "../i18n/paraglide/messages";
 import { readingDuration } from "../sessions/reading-duration";
 import {

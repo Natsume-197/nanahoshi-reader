@@ -1,4 +1,4 @@
-import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import { useRef } from "react";
 import type { ReaderPosition } from "../document/types";
 import type { ReaderRuntime, ReadListenExtension } from "../reader-extensions";

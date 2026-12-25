@@ -1,5 +1,5 @@
-import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
+import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import type { CSSProperties } from "react";
 import type { ReaderTheme } from "../../presentation/settings";
 import type { SectionWithProgress } from "../../renderers/continuous/book-reader-continuous";

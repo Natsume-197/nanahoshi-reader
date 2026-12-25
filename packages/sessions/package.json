@@ -1,0 +1,20 @@
+{
+	"name": "@reader/sessions",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./model": "./src/model.ts",
+		"./statistics": "./src/statistics.ts",
+		"./overview": "./src/overview.ts"
+	},
+	"scripts": {
+		"check-types": "tsc --noEmit"
+	},
+	"dependencies": {
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}

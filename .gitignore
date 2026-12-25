@@ -1,0 +1,69 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Build outputs
+dist
+build
+*.tsbuildinfo
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Environment variables
+.env
+.env*.local
+
+# IDEs and editors
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Turbo
+.turbo
+
+# Better-T-Stack
+.alchemy
+
+# Testing
+coverage
+.nyc_output
+
+# Local benchmark results
+benchmark-results/
+
+# Misc
+*.tgz
+.cache
+tmp
+temp
+
+# AI assistant tooling (per-developer, not part of the project)
+.claude/
+.agents/
+.impeccable/
+skills-lock.json
+
+# Runtime data (covers, uploads) written by the server and tests
+data/
+
+# Local database backups may contain credentials and user data
+backups/

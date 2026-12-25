@@ -1,5 +1,5 @@
 {
-	"name": "@nanahoshi/reader",
+	"name": "@reader/reader",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -72,13 +72,13 @@
 		"@embedpdf/plugin-zoom": "^2.15.1",
 		"@fontsource/noto-sans-jp": "^5.3.0",
 		"@fontsource/noto-serif-jp": "^5.3.0",
-		"@nanahoshi/api": "workspace:*",
-		"@nanahoshi/ebook-parser": "workspace:*",
-		"@nanahoshi/ui": "workspace:*",
-		"@orpc/client": "catalog:",
-		"@orpc/server": "catalog:",
+		"@orpc/client": "^1.15.1",
+		"@orpc/server": "^1.15.1",
 		"@orpc/tanstack-query": "^1.15.1",
 		"@phosphor-icons/react": "^2.1.10",
+		"@reader/parser": "workspace:*",
+		"@reader/sessions": "workspace:*",
+		"@reader/ui": "workspace:*",
 		"@tanstack/react-query": "^5.103.1",
 		"dompurify": "^3.4.15",
 		"zod": "catalog:"
@@ -89,8 +89,7 @@
 	},
 	"devDependencies": {
 		"@inlang/paraglide-js": "^2.25.4",
-		"@nanahoshi/config": "workspace:*",
-		"@nanahoshi/test-utils": "workspace:*",
+		"@reader/test-utils": "workspace:*",
 		"@testing-library/react": "^16.3.3",
 		"@types/bun": "catalog:",
 		"@types/jsdom": "^30.0.0",

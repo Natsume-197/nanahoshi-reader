@@ -1,6 +1,6 @@
-import "@nanahoshi/test-utils/setup-dom";
+import "@reader/test-utils/setup-dom";
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { renderBindingHook } from "@nanahoshi/test-utils/render-binding-hook";
+import { renderBindingHook } from "@reader/test-utils/render-binding-hook";
 import { act, cleanup } from "@testing-library/react";
 import { bindFakeReaderHost } from "../host/fake-reader-host";
 
@@ -11,13 +11,13 @@ bindFakeReaderHost({
 	readingProgress: { saveProgress: saveReading },
 	presence: { clearActivity },
 });
-mock.module("@nanahoshi/ui/hooks/use-document-event", () => ({
+mock.module("@reader/ui/hooks/use-document-event", () => ({
 	useDocumentEvent: () => {},
 }));
-mock.module("@nanahoshi/ui/hooks/use-window-event", () => ({
+mock.module("@reader/ui/hooks/use-window-event", () => ({
 	useWindowEvent: () => {},
 }));
-mock.module("@nanahoshi/ui/hooks/use-interval", () => ({
+mock.module("@reader/ui/hooks/use-interval", () => ({
 	useInterval: () => {},
 }));
 mock.module("../renderers/shared/reading-time-slice", () => ({

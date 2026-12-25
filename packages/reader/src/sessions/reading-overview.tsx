@@ -1,4 +1,4 @@
-import { cn } from "@nanahoshi/ui/lib/utils";
+import { cn } from "@reader/ui/lib/utils";
 import type { ReactNode } from "react";
 
 /** Apple-style activity ring: how much of today's target is done. Past 100 % it stays full. */

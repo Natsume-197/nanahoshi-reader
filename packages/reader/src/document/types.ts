@@ -1,5 +1,5 @@
-import type { EbookPresentation } from "@nanahoshi/ebook-parser";
-import type { SupportedEbookFormat } from "@nanahoshi/ebook-parser/formats";
+import type { EbookPresentation } from "@reader/parser";
+import type { SupportedEbookFormat } from "@reader/parser/formats";
 
 export interface Section {
 	reference: string;

@@ -1,4 +1,4 @@
-import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
+import { useOnUnmount } from "@reader/ui/hooks/use-on-unmount";
 import { useCallback, useRef, useState } from "react";
 import {
 	READER_POSITION_VERSION,

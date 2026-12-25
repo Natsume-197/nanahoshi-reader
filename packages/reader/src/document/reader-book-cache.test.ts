@@ -1,4 +1,4 @@
-import "@nanahoshi/test-utils/setup-dom";
+import "@reader/test-utils/setup-dom";
 
 import { describe, expect, mock, spyOn, test } from "bun:test";
 import { recountBookData } from "./processing/recount-book-data";

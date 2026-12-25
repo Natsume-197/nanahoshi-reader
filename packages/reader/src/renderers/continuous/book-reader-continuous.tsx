@@ -1,5 +1,5 @@
-import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
-import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
+import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
 import { type CSSProperties, type RefObject, useRef, useState } from "react";
 import { refitImageWidths } from "../../document/processing/image-dimensions";
 import {

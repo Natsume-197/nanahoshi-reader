@@ -1,4 +1,4 @@
-import type { ZipSource } from "@nanahoshi/ebook-parser";
+import type { ZipSource } from "@reader/parser";
 
 const CONTENT_RANGE = /^bytes\s+(\d+)-(\d+)\/(\d+)$/i;
 

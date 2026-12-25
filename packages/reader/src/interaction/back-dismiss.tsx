@@ -1,4 +1,4 @@
-import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import { useRef } from "react";
 
 type Entry = { dismiss: () => void };

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type OverviewSegment, summarizeOverview } from "../reading-overview";
+import { type OverviewSegment, summarizeOverview } from "./overview";
 
 function segment(overrides: Partial<OverviewSegment> = {}): OverviewSegment {
 	return {

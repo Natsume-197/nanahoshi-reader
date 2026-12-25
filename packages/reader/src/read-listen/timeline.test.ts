@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ReadListenCue } from "@nanahoshi/api/routers/read-listen/manifest";
+import type { ReadListenCue } from "./manifest";
 import {
 	createReadListenTimeline,
 	findActiveReadListenWord,

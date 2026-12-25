@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SessionUpload } from "@nanahoshi/api/routers/reading-sessions/reading-sessions.model";
+import type { SessionUpload } from "@reader/sessions/model";
 import { SessionClock } from "./session-clock";
 
 function fixture() {

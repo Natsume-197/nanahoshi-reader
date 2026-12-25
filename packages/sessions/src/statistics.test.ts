@@ -4,7 +4,7 @@ import {
 	type StatisticsSegment,
 	splitDays,
 	summarizeReading,
-} from "../reading-statistics";
+} from "./statistics";
 
 function segment(
 	overrides: Partial<StatisticsSegment> = {},

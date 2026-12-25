@@ -1,18 +1,5 @@
 import { MatchFlag, PdfErrorCode, TaskStage } from "@embedpdf/models";
 import { useSearch } from "@embedpdf/plugin-search/react";
-import { Button } from "@nanahoshi/ui/components/button";
-import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupInput,
-} from "@nanahoshi/ui/components/input-group";
-import {
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@nanahoshi/ui/components/toggle-group";
-import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
-import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
-import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import {
 	CaretDown,
 	CaretUp,
@@ -20,6 +7,19 @@ import {
 	MagnifyingGlass,
 	X,
 } from "@phosphor-icons/react";
+import { Button } from "@reader/ui/components/button";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+} from "@reader/ui/components/input-group";
+import {
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@reader/ui/components/toggle-group";
+import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+import { useOnUnmount } from "@reader/ui/hooks/use-on-unmount";
+import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
 import {
 	type CSSProperties,
 	type KeyboardEvent,

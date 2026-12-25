@@ -1,4 +1,4 @@
-import "@nanahoshi/test-utils/setup-dom";
+import "@reader/test-utils/setup-dom";
 import { afterEach, expect, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
 import {

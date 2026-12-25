@@ -1,4 +1,4 @@
-import { cn } from "@nanahoshi/ui/lib/utils";
+import { cn } from "@reader/ui/lib/utils";
 import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { m } from "../i18n/paraglide/messages";
 import { getLocale } from "../i18n/paraglide/runtime";

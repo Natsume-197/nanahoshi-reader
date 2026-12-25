@@ -1,4 +1,4 @@
-import { cn } from "@nanahoshi/ui/lib/utils";
+import { cn } from "@reader/ui/lib/utils";
 import type { ReactNode } from "react";
 
 export type Tone = "reading" | "listening";

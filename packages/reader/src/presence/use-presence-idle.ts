@@ -1,6 +1,6 @@
-import { useInterval } from "@nanahoshi/ui/hooks/use-interval";
-import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
-import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
+import { useInterval } from "@reader/ui/hooks/use-interval";
+import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
 import { useRef } from "react";
 import { readerApi } from "../host/reader-host";
 

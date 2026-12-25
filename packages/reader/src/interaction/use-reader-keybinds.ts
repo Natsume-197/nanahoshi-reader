@@ -1,4 +1,4 @@
-import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
+import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
 import type { RefObject } from "react";
 import type { ReaderPresentation } from "../presentation/reader-presentation";
 import type { BookReaderApi } from "../reader-contract";

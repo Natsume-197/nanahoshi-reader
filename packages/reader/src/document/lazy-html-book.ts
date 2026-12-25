@@ -1,4 +1,4 @@
-import type { EbookDocument, HtmlContent } from "@nanahoshi/ebook-parser";
+import type { EbookDocument, HtmlContent } from "@reader/parser";
 import { adaptHtmlSection, sectionReference } from "./html-ebook.adapter";
 import {
 	type FormattedBookHtml,

@@ -1,4 +1,4 @@
-import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import type { RefObject } from "react";
 import type {
 	ReaderSourceFormat,

@@ -1,7 +1,7 @@
-import { Button } from "@nanahoshi/ui/components/button";
-import { Skeleton } from "@nanahoshi/ui/components/skeleton";
-import { cn } from "@nanahoshi/ui/lib/utils";
 import { ChartBar } from "@phosphor-icons/react";
+import { Button } from "@reader/ui/components/button";
+import { Skeleton } from "@reader/ui/components/skeleton";
+import { cn } from "@reader/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { readerQueryUtils } from "../host/reader-host";

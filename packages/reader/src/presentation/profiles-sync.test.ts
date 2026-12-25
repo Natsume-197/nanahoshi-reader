@@ -1,4 +1,4 @@
-import "@nanahoshi/test-utils/setup-dom";
+import "@reader/test-utils/setup-dom";
 
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { ORPCError } from "@orpc/client";

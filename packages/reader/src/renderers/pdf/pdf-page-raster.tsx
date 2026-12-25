@@ -1,6 +1,6 @@
 import { useDocumentState } from "@embedpdf/core/react";
 import { TilingLayer } from "@embedpdf/plugin-tiling/react";
-import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
+import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import { useCallback, useSyncExternalStore } from "react";
 import type { PdfPageImageStore } from "./pdf-page-images";
 import type { PdfPageToneLayers } from "./pdf-page-tone";

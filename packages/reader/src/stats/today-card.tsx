@@ -1,5 +1,5 @@
-import { cn } from "@nanahoshi/ui/lib/utils";
 import { CaretRight, CheckCircle } from "@phosphor-icons/react";
+import { cn } from "@reader/ui/lib/utils";
 import { m } from "../i18n/paraglide/messages";
 import { readingDuration } from "../sessions/reading-duration";
 import { FigureGrid } from "../sessions/reading-overview";

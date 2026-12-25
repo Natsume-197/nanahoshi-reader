@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { BadRequestError } from "../../errors";
+
+/** A session that contradicts itself; `status` is what a server answers with. */
+export class InvalidSessionError extends Error {
+	readonly status = 400;
+}
 
 const position = z.number().min(0).max(1).nullable();
 const timeZone = z
@@ -72,7 +76,7 @@ export function validateSession(
 	now = Date.now(),
 ) {
 	if (input.state === "finished" && !input.endedAt)
-		throw new BadRequestError("Finished sessions require an end time");
+		throw new InvalidSessionError("Finished sessions require an end time");
 	const start = Date.parse(input.startedAt);
 	const end = input.endedAt ? Date.parse(input.endedAt) : now + 5000;
 	if (
@@ -82,14 +86,14 @@ export function validateSession(
 		end < start ||
 		end > now + 5000
 	)
-		throw new BadRequestError("Invalid session dates");
+		throw new InvalidSessionError("Invalid session dates");
 	for (const s of input.segments) {
 		if (
 			Date.parse(s.startedAt) < start ||
 			Date.parse(s.endedAt) > end ||
 			(input.mode === "retrospective") !== (s.kind === "manual")
 		)
-			throw new BadRequestError("Invalid session segment");
+			throw new InvalidSessionError("Invalid session segment");
 	}
 }
 export const ReadingHistoryInput = ReadingBookInput.extend({

@@ -1,0 +1,34 @@
+{
+	"name": "reader-workspace",
+	"private": true,
+	"type": "module",
+	"packageManager": "bun@1.4.2",
+	"workspaces": {
+		"packages": [
+			"apps/*",
+			"packages/*"
+		],
+		"catalog": {
+			"@types/bun": "^1.4.0",
+			"typescript": "^7.0.2",
+			"zod": "^4.6.5"
+		}
+	},
+	"scripts": {
+		"prepare": "sh scripts/setup-hooks.sh",
+		"dev": "bun run --cwd apps/web dev",
+		"build": "bun run --cwd apps/web build",
+		"preview": "bun run --cwd apps/web preview",
+		"generate": "bun run --cwd packages/reader generate:i18n",
+		"check": "biome check --write .",
+		"check-types": "bun run generate && bun run --filter '*' check-types",
+		"test": "bun run generate && bash scripts/test.sh",
+		"validate": "bun run check-types && biome check . && bash scripts/test.sh"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.5.14",
+		"@types/bun": "^1.4.2",
+		"playwright-core": "^1.63.0",
+		"typescript": "^7.0.2"
+	}
+}

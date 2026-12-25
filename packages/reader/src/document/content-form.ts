@@ -1,4 +1,4 @@
-import type { EbookPresentation } from "@nanahoshi/ebook-parser";
+import type { EbookPresentation } from "@reader/parser";
 
 interface ContentFormEvidence {
 	presentation?: EbookPresentation;

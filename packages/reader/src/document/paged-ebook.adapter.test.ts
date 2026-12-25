@@ -1,6 +1,6 @@
-import "@nanahoshi/test-utils/setup-dom";
+import "@reader/test-utils/setup-dom";
 import { expect, mock, test } from "bun:test";
-import type { EbookDocument } from "@nanahoshi/ebook-parser";
+import type { EbookDocument } from "@reader/parser";
 import { adaptPagedEbook } from "./paged-ebook.adapter";
 
 test("abandoning a comic stops unpacking subsequent pages and closes its owned archive", async () => {

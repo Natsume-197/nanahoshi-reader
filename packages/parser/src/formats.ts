@@ -60,3 +60,11 @@ export function isSupportedEbookFormat(
 ): format is SupportedEbookFormat {
 	return (SUPPORTED_EBOOK_FORMATS as readonly EbookFormat[]).includes(format);
 }
+
+/** The format of a file the parser can open, or null when it cannot. */
+export function ebookSourceFormatForFilename(
+	filename: string,
+): SupportedEbookFormat | null {
+	const format = ebookFormatFromFilename(filename);
+	return format && isSupportedEbookFormat(format) ? format : null;
+}

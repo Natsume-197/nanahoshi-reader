@@ -1,4 +1,4 @@
-import { dayKey, ReadCoverage, splitDays } from "./reading-statistics";
+import { dayKey, ReadCoverage, splitDays } from "./statistics";
 
 export type Medium = "reading" | "listening";
 export interface OverviewSegment {

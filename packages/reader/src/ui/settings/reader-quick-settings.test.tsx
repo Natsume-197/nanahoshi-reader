@@ -1,4 +1,4 @@
-import "@nanahoshi/test-utils/setup-dom";
+import "@reader/test-utils/setup-dom";
 
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { ReaderPresentation } from "../../presentation/reader-presentation";

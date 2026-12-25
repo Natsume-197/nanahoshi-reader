@@ -1,5 +1,5 @@
-import { Button } from "@nanahoshi/ui/components/button";
-import { Modal } from "@nanahoshi/ui/components/modal";
+import { Button } from "@reader/ui/components/button";
+import { Modal } from "@reader/ui/components/modal";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { readerApi } from "../host/reader-host";

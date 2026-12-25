@@ -1,14 +1,3 @@
-import { Button } from "@nanahoshi/ui/components/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@nanahoshi/ui/components/dropdown-menu";
-import { Modal } from "@nanahoshi/ui/components/modal";
-import { Skeleton } from "@nanahoshi/ui/components/skeleton";
-import { cn } from "@nanahoshi/ui/lib/utils";
 import {
 	ArrowCounterClockwise,
 	Check,
@@ -18,6 +7,17 @@ import {
 	Plus,
 	Trash,
 } from "@phosphor-icons/react";
+import { Button } from "@reader/ui/components/button";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@reader/ui/components/dropdown-menu";
+import { Modal } from "@reader/ui/components/modal";
+import { Skeleton } from "@reader/ui/components/skeleton";
+import { cn } from "@reader/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import {

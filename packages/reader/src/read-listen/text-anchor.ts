@@ -1,7 +1,4 @@
-import type {
-	ReadListenCue,
-	ReadListenTimedWord,
-} from "@nanahoshi/api/routers/read-listen/manifest";
+import type { ReadListenCue, ReadListenTimedWord } from "./manifest";
 
 type TextSegment = {
 	node: Text;

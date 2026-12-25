@@ -1,4 +1,4 @@
-import type { SessionUpload } from "@nanahoshi/api/routers/reading-sessions/reading-sessions.model";
+import type { SessionUpload } from "@reader/sessions/model";
 
 type Segment = SessionUpload["segments"][number];
 export interface Playback {

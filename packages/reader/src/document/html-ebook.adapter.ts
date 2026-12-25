@@ -2,7 +2,7 @@ import type {
 	EbookDocument,
 	HtmlContent,
 	HtmlNavigationItem,
-} from "@nanahoshi/ebook-parser";
+} from "@reader/parser";
 import { classifyContentForm } from "./content-form";
 import { formatStyleSheet } from "./processing/format-style-sheet";
 import { mapConcurrent } from "./processing/map-concurrent";

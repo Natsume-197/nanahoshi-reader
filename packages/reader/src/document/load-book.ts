@@ -1,5 +1,8 @@
-import { ebookSourceFormatForFilename } from "@nanahoshi/api/modules/scanning/supportedExtensions";
-import { openEbook, openEpubSource } from "@nanahoshi/ebook-parser";
+import {
+	ebookSourceFormatForFilename,
+	openEbook,
+	openEpubSource,
+} from "@reader/parser";
 import { readerApi, readerHost } from "../host/reader-host";
 import {
 	createReaderBookSession,

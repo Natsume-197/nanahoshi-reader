@@ -1,12 +1,3 @@
-import { Button } from "@nanahoshi/ui/components/button";
-import { Modal } from "@nanahoshi/ui/components/modal";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@nanahoshi/ui/components/popover";
-import { useIsMobile } from "@nanahoshi/ui/hooks/use-mobile";
-import { cn } from "@nanahoshi/ui/lib/utils";
 import {
 	CaretRight,
 	ChartBar,
@@ -17,6 +8,15 @@ import {
 	Stop,
 	Timer,
 } from "@phosphor-icons/react";
+import { Button } from "@reader/ui/components/button";
+import { Modal } from "@reader/ui/components/modal";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@reader/ui/components/popover";
+import { useIsMobile } from "@reader/ui/hooks/use-mobile";
+import { cn } from "@reader/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useId, useRef, useState } from "react";
 import { readerQueryUtils } from "../host/reader-host";

@@ -1,6 +1,6 @@
 import { ThumbnailsPane } from "@embedpdf/plugin-thumbnail/react";
-import { Button } from "@nanahoshi/ui/components/button";
 import { CaretLeft, File, X } from "@phosphor-icons/react";
+import { Button } from "@reader/ui/components/button";
 import { m } from "../../i18n/paraglide/messages";
 import type { ReaderTheme } from "../../presentation/settings";
 import { readerMix } from "../../ui/controls/reader-controls";

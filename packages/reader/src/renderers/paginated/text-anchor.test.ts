@@ -1,4 +1,4 @@
-import "@nanahoshi/test-utils/setup-dom";
+import "@reader/test-utils/setup-dom";
 import { describe, expect, test } from "bun:test";
 import { resolveReaderTextAnchorOffset } from "./text-anchor";
 

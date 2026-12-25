@@ -1,8 +1,5 @@
-import type {
-	ReadListenCue,
-	ReadListenTimedWord,
-} from "@nanahoshi/api/routers/read-listen/manifest";
 import type { ReaderSourceFormat } from "../document/types";
+import type { ReadListenCue, ReadListenTimedWord } from "./manifest";
 
 export type ReadListenTimelineWord = ReadListenTimedWord & {
 	globalStartMs: number;
