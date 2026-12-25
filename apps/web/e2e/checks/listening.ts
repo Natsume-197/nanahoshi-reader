@@ -172,10 +172,15 @@ export const listening: Check[] = [
 
 			await control(page, "Seek audio from sentences").click();
 			await hideMenu(page);
-			await page.getByText("1章の8番目").first().click();
-			await follows(page, "1章の8番目");
+			// On its letters: its middle is the gap between its two lines. And so
+			// far ahead that the voice does not get there by itself meanwhile.
+			await page
+				.getByText("1章の14番目")
+				.first()
+				.click({ position: { x: 20, y: 20 } });
+			await follows(page, "1章の14番目");
 			const { seconds } = await sound(page);
-			assert(seconds >= 14 && seconds < 17, `It went to ${seconds} s`);
+			assert(seconds >= 26 && seconds < 29, `It went to ${seconds} s`);
 
 			// From the end of the first file to the second one, and its chapter.
 			await page.locator("audio").evaluate((audio) => {
