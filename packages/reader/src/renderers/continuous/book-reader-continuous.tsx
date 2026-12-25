@@ -217,6 +217,23 @@ export function BookReaderContinuous({
 		}, 500);
 	};
 
+	/**
+	 * Marks the scroll event about to arrive as the reader's own, not the
+	 * person's. Nothing moves when the book is already there, and then no event
+	 * arrives: a mark left waiting would swallow the person's next jump.
+	 */
+	const scrollProgrammatically = (scroll: () => void) => {
+		const scrollEl = getScrollContainer();
+		const { scrollLeft, scrollTop } = scrollEl;
+		scroll();
+		if (
+			scrollEl.scrollLeft !== scrollLeft ||
+			scrollEl.scrollTop !== scrollTop
+		) {
+			internalsRef.current.isProgrammaticScroll = true;
+		}
+	};
+
 	// Re-measuring must not snap a valid precise position to a line boundary.
 	// Only restore when the saved character actually left the reading edge.
 	const restoreIntendedPos = () => {
@@ -227,10 +244,10 @@ export function BookReaderContinuous({
 		) {
 			return;
 		}
-		s.isProgrammaticScroll = true;
-		s.pageManager.scrollTo(
-			s.calculator.getReadingEdgeScrollPos(s.prevIntendedCharCount),
+		const target = s.calculator.getReadingEdgeScrollPos(
+			s.prevIntendedCharCount,
 		);
+		scrollProgrammatically(() => s.pageManager?.scrollTo(target));
 	};
 
 	// Re-measures are committed; lift the dirty window on the next frame so
@@ -370,8 +387,7 @@ export function BookReaderContinuous({
 		// Validate with the same character-level measurement used when saving.
 		// Paragraph-end counts cannot validate a position inside a paragraph.
 		const exact = verticalMode ? { left: offset } : { top: offset };
-		s.isProgrammaticScroll = true;
-		getScrollContainer().scrollTo(exact);
+		scrollProgrammatically(() => getScrollContainer().scrollTo(exact));
 		return s.calculator.calcPreciseExploredCharCount() ===
 			position.exploredCharCount
 			? exact
@@ -394,8 +410,7 @@ export function BookReaderContinuous({
 		const restorePlan = textSession.planRestore(position, Boolean(exact));
 		if (restorePlan.useExactCoordinate && exact) {
 			s.prevIntendedCharCount = restorePlan.exploredCharCount;
-			s.isProgrammaticScroll = true;
-			getScrollContainer().scrollTo(exact);
+			scrollProgrammatically(() => getScrollContainer().scrollTo(exact));
 			return;
 		}
 		const exploredCharCount = restorePlan.exploredCharCount;
@@ -408,17 +423,14 @@ export function BookReaderContinuous({
 		// Horizontal text begins at scroll zero. A vertical strip can start
 		// at a positive offset inside a horizontal route scroller.
 		if (!exploredCharCount && !verticalMode) {
-			s.isProgrammaticScroll = true;
-			s.pageManager.scrollTo(0);
+			scrollProgrammatically(() => s.pageManager?.scrollTo(0));
 			return;
 		}
 
 		// Otherwise the stored offset is meaningless: anchor the paragraph at the
 		// reading edge by char count.
-		s.isProgrammaticScroll = true;
-		s.pageManager.scrollTo(
-			s.calculator.getReadingEdgeScrollPos(exploredCharCount),
-		);
+		const target = s.calculator.getReadingEdgeScrollPos(exploredCharCount);
+		scrollProgrammatically(() => s.pageManager?.scrollTo(target));
 	};
 
 	const resolveTextAnchor = (anchor: ReaderTextAnchor) => {
@@ -483,10 +495,10 @@ export function BookReaderContinuous({
 						scrollEl,
 					);
 					refitImages();
-					s.isProgrammaticScroll = true;
-					s.pageManager.scrollTo(
-						calculator.getReadingEdgeScrollPos(s.prevIntendedCharCount),
+					const target = calculator.getReadingEdgeScrollPos(
+						s.prevIntendedCharCount,
 					);
+					scrollProgrammatically(() => s.pageManager?.scrollTo(target));
 					calculator.invalidateParagraphPositions();
 					const measured =
 						!verticalMode ||

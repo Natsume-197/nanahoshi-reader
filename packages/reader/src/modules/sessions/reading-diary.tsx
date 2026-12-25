@@ -31,7 +31,9 @@ type Session = ReadingHistoryData["sessions"][number];
 // Columns that give way on narrow containers; every row repeats them so cells stay aligned.
 const SPEED = "hidden @3xl:table-cell";
 const JOURNEY = "hidden @lg:table-cell";
-const CELL = "px-3 py-3 align-middle";
+const CELL = "px-1.5 @sm:px-3 py-3 align-middle";
+// Just the button on a phone, whose own size already sets it apart.
+const ACTIONS = "px-0 @sm:px-3 w-9 @sm:w-12 text-center";
 // Sits under the book page's 40px sticky tab bar; below md its labels wrap to a varying height.
 const STICKY =
 	"md:sticky md:top-10 z-10 bg-[color-mix(in_oklab,var(--muted)_30%,var(--background))]";
@@ -268,7 +270,9 @@ export function ReadingDiary({
 	const totalProgress = sum(allDays, (d) => d.progress);
 
 	return (
-		<div className="overflow-clip rounded-3xl bg-muted/30">
+		// Below md nothing in it sticks, so what may still not fit can be scrolled to.
+		// Positioned: its hidden labels would otherwise widen the whole page.
+		<div className="relative overflow-clip rounded-3xl bg-muted/30 max-md:overflow-x-auto">
 			<table
 				className="w-full border-collapse text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap"
 				data-reading-diary
@@ -279,7 +283,7 @@ export function ReadingDiary({
 							scope="col"
 							className={cn(
 								STICKY,
-								"border-border/50 border-b px-3 py-3 font-medium",
+								"border-border/50 border-b @sm:px-3 px-1.5 py-3 font-medium",
 							)}
 						>
 							{m.reading_col_day()}
@@ -288,7 +292,7 @@ export function ReadingDiary({
 							scope="col"
 							className={cn(
 								STICKY,
-								"border-border/50 border-b px-3 py-3 text-right font-medium",
+								"border-border/50 border-b @sm:px-3 px-1.5 py-3 text-right font-medium",
 							)}
 						>
 							{m.reading_time()}
@@ -298,7 +302,7 @@ export function ReadingDiary({
 							className={cn(
 								STICKY,
 								amountColumn,
-								"border-border/50 border-b px-3 py-3 text-right font-medium",
+								"border-border/50 border-b @sm:px-3 px-1.5 py-3 text-right font-medium",
 							)}
 						>
 							{unit === "chars"
@@ -310,7 +314,7 @@ export function ReadingDiary({
 							className={cn(
 								speedColumn,
 								STICKY,
-								"border-border/50 border-b px-3 py-3 text-right font-medium",
+								"border-border/50 border-b @sm:px-3 px-1.5 py-3 text-right font-medium",
 							)}
 						>
 							{copy.speed()}{" "}
@@ -323,14 +327,14 @@ export function ReadingDiary({
 							className={cn(
 								JOURNEY,
 								STICKY,
-								"@xl:w-[40%] border-border/50 border-b px-3 py-3 font-medium",
+								"@xl:w-[40%] border-border/50 border-b @sm:px-3 px-1.5 py-3 font-medium",
 							)}
 						>
 							{copy.journey()}
 						</th>
 						<th
 							scope="col"
-							className={cn(STICKY, "w-12 border-border/50 border-b px-3 py-3")}
+							className={cn(STICKY, ACTIONS, "border-border/50 border-b py-3")}
 						>
 							<span className="sr-only">{copy.actions()}</span>
 						</th>
@@ -345,17 +349,19 @@ export function ReadingDiary({
 							<tr className="text-xs tabular-nums">
 								<th
 									scope="rowgroup"
-									className="px-3 pt-6 pb-2 text-left font-medium text-muted-foreground uppercase tracking-wide"
+									className="@sm:px-3 px-1.5 pt-6 pb-2 text-left font-medium text-muted-foreground uppercase tracking-wide"
 								>
-									{weekLabel(week.start)}
+									<span className="whitespace-normal">
+										{weekLabel(week.start)}
+									</span>
 								</th>
-								<td className="px-3 pt-6 pb-2 text-right font-medium text-muted-foreground">
+								<td className="@sm:px-3 px-1.5 pt-6 pb-2 text-right font-medium text-muted-foreground">
 									{readingDuration(seconds)}
 								</td>
 								<td
 									className={cn(
 										amountColumn,
-										"px-3 pt-6 pb-2 text-right font-medium text-muted-foreground",
+										"@sm:px-3 px-1.5 pt-6 pb-2 text-right font-medium text-muted-foreground",
 									)}
 								>
 									{amount(progress)}
@@ -363,7 +369,7 @@ export function ReadingDiary({
 								<td
 									className={cn(
 										speedColumn,
-										"px-3 pt-6 pb-2 text-right text-muted-foreground",
+										"@sm:px-3 px-1.5 pt-6 pb-2 text-right text-muted-foreground",
 									)}
 								>
 									{speed(progress, seconds)}
@@ -371,7 +377,7 @@ export function ReadingDiary({
 								<td
 									className={cn(
 										JOURNEY,
-										"px-3 pt-6 pb-2 text-muted-foreground",
+										"@sm:px-3 px-1.5 pt-6 pb-2 text-muted-foreground",
 									)}
 								>
 									<span className="flex items-center gap-3">
@@ -401,7 +407,7 @@ export function ReadingDiary({
 											onMouseLeave={() => onHoverDay(undefined)}
 										>
 											<td className={CELL}>
-												<span className="flex items-center gap-2">
+												<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
 													<time
 														dateTime={day.day}
 														title={utcDate(day.day, { dateStyle: "full" })}
@@ -470,7 +476,7 @@ export function ReadingDiary({
 													/>
 												</span>
 											</td>
-											<td className={cn(CELL, "text-center")}>
+											<td className={cn(CELL, ACTIONS)}>
 												<button
 													type="button"
 													id={`${historyId}-day-${day.day}`}
@@ -515,8 +521,8 @@ export function ReadingDiary({
 														className="bg-foreground/[0.03] text-muted-foreground tabular-nums"
 														data-reading-session={row.id}
 													>
-														<td className="py-2 pr-3 pl-6">
-															<span className="flex items-center gap-2.5">
+														<td className="py-2 @sm:pr-3 pr-2 @sm:pl-6 pl-3">
+															<span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
 																<Icon
 																	aria-label={
 																		manual
@@ -535,13 +541,13 @@ export function ReadingDiary({
 																)}
 															</span>
 														</td>
-														<td className="px-3 py-2 text-right text-foreground">
+														<td className="@sm:px-3 px-1.5 py-2 text-right text-foreground">
 															{shortDuration(row.seconds)}
 														</td>
 														<td
 															className={cn(
 																amountColumn,
-																"px-3 py-2 text-right text-primary",
+																"@sm:px-3 px-1.5 py-2 text-right text-primary",
 															)}
 														>
 															{amount(advance)}
@@ -549,12 +555,12 @@ export function ReadingDiary({
 														<td
 															className={cn(
 																speedColumn,
-																"px-3 py-2 text-right",
+																"@sm:px-3 px-1.5 py-2 text-right",
 															)}
 														>
 															{speed(advance, row.seconds)}
 														</td>
-														<td className={cn(JOURNEY, "px-3 py-2")}>
+														<td className={cn(JOURNEY, "@sm:px-3 px-1.5 py-2")}>
 															<span className="flex items-center gap-3">
 																<JourneyBar
 																	ranges={sessionRanges.get(row.id) ?? []}
@@ -570,7 +576,7 @@ export function ReadingDiary({
 																/>
 															</span>
 														</td>
-														<td className="px-3 py-2 text-center">
+														<td className={cn(ACTIONS, "py-2")}>
 															<Button
 																size="icon"
 																variant="ghost"
@@ -594,27 +600,35 @@ export function ReadingDiary({
 					<tr className="border-border/50 border-t font-semibold tabular-nums">
 						<th
 							scope="row"
-							className="px-3 py-4 text-left text-[11px] text-muted-foreground uppercase tracking-wider"
+							className="@sm:px-3 px-1.5 py-4 text-left text-[11px] text-muted-foreground uppercase tracking-wider"
 						>
-							{copy.totalRun()}
+							<span className="whitespace-normal">{copy.totalRun()}</span>
 						</th>
-						<td className="px-3 py-3 text-right">
+						<td className="@sm:px-3 px-1.5 py-3 text-right">
 							{readingDuration(totalSeconds)}
 						</td>
 						<td
-							className={cn(amountColumn, "px-3 py-3 text-right text-primary")}
+							className={cn(
+								amountColumn,
+								"@sm:px-3 px-1.5 py-3 text-right text-primary",
+							)}
 						>
 							{amount(totalProgress)}
 						</td>
 						<td
 							className={cn(
 								speedColumn,
-								"px-3 py-3 text-right text-muted-foreground",
+								"@sm:px-3 px-1.5 py-3 text-right text-muted-foreground",
 							)}
 						>
 							{speed(totalProgress, totalSeconds)}
 						</td>
-						<td className={cn(JOURNEY, "px-3 py-3 text-muted-foreground")}>
+						<td
+							className={cn(
+								JOURNEY,
+								"@sm:px-3 px-1.5 py-3 text-muted-foreground",
+							)}
+						>
 							<span className="flex items-center gap-3">
 								<JourneyBar {...total} />
 								<JourneyLabel

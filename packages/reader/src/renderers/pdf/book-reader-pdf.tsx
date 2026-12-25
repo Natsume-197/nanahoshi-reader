@@ -855,7 +855,10 @@ function PdfChromeAutoHide({
 	const optionsRef = useRef({ horizontal, pinned });
 	optionsRef.current = { horizontal, pinned };
 	const lastInputRef = useRef(Number.NEGATIVE_INFINITY);
-	const markInput = () => {
+	const markInput = (event: Event) => {
+		// Its own buttons move the page too, as zooming does, without reading on.
+		if ((event.target as Element | null)?.closest?.("[data-reader-header]"))
+			return;
 		lastInputRef.current = performance.now();
 	};
 	useWindowEvent("wheel", markInput);

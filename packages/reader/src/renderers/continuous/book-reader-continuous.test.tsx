@@ -290,6 +290,54 @@ describe("BookReaderContinuous vertical padding", () => {
 		}
 	});
 
+	test("a jump right after opening at the start counts", async () => {
+		const precise = spyOn(
+			CharacterStatsCalculator.prototype,
+			"calcPreciseExploredCharCount",
+		).mockReturnValue(0);
+		let readerApi: BookReaderApi | null = null;
+		let reported = 0;
+		try {
+			render(
+				<BookReaderContinuous
+					{...defaultReaderSettings}
+					htmlContent="<p>Reading text</p>"
+					verticalMode={false}
+					theme={getReaderTheme(defaultReaderSettings.theme)}
+					autoPositionOnResize={true}
+					reservePlayerSpace={false}
+					scrollContainerRef={{ current: document.documentElement }}
+					sections={[]}
+					initialPosition={{ exploredCharCount: 0, bookCharCount: 100 }}
+					navigationBlocked={false}
+					onPositionChange={(position) => {
+						reported = position.exploredCharCount;
+					}}
+					onSectionProgressChange={() => {}}
+					apiRef={(api) => {
+						readerApi = api;
+					}}
+				/>,
+			);
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 80));
+			});
+			// Opening scrolled to where the book already was, so no event came.
+			precise.mockReturnValue(6);
+			await act(async () => {
+				document.documentElement.dispatchEvent(new window.Event("scroll"));
+				await new Promise((resolve) => setTimeout(resolve, 25));
+			});
+			expect(reported).toBe(6);
+			expect(
+				(readerApi as unknown as BookReaderApi).getPosition()
+					?.exploredCharCount,
+			).toBe(6);
+		} finally {
+			precise.mockRestore();
+		}
+	});
+
 	test("reopening preserves the exact scroll inside a paragraph", async () => {
 		const precise = spyOn(
 			CharacterStatsCalculator.prototype,

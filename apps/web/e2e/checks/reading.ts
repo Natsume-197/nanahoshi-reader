@@ -233,6 +233,39 @@ export const reading: Check[] = [
 		},
 	},
 	{
+		name: "text: a jump right after opening is kept",
+		async run(kit) {
+			const { page } = kit;
+			await openFile(kit, novel);
+			for (const orientation of ["Horizontal", "Vertical"] as const) {
+				await setFlow(page, "Continuous");
+				await setOrientation(page, orientation);
+				await closeSettings(page);
+				await page.getByRole("button", { name: "Show reader menu" }).click();
+				await page.getByRole("button", { name: "Exit reader" }).click();
+				await page.getByRole("button", { name: /夜の駅/ }).click();
+				await waitForBook(page, FLOWS.Continuous);
+				const start = await waitForProgress(page);
+				await showMenu(page);
+				await page.getByTitle("Open Table of Contents").click();
+				await page
+					.getByTitle(
+						orientation === "Horizontal" ? "Go to 第4章" : "Go to 第6章",
+						{ exact: true },
+					)
+					.click();
+				const there = await eventually(
+					() => readProgress(page),
+					({ current }) => current > start.current + 2000,
+					`${orientation}: the counter did not follow the jump`,
+				);
+				await page.reload();
+				await waitForBook(page, FLOWS.Continuous);
+				assertNear(there, await waitForProgress(page), "Reopening it");
+			}
+		},
+	},
+	{
 		name: "text: reopening at a picture shows the picture",
 		async run(kit) {
 			const { page } = kit;
@@ -326,14 +359,16 @@ export const reading: Check[] = [
 				await page.getByRole("button", { name: "More actions" }).click();
 			};
 
-			for (const name of ["Zoom in", "Zoom in", "Hand tool"]) {
-				await menu();
-				await page.getByRole("button", { name }).click();
+			await menu();
+			// Zooming moves the page, and the menu stays to go on zooming.
+			for (let step = 0; step < 3; step++) {
+				await page
+					.getByRole("button", { name: "Zoom in" })
+					.click({ timeout: 2000 });
 				await page.waitForTimeout(700);
-				// Zooming moves the page, which already takes the menu away.
-				const close = page.getByRole("button", { name: "Close menu" });
-				if (await close.isVisible()) await close.click();
 			}
+			await page.getByRole("button", { name: "Hand tool" }).click();
+			await page.waitForTimeout(300);
 			const top = () => viewport.evaluate((element) => element.scrollTop);
 			const beforePan = await top();
 			await page.mouse.move(640, 600);

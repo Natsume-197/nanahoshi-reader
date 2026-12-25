@@ -256,12 +256,17 @@ export const sessions: Check[] = [
 				for (const width of [320, 375, 768, 1440]) {
 					const at = `at ${width} px with text at ${scale * 100} %`;
 					await page.setViewportSize({ width, height: 900 });
-					// The diary's table is wider than the narrowest phones.
-					if (scale === 1 && width >= 375)
+					if (scale === 1)
 						assert(
-							await page.evaluate(
-								() => document.documentElement.scrollWidth <= innerWidth,
-							),
+							await page.evaluate(() => {
+								const table = document.querySelector("[data-reading-diary]");
+								const frame = table?.parentElement;
+								return (
+									document.documentElement.scrollWidth <= innerWidth &&
+									frame &&
+									frame.scrollWidth <= frame.clientWidth
+								);
+							}),
 							`The diary does not fit ${at}`,
 						);
 
