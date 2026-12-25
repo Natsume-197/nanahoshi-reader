@@ -23,6 +23,8 @@ export interface KnownBook {
 	cover?: string;
 	/** When it was finished, for books whose sessions do not say it. */
 	finishedAt?: number;
+	/** An ebook, unless it says otherwise. */
+	mediaType?: "ebook" | "audiobook";
 }
 
 /** What was asked for is not there; `status` is what a server answers with. */
@@ -322,7 +324,7 @@ export function keepSessions(
 						title: book?.title ?? null,
 						cover: book?.cover ?? null,
 						mainColor: null,
-						mediaType: book ? "ebook" : null,
+						mediaType: book ? (book.mediaType ?? "ebook") : null,
 					});
 				}
 				return place;
@@ -346,7 +348,8 @@ export function keepSessions(
 				finishes.push({
 					book,
 					medium:
-						!byId.has(run.bookUuid) && listened.has(book)
+						byId.get(run.bookUuid)?.mediaType === "audiobook" ||
+						(!byId.has(run.bookUuid) && listened.has(book))
 							? "listening"
 							: "reading",
 					startedAt: run.startedAt,
@@ -354,11 +357,11 @@ export function keepSessions(
 				});
 			}
 			// The library only knows of the last time; the runs, of all of them.
-			for (const { id, finishedAt } of known)
+			for (const { id, finishedAt, mediaType } of known)
 				if (finishedAt && !closed.has(id))
 					finishes.push({
 						book: placeOf(id),
-						medium: "reading",
+						medium: mediaType === "audiobook" ? "listening" : "reading",
 						startedAt:
 							runs
 								.filter(({ bookUuid }) => bookUuid === id)

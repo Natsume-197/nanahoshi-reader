@@ -13,8 +13,11 @@ bun run dev      # http://localhost:3200
 ```
 
 Drop some books on the page: they stay on a shelf, with the page you are on, and
-what you read is counted in the statistics. Nothing leaves the device. Built and served over https (or on `localhost`) it can be
-installed as an app, and it opens without a connection.
+what you read is counted in the statistics. Drop an audiobook on its book to
+listen to it there; with the `.honomiya.alignment.json` that
+[Honomiya](https://github.com/Natsume-197/Honomiya) makes, the text follows the
+voice. Nothing leaves the device. Built and served over https (or on `localhost`)
+it can be installed as an app, and it opens without a connection.
 
 ## Put it in an app
 
@@ -41,16 +44,17 @@ const modules = [sessions({ source })];
 - **`host`** is what the reader asks of the app. Only `openFile` is required;
   keeping positions or settings on a server, colours and language are optional.
 - **`modules`** are the extras, each one from its own import: sessions, statistics,
-  Read & Listen, or one written by the app. The ones not imported are never
-  downloaded.
+  the audiobook player, Read & Listen, or one written by the app. The ones not
+  imported are never downloaded.
 
 ### With a library
 
 `Library`, in `@reader/reader/modules/library`, is the shelf for an app that has
 none: it adds files, shows them and opens them. `apps/web/src/app.tsx` is all it
 takes. The books live in a `LibraryPlace`; `devicePlace()` keeps them in the
-browser. Another place only has to list, read, save and remove. "Save a copy"
-downloads all of it in one file; what else should go in there is a `copyParts`.
+browser. Another place only has to list, read, save and remove, and to keep files
+next to a book (`extras`) if its books are to have audio. "Save a copy" downloads
+all of it in one file; what else should go in there is a `copyParts`.
 
 ### With sessions and statistics
 
@@ -62,11 +66,28 @@ downloads all of it in one file; what else should go in there is a `copyParts`.
 - `deviceSessions({ books })`, from `@reader/sessions/device`, keeps them in the
   browser. `apps/web/src/sessions.ts` is all it takes.
 
+### With audiobooks
+
+The player is in `@reader/reader/modules/player`, and asks a `PlayerSource` where
+the audio is and where to keep how far it got. There are two ways to have it:
+
+- `player({ source, audiobook, open, onOpenChange })` is a module: it plays under
+  the open book. `apps/web/src/listening.tsx` does it with the audio of a library,
+  which `openAudiobook(place, book)` gets ready.
+- `AudioPlayerProvider` and `PlayerHostProvider`, around a whole app, keep it
+  playing from one page to the next.
+
+`readListen({ source, audio: playerAudio(…) })`, from
+`@reader/reader/modules/read-listen`, makes the text follow it, and
+`listeningSessions({ source })`, given to the player as its `follower`, counts
+what is listened to in the statistics.
+
 ### Colours
 
 After Tailwind and the design tokens, import `@reader/reader/styles.css`;
 `apps/web/src/styles.css` is a complete example. An app with a colour of its own
 also sets `--app-primary` on the root, and the buttons over a book will take it.
+`--app-listening` is the colour of what is listened to in the statistics.
 
 ## Write a module
 

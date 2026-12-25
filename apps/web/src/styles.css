@@ -12,6 +12,15 @@
 	--font-heading: "Geist Variable", "Noto Sans JP", sans-serif;
 }
 
+/* Without a colour of its own, light on dark says "reading" just the same. */
+:root {
+	--app-listening: color-mix(
+		in oklab,
+		var(--foreground) 45%,
+		var(--background)
+	);
+}
+
 html,
 body {
 	overscroll-behavior: none;

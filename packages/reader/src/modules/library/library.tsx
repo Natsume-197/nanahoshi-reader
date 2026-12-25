@@ -5,7 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { SharedQueryClient } from "../shared-query-client";
-import { type Adding, addFiles, isBackup } from "./add-files";
+import { type Adding, addFiles } from "./add-files";
+import { ChooseBook } from "./choose-book";
 import type { CopyPart, LibraryBook, LibraryPlace } from "./place";
 import { Shelf, type ShelfView } from "./shelf";
 import { loadSort, saveSort } from "./sort-books";
@@ -55,6 +56,10 @@ function LibraryScreen({
 	const [adding, setAdding] = useState<Adding>();
 	const [problems, setProblems] = useState<string[]>([]);
 	const [dragging, setDragging] = useState(false);
+	const [asking, setAsking] = useState<{
+		files: File[];
+		answer: (book?: LibraryBook) => void;
+	}>();
 	const [view, setView] = useState<ShelfView>(() => ({
 		query: "",
 		sort: loadSort(),
@@ -73,30 +78,38 @@ function LibraryScreen({
 	if (shownRef.current && !openId) closedRef.current = shownRef.current;
 	shownRef.current = openId;
 	const queue = useRef(Promise.resolve());
-	const add = (files: File[]) => {
+	const choose = (files: File[]) =>
+		new Promise<LibraryBook | undefined>((resolve) =>
+			setAsking({
+				files,
+				answer: (book) => {
+					setAsking(undefined);
+					resolve(book);
+				},
+			}),
+		);
+	const add = (files: File[], into?: string) => {
 		const shown = openId;
 		// At once: the first file may take a while to be read.
 		setAdding((before) => before ?? { current: 1, total: files.length });
 		queue.current = queue.current.then(async () => {
 			setProblems([]);
-			const result = await addFiles(place, files, setAdding, copyParts).catch(
-				(error) => {
-					console.error(error);
-					return { added: [], problems: [String(error)] };
-				},
-			);
+			const owner = { into: into ?? shown ?? undefined, choose };
+			const result = await addFiles(
+				place,
+				files,
+				setAdding,
+				owner,
+				copyParts,
+			).catch((error) => {
+				console.error(error);
+				return { alone: undefined, problems: [String(error)] };
+			});
 			await refresh();
 			setAdding(undefined);
 			setProblems(result.problems);
-			const [book] = result.added;
 			// One alone is to be read now, unless another was opened meanwhile.
-			if (
-				book &&
-				files.length === 1 &&
-				!isBackup(files[0]?.name ?? "") &&
-				shownRef.current === shown
-			)
-				onOpen(book.id);
+			if (result.alone && shownRef.current === shown) onOpen(result.alone.id);
 		});
 	};
 
@@ -152,7 +165,10 @@ function LibraryScreen({
 					</p>
 				</div>
 			)}
-			{adding ? (
+			{asking && (
+				<ChooseBook {...asking} books={books} onChoose={asking.answer} />
+			)}
+			{adding && !asking ? (
 				<div role="status" className={cardClasses}>
 					<CircleNotch
 						aria-hidden="true"

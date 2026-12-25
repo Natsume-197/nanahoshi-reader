@@ -3,9 +3,10 @@ import { useRef } from "react";
 
 type Entry = { dismiss: () => void };
 const open: Entry[] = [];
-// Popups from the UI kit close on Escape and need no registration.
+// Popups from the UI kit close on Escape and need no registration. One that is
+// inert is closed, and only waits to be opened again.
 const POPUPS =
-	'[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+	':is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]):not([inert])';
 
 /** Rendered while a panel is open, so a system Back closes it instead of the book. */
 export function BackDismiss({ onDismiss }: { onDismiss: () => void }) {

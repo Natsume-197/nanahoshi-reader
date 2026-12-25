@@ -19,6 +19,8 @@ import { type ReactNode, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";
 import { forgetBook } from "../../session/forget-book";
+import { forgetAudiobook } from "../player/forget-audiobook";
+import { audiobookId, namesOf, sizeOf } from "./audio-files";
 import { BookCard } from "./book-card";
 import { FilePicker } from "./file-picker";
 import {
@@ -28,10 +30,13 @@ import {
 	LibraryTooBigError,
 } from "./place";
 import { saveFile } from "./save-file";
-import { SORTS, type Sort, searchBooks, sortBooks } from "./sort-books";
-
-/** With fewer, all of them are in sight and there is nothing to look for. */
-const WORTH_SEARCHING = 7;
+import {
+	SORTS,
+	type Sort,
+	searchBooks,
+	sortBooks,
+	WORTH_SEARCHING,
+} from "./sort-books";
 
 /** Kept outside the shelf, which goes away while a book is open. */
 export interface ShelfView {
@@ -49,7 +54,8 @@ interface ShelfProps {
 	notice?: ReactNode;
 	actions?: ReactNode;
 	copyParts?: CopyPart[];
-	onFiles: (files: File[]) => void;
+	/** With a book, the audio among them is of that one. */
+	onFiles: (files: File[], into?: string) => void;
 	onOpen: (id: string) => void;
 	onProblem: (message: string) => void;
 }
@@ -105,7 +111,11 @@ function Books({
 	const searchable = books.length >= WORTH_SEARCHING;
 	const { sort } = view;
 	const query = searchable ? view.query : "";
-	const [removing, setRemoving] = useState<LibraryBook>();
+	const [removing, setRemoving] = useState<{
+		book: LibraryBook;
+		/** Only its audiobook. */
+		audio: boolean;
+	}>();
 	const found = sortBooks(searchBooks(books, query), sort, getLocale());
 
 	const download = async ({ id, filename }: LibraryBook) => {
@@ -116,11 +126,21 @@ function Books({
 			onProblem(m["library.unreadable"]({ name: filename }));
 		}
 	};
-	const remove = async ({ id, filename }: LibraryBook) => {
+	const remove = async () => {
+		if (!removing) return;
+		const { id, filename, audio } = removing.book;
 		setRemoving(undefined);
 		try {
+			if (removing.audio) {
+				await place.extras?.save(
+					{ id, audio: undefined },
+					Object.fromEntries(namesOf(audio).map((name) => [name, null])),
+				);
+				return;
+			}
 			await place.remove(id);
 			forgetBook(id);
+			forgetAudiobook(audiobookId(id));
 		} catch (error) {
 			console.error(error);
 			onProblem(m["library.unreadable"]({ name: filename }));
@@ -177,7 +197,9 @@ function Books({
 							justClosed={book.id === closedId}
 							onOpen={() => onOpen(book.id)}
 							onDownload={() => void download(book)}
-							onRemove={() => setRemoving(book)}
+							onRemove={() => setRemoving({ book, audio: false })}
+							onAudio={place.extras && ((files) => onFiles(files, book.id))}
+							onRemoveAudio={() => setRemoving({ book, audio: true })}
 						/>
 					))}
 				</ul>
@@ -195,8 +217,16 @@ function Books({
 			<Modal
 				open={Boolean(removing)}
 				onOpenChange={(open) => !open && setRemoving(undefined)}
-				title={m["library.remove_title"]({ title: removing?.title ?? "" })}
-				description={m["library.remove_hint"]()}
+				title={(removing?.audio
+					? m["library.audio_remove_title"]
+					: m["library.remove_title"])({ title: removing?.book.title ?? "" })}
+				description={
+					removing?.audio
+						? m["library.audio_remove_hint"]()
+						: removing?.book.audio
+							? m["library.remove_hint_audio"]()
+							: m["library.remove_hint"]()
+				}
 				footer={
 					<>
 						<Button
@@ -209,7 +239,7 @@ function Books({
 						<Button
 							variant="destructive"
 							size="lg"
-							onClick={() => removing && void remove(removing)}
+							onClick={() => void remove()}
 						>
 							{m["library.remove"]()}
 						</Button>
@@ -279,7 +309,9 @@ function Storage({
 		setCopying(true);
 		try {
 			const { backupName, writeBackup } = await import("./backup");
-			saveFile(await writeBackup(place, copyParts), backupName());
+			const { copy, withoutAudio } = await writeBackup(place, copyParts);
+			saveFile(copy, backupName());
+			if (withoutAudio) onProblem(m["library.backup_without_audio"]());
 		} catch (error) {
 			console.error(error);
 			onProblem(
@@ -291,7 +323,10 @@ function Storage({
 			setCopying(false);
 		}
 	};
-	const size = books.reduce((total, book) => total + book.size, 0);
+	const size = books.reduce(
+		(total, { size, audio }) => total + size + sizeOf(audio),
+		0,
+	);
 	return (
 		<footer className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-3 border-border border-t pt-5 text-muted-foreground text-sm">
 			<HardDrives aria-hidden="true" className="size-5 shrink-0" />

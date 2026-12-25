@@ -255,6 +255,31 @@ describe("all the books together", () => {
 		expect((await sessions.overview({ timeZone })).finished).toHaveLength(1);
 	});
 
+	test("an audiobook counts as listening, also when it is finished", async () => {
+		books.push({ id: "audio", title: "夜の駅", mediaType: "audiobook" });
+		await sessions.sync(
+			upload({
+				bookUuid: "audio",
+				durationSeconds: 600,
+				segments: [
+					{ ...part(10 * MINUTE, 9 * MINUTE, 0, 0.1), kind: "listening" },
+				],
+			}),
+		);
+		const audio = books.at(-1);
+		if (audio) audio.finishedAt = now;
+		const {
+			days,
+			books: named,
+			finished,
+		} = await sessions.overview({
+			timeZone,
+		});
+		expect(days[0]).toMatchObject({ listeningSeconds: 60, readingSeconds: 0 });
+		expect(named[0]).toMatchObject({ mediaType: "audiobook" });
+		expect(finished).toMatchObject([{ medium: "listening" }]);
+	});
+
 	test("today leaves out what is not new nor of today", async () => {
 		const characterCount = 1000;
 		const { runId } = await sessions.sync(

@@ -1,21 +1,41 @@
+import { bookOfAudiobook } from "@reader/reader/modules/library";
+import type { StatsView } from "@reader/reader/modules/statistics";
+import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 /** What is on screen is in the address, so reloading and Back do the expected. */
 export interface Address {
 	/** The open book. */
 	book: string | null;
-	statistics: boolean;
+	/** With its audiobook at hand. */
+	listening: boolean;
+	/** Of what, while they are open. */
+	statistics: StatsView | "" | null;
 }
 
 export const SHELF = "./";
 export const STATISTICS = "?statistics";
-export const bookAddress = (id: string) =>
-	`?${new URLSearchParams({ book: id })}`;
+const LISTENING = "listening";
+
+/** Of a book, or of its audiobook: the book, ready to be listened to. */
+export function bookAddress(id: string) {
+	const book = bookOfAudiobook(id);
+	return book
+		? listeningAddress(book)
+		: `?${new URLSearchParams({ book: id })}`;
+}
+export const listeningAddress = (book: string) =>
+	`?${new URLSearchParams({ book })}&${LISTENING}`;
+export const statisticsAddress = (view: StatsView) => `${STATISTICS}=${view}`;
 
 function readAddress(): Address {
 	const search = new URLSearchParams(window.location.search);
-	return { book: search.get("book"), statistics: search.has("statistics") };
+	return {
+		book: search.get("book"),
+		listening: search.has(LISTENING),
+		statistics: search.get("statistics") as Address["statistics"],
+	};
 }
 
 /** How many steps back the shelf is; 0 when it was never visited. */
@@ -54,3 +74,21 @@ export function useAddress() {
 }
 
 export type Go = ReturnType<typeof useAddress>["go"];
+
+/** Back closes what is over the page, and not the page. */
+export function BackCloses({ onDismiss }: { onDismiss: () => void }) {
+	const left = useRef(false);
+	useWindowEvent("popstate", () => {
+		left.current = true;
+		onDismiss();
+	});
+	useMountEffect(() => {
+		const steps = stepsFromShelf();
+		const state = steps ? { fromShelf: steps + 1 } : null;
+		window.history.pushState(state, "");
+		return () => {
+			if (!left.current) window.history.back();
+		};
+	});
+	return null;
+}

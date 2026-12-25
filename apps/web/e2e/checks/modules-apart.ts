@@ -4,43 +4,51 @@ import { assert } from "../kit";
 
 /** Names each module writes in the browser, which no minifier can change. */
 const SESSIONS = "nanahoshi-reading-lifecycle:";
+const PLAYER = "audio-jump-back";
 const READ_LISTEN = "read-listen-active-sentence";
+/** What reads the title and the chapters of an audio file. */
+const AUDIO_TAGS = "com.apple.iTunes";
 
-/** The web does not use Read & Listen, so none of its code may travel with it. */
-export async function modulesApart(web: string, pages: string) {
-	const [ofWeb, ofPages] = await Promise.all([code(web), code(pages)]);
-	assert(ofPages.has(READ_LISTEN), "Read & Listen has another name");
-	assert(
-		!ofWeb.has(READ_LISTEN),
-		"Read & Listen is downloaded while it is off",
-	);
-
-	assert(ofWeb.has(SESSIONS), "The sessions have another name");
-	assert(
-		!ofWeb.atStart.includes(SESSIONS),
-		"The shelf waits for the sessions, which only the reader needs",
-	);
+/** Each part of the web is downloaded when it is needed, and not before. */
+export async function modulesApart(web: string) {
+	const { all, atStart, toRead } = await code(web);
+	for (const mark of [SESSIONS, PLAYER, READ_LISTEN, AUDIO_TAGS]) {
+		assert(all.includes(mark), `Nothing is called ${mark} any more`);
+		assert(!atStart.includes(mark), `The shelf waits for ${mark}`);
+	}
+	assert(toRead.includes(SESSIONS), "Reading is not counted from the start");
+	for (const mark of [PLAYER, READ_LISTEN, AUDIO_TAGS])
+		assert(!toRead.includes(mark), `A book without audio downloads ${mark}`);
 }
 
 async function code(folder: string) {
 	const assets = join(folder, "assets");
 	const names = (await readdir(assets)).filter((name) => name.endsWith(".js"));
-	const files = await Promise.all(
-		names.map(async (name) => ({
-			name,
-			text: await Bun.file(join(assets, name)).text(),
-		})),
+	const files = new Map(
+		await Promise.all(
+			names.map(
+				async (name) =>
+					[name, await Bun.file(join(assets, name)).text()] as const,
+			),
+		),
 	);
-	const pages = (await readdir(folder)).filter((name) => /\.html$/.test(name));
-	const html = await Promise.all(
-		pages.map((name) => Bun.file(join(folder, name)).text()),
-	);
+	/** These, and what each one asks for before it can do anything. */
+	const together = (first: string[]) => {
+		const found = new Set(first);
+		for (const name of found)
+			for (const [, other] of (files.get(name) ?? "").matchAll(
+				/(?:from|import)\s*["']\.\/([^"']+\.js)["']/g,
+			))
+				if (other) found.add(other);
+		return [...found].map((name) => files.get(name)).join("\n");
+	};
+	const page = await Bun.file(join(folder, "index.html")).text();
+	const start = names.filter((name) => page.includes(name));
+	const reading = names.filter((name) => name.startsWith("reading-"));
+	assert(start.length && reading.length === 1, "The files have other names");
 	return {
-		has: (mark: string) => files.some(({ text }) => text.includes(mark)),
-		/** What a page asks for before showing anything. */
-		atStart: files
-			.filter(({ name }) => html.some((page) => page.includes(name)))
-			.map(({ text }) => text)
-			.join("\n"),
+		all: [...files.values()].join("\n"),
+		atStart: together(start),
+		toRead: together([...start, ...reading]),
 	};
 }

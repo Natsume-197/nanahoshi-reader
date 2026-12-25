@@ -48,9 +48,14 @@ test("the reader itself imports no module", async () => {
 	expect(checked).toBeGreaterThan(300);
 });
 
-// Statistics are drawn from sessions; the others stand on their own.
+// Statistics are drawn from sessions, the bar of the player has the buttons of
+// Read & Listen, and the library keeps what both of them play.
 test("modules only lean on the ones they need", async () => {
-	const allowed: Record<string, string[]> = { statistics: ["sessions"] };
+	const allowed: Record<string, string[]> = {
+		statistics: ["sessions"],
+		player: ["read-listen"],
+		library: ["player", "read-listen"],
+	};
 	const violations: string[] = [];
 	for await (const { path, specifier, target } of imports()) {
 		const module = path.match(/^modules\/([^/]+)\//)?.[1];

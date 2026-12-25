@@ -1,0 +1,202 @@
+/* The audiobook player: its bar and the sheet that covers the screen. */
+
+/* Japanese library text (titles, authors, series), tagged by typesetProps() or
+   the book card. Full-width glyphs don't want the body's Latin tightening;
+   proportional kana (palt) plus a hair of tracking reads like a set cover line
+   instead of monospaced boxes; auto-phrase keeps 文節 together when a title
+   wraps or clamps (Chromium only, others keep the default break rules).
+   Matches the detected attribute, not :lang(), so a Japanese UI locale on
+   <html> doesn't pull Latin titles into these rules. */
+[data-typeset][lang="ja"] {
+	font-feature-settings: "palt";
+	letter-spacing: 0.02em;
+	word-break: auto-phrase;
+	overflow-wrap: break-word;
+}
+
+/* Large headings: palt alone is tight enough, and wrapped kanji lines need
+   more leading than the Latin 1.1. */
+[data-typeset="display"][lang="ja"] {
+	letter-spacing: 0;
+	line-height: 1.3;
+}
+
+@keyframes marquee-loop {
+	to {
+		transform: translateX(var(--marquee-shift));
+	}
+}
+
+.marquee-loop {
+	animation: marquee-loop var(--marquee-duration) linear infinite;
+}
+
+.expanded-player-sheet {
+	transform: translate3d(0, 0, 0);
+	opacity: 1;
+	backface-visibility: hidden;
+	transition-duration: var(--expanded-player-open-dur);
+	transition-property: transform, opacity;
+	transition-timing-function: var(--expanded-player-ease);
+	will-change: transform, opacity;
+}
+
+.expanded-player-sheet[data-expanded="false"] {
+	pointer-events: none;
+	transform: translate3d(0, 100%, 0);
+	opacity: 0.985;
+	transition-duration: var(--expanded-player-close-dur);
+}
+
+html.expanded-player-open,
+html.expanded-player-open body {
+	overscroll-behavior-y: none;
+}
+
+/* The floor under the art: --player-source is a fixed neutral grey (the
+   player no longer feeds it the cover's extracted colour), so these resolve
+   to a plain near-black gradient and, without a cover, soft grey glows. */
+.player-ambient-field {
+	--player-night-light: oklch(from var(--player-source) 0.23 calc(c * 0.3) h);
+	--player-night-mid: oklch(from var(--player-source) 0.17 calc(c * 0.22) h);
+	--player-night-deep: oklch(from var(--player-source) 0.125 calc(c * 0.16) h);
+	--player-glow-warm: color-mix(
+		in oklab,
+		oklch(from var(--player-source) 0.58 calc(c * 0.55 + 0.02) calc(h + 26)) 68%,
+		oklch(0.55 0.09 45) 32%
+	);
+	--player-glow-cool: color-mix(
+		in oklab,
+		oklch(from var(--player-source) 0.5 calc(c * 0.5 + 0.02) calc(h - 30)) 72%,
+		oklch(0.5 0.07 265) 28%
+	);
+	--player-glow-cover: oklch(
+		from var(--player-source) 0.62 calc(c * 0.42 + 0.015) h
+	);
+
+	background: linear-gradient(
+		168deg,
+		var(--player-night-light),
+		var(--player-night-mid) 52%,
+		var(--player-night-deep) 100%
+	);
+}
+
+@keyframes player-ambient-enter {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+/* The cover as a still, dimmed wash (see PlayerArtField). One stretched
+   64px canvas with the blur baked in; the veil below handles the controls. */
+.player-art-field {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	transition: opacity 700ms ease-out;
+}
+
+.player-art-field[data-ready="true"] {
+	opacity: 1;
+}
+
+.player-art-layer {
+	position: absolute;
+	top: -10%;
+	left: -10%;
+	width: 120%;
+	height: 120%;
+	max-width: none;
+}
+
+/* A fixed dim over the art so white controls read on any cover. */
+.player-art-scrim {
+	position: absolute;
+	inset: 0;
+	background: oklch(0 0 0 / 22%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.player-ambient-field {
+		animation: player-ambient-enter 900ms ease-out;
+	}
+}
+
+/* Vignette for depth plus a bottom shade so the transport stays legible.
+   Nothing darkens the top: with the art field already fading downwards, a
+   top shade left an undimmed strip between the two that read as a light
+   band. Brightness only ever falls from the top; the adaptive scrim keeps
+   the header icons legible on pale covers. */
+.player-ambient-veil {
+	position: absolute;
+	inset: 0;
+	background:
+		linear-gradient(
+			to bottom,
+			transparent 30%,
+			oklch(0 0 0 / 3%) 40%,
+			oklch(0 0 0 / 12%) 52%,
+			oklch(0 0 0 / 26%) 64%,
+			oklch(0 0 0 / 40%) 76%,
+			oklch(0 0 0 / 52%) 88%,
+			oklch(0 0 0 / 60%) 100%
+		),
+		radial-gradient(
+			ellipse 110% 90% at 50% 46%,
+			transparent 58%,
+			oklch(0 0 0 / 26%) 100%
+		);
+}
+
+/* Fine film grain kills gradient banding on large panels and gives the scene
+   a finished feel. Static and faint: no animation cost. */
+.player-ambient-grain {
+	position: absolute;
+	inset: 0;
+	opacity: 0.07;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+	background-size: 160px 160px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	.player-art-field[data-ready],
+	.player-ambient-grain {
+		opacity: 0;
+	}
+
+	.player-ambient-veil {
+		background: oklch(0.08 0 0 / 64%);
+	}
+}
+
+@media (prefers-contrast: more) {
+	.player-art-field[data-ready] {
+		opacity: 0.45;
+	}
+
+	.player-ambient-grain {
+		opacity: 0;
+	}
+
+	.player-ambient-veil {
+		background: oklch(0.08 0 0 / 72%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.expanded-player-sheet,
+	.expanded-player-sheet[data-expanded="false"] {
+		transform: none;
+		transition-duration: var(--duration-quick);
+		transition-property: opacity;
+	}
+
+	.expanded-player-sheet[data-expanded="false"] {
+		opacity: 0;
+	}
+}

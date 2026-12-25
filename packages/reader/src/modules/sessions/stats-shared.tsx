@@ -11,7 +11,7 @@ export type Medium = "reading" | "listening";
 export const TONES = {
 	"--stats-reading": "var(--primary)",
 	"--stats-listening":
-		"light-dark(color-mix(in oklab, var(--primary) 42%, var(--background)), color-mix(in oklab, var(--primary) 45%, var(--foreground)))",
+		"var(--app-listening, light-dark(color-mix(in oklab, var(--primary) 42%, var(--background)), color-mix(in oklab, var(--primary) 45%, var(--foreground))))",
 	"--stats-empty": "color-mix(in oklab, var(--foreground) 7%, transparent)",
 	"--stats-average": "color-mix(in oklab, var(--foreground) 55%, transparent)",
 } as CSSProperties;

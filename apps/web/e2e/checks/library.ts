@@ -5,7 +5,9 @@ import {
 	type BookFile,
 	bookFile,
 	type Check,
+	drop,
 	eventually,
+	filePicker,
 	type Kit,
 	openFile,
 	readProgress,
@@ -32,7 +34,7 @@ const shown = (page: Page) =>
 	);
 
 async function add(page: Page, files: BookFile[]) {
-	await page.locator('input[type="file"]').setInputFiles(files);
+	await filePicker(page).setInputFiles(files);
 	await page.getByRole("status").waitFor({ state: "detached" });
 }
 
@@ -96,29 +98,15 @@ export const library: Check[] = [
 		name: "library: files dropped on the window are added, even over a book",
 		async run(kit) {
 			const { page } = kit;
-			const drop = async (files: BookFile[]) => {
-				const data = await page.evaluateHandle(
-					(files) => {
-						const transfer = new DataTransfer();
-						for (const { name, bytes } of files)
-							transfer.items.add(new File([Uint8Array.from(bytes)], name));
-						return transfer;
-					},
-					files.map(({ name, buffer }) => ({ name, bytes: [...buffer] })),
-				);
-				await page.dispatchEvent("body", "dragover", { dataTransfer: data });
-				await page.getByText("Drop to add").waitFor();
-				await page.dispatchEvent("body", "drop", { dataTransfer: data });
-			};
 			await page.goto(kit.web);
-			await drop([novel]);
+			await drop(page, [novel]);
 			await waitForBook(page, "text-paginated");
-			await drop([comic]);
+			await drop(page, [comic]);
 			await waitForBook(page, "visual");
 			await page.goBack();
 			await shelf(page).waitFor();
 			// Several stay on the shelf, to choose which one to read.
-			await drop([small("雪国 2"), small("雪国 1"), small("雪国 10")]);
+			await drop(page, [small("雪国 2"), small("雪国 1"), small("雪国 10")]);
 			await eventually(
 				() => shown(page),
 				(titles) => titles.join() === "雪国 1,雪国 2,雪国 10,comic,夜の駅",
@@ -374,7 +362,7 @@ export const library: Check[] = [
 			const second = await kit.context.newPage();
 			await second.goto(kit.web);
 			await card(second, "夜の駅").waitFor();
-			await second.locator('input[type="file"]').setInputFiles(comic);
+			await filePicker(second).setInputFiles(comic);
 			await waitForBook(second, "visual");
 			await kit.page.bringToFront();
 			await eventually(

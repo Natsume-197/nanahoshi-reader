@@ -11,6 +11,7 @@ import {
 	bookFile,
 	type Check,
 	eventually,
+	filePicker,
 	type Kit,
 	openFile,
 	readProgress,
@@ -154,7 +155,7 @@ export const statistics: Check[] = [
 				const other = await elsewhere.newPage();
 				await other.clock.install({ time: new Date("2026-03-02T16:00:00Z") });
 				await other.goto(kit.web);
-				await other.locator('input[type="file"]').setInputFiles(copy);
+				await filePicker(other).setInputFiles(copy);
 				await other.getByRole("link", { name: "Statistics" }).click();
 				await eventually(
 					() => today(other),
@@ -276,7 +277,7 @@ export const statistics: Check[] = [
 				small("こころ", [30, 80, 120]),
 			];
 			const copy = await yearOfReading(books, 400);
-			await page.locator('input[type="file"]').setInputFiles([...books, copy]);
+			await filePicker(page).setInputFiles([...books, copy]);
 			await page.getByRole("status").waitFor({ state: "detached" });
 			assert(
 				!(await page.getByRole("alert").isVisible()),

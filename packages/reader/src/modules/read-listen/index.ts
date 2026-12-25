@@ -15,8 +15,5 @@ export { ReadListenIcon } from "./read-listen-icon";
 export { type ReadListenModuleOptions, readListen } from "./read-listen-module";
 export {
 	loadReadListenReaderSession,
-	navigateReadListenReaderMode,
-	navigateToReadListenReader,
-	planReadListenReaderExit,
 	rememberReadListenReaderEntry,
 } from "./reader-session";

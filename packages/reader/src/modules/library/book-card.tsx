@@ -2,6 +2,7 @@ import {
 	CheckCircle,
 	DotsThreeVertical,
 	DownloadSimple,
+	Headphones,
 	Trash,
 	WarningCircle,
 } from "@phosphor-icons/react";
@@ -16,13 +17,16 @@ import { useRef } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";
 import { Cover } from "./cover";
-import { readShare } from "./library-host";
+import { FileInput } from "./file-picker";
+import { goneThrough } from "./library-host";
 import type { LibraryBook } from "./place";
 
 export function BookCard({
 	book,
 	justClosed,
 	onOpen,
+	onAudio,
+	onRemoveAudio,
 	onDownload,
 	onRemove,
 }: {
@@ -30,9 +34,7 @@ export function BookCard({
 	/** Its reader has just closed: the shelf comes back to it. */
 	justClosed: boolean;
 	onOpen: () => void;
-	onDownload: () => void;
-	onRemove: () => void;
-}) {
+} & Actions) {
 	const button = useRef<HTMLButtonElement>(null);
 	useMountEffect(() => {
 		if (!justClosed) return;
@@ -47,8 +49,14 @@ export function BookCard({
 				onClick={onOpen}
 				className="flex w-full cursor-pointer flex-col gap-3 rounded-md text-start outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
 			>
-				<span className="w-full transition-transform duration-200 ease-out group-hover:-translate-y-1 motion-reduce:transition-none">
+				<span className="relative w-full transition-transform duration-200 ease-out group-hover:-translate-y-1 motion-reduce:transition-none">
 					<Cover book={book} />
+					{book.audio && (
+						<span className="absolute end-2 bottom-2 grid size-7 place-items-center rounded-full bg-background/90 text-foreground shadow-sm">
+							<Headphones aria-hidden="true" weight="fill" className="size-4" />
+							<span className="sr-only">{m["library.with_audio"]()}</span>
+						</span>
+					)}
 				</span>
 				<span className="flex w-full flex-col gap-0.5 pe-8">
 					<span className="line-clamp-2 break-words font-medium text-sm leading-snug">
@@ -62,14 +70,20 @@ export function BookCard({
 					<State book={book} />
 				</span>
 			</button>
-			<Options book={book} onDownload={onDownload} onRemove={onRemove} />
+			<Options
+				book={book}
+				onAudio={onAudio}
+				onRemoveAudio={onRemoveAudio}
+				onDownload={onDownload}
+				onRemove={onRemove}
+			/>
 		</li>
 	);
 }
 
 /** How far it has been read, or that it will not be here tomorrow. */
-function State({ book: { progress, temporary } }: { book: LibraryBook }) {
-	if (temporary)
+function State({ book }: { book: LibraryBook }) {
+	if (book.temporary)
 		return (
 			<span
 				title={m["library.temporary_hint"]()}
@@ -79,37 +93,54 @@ function State({ book: { progress, temporary } }: { book: LibraryBook }) {
 				{m["library.temporary"]()}
 			</span>
 		);
-	if (progress?.finished)
+	const gone = goneThrough(book);
+	const listened = gone?.medium === "listening";
+	if (gone?.finished)
 		return (
 			<span className="mt-1 flex items-center gap-1 text-muted-foreground text-xs">
 				<CheckCircle aria-hidden="true" weight="fill" className="size-3.5" />
-				{m["library.finished"]()}
+				{listened ? m["library.listened"]() : m["library.finished"]()}
 			</span>
 		);
-	const share = readShare(progress);
-	if (share === undefined) return null;
+	if (gone?.share === undefined) return null;
 	return (
 		<span className="mt-1.5 flex items-center gap-2 text-muted-foreground text-xs tabular-nums">
+			{listened && (
+				<Headphones
+					aria-label={m["library.listened"]()}
+					className="size-3.5 shrink-0"
+				/>
+			)}
 			<span className="h-1 flex-1 overflow-hidden rounded-full bg-foreground/10">
 				<span
 					className="block h-full rounded-full bg-primary"
-					style={{ width: `${share * 100}%` }}
+					style={{ width: `${gone.share * 100}%` }}
 				/>
 			</span>
-			{new Intl.NumberFormat(getLocale(), { style: "percent" }).format(share)}
+			{new Intl.NumberFormat(getLocale(), { style: "percent" }).format(
+				gone.share,
+			)}
 		</span>
 	);
 }
 
-function Options({
-	book,
-	onDownload,
-	onRemove,
-}: {
-	book: LibraryBook;
+interface Actions {
+	/** Missing where books cannot have audio. */
+	onAudio?: (files: File[]) => void;
+	onRemoveAudio: () => void;
 	onDownload: () => void;
 	onRemove: () => void;
-}) {
+}
+
+function Options({
+	book,
+	onAudio,
+	onRemoveAudio,
+	onDownload,
+	onRemove,
+}: Actions & { book: LibraryBook }) {
+	// Outside the menu, which is gone by the time the files are chosen.
+	const picker = useRef<HTMLInputElement>(null);
 	return (
 		// Over the corner the text leaves free, right below the cover.
 		<div className="pointer-events-none absolute inset-x-0 top-0">
@@ -123,6 +154,18 @@ function Options({
 						<DotsThreeVertical aria-hidden="true" className="size-5" />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end" className="min-w-48">
+						{onAudio && !book.audio && (
+							<DropdownMenuItem onClick={() => picker.current?.click()}>
+								<Headphones aria-hidden="true" />
+								{m["library.audio_add"]()}
+							</DropdownMenuItem>
+						)}
+						{book.audio && (
+							<DropdownMenuItem onClick={onRemoveAudio}>
+								<Headphones aria-hidden="true" />
+								{m["library.audio_remove"]()}
+							</DropdownMenuItem>
+						)}
 						<DropdownMenuItem onClick={onDownload}>
 							<DownloadSimple aria-hidden="true" />
 							{m["library.download"]()}
@@ -133,6 +176,7 @@ function Options({
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
+				{onAudio && <FileInput ref={picker} hidden onFiles={onAudio} />}
 			</div>
 		</div>
 	);

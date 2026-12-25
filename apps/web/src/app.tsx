@@ -2,7 +2,13 @@ import { ChartBar } from "@phosphor-icons/react";
 import { Library } from "@reader/reader/modules/library";
 import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import { lazy, Suspense } from "react";
-import { bookAddress, SHELF, STATISTICS, useAddress } from "./address";
+import {
+	bookAddress,
+	listeningAddress,
+	SHELF,
+	STATISTICS,
+	useAddress,
+} from "./address";
 import { InstallNotice } from "./install-notice";
 import { text } from "./messages";
 import { PageLink } from "./page-link";
@@ -28,11 +34,11 @@ export function App() {
 	// Fetched once the shelf is up, so the first book opens at once.
 	useMountEffect(() => void loadReader().catch(() => {}));
 
-	if (address.statistics)
+	if (address.statistics !== null)
 		return (
 			<Suspense>
 				<title>{text.statistics}</title>
-				<Statistics go={go} />
+				<Statistics view={address.statistics} go={go} replace={replace} />
 			</Suspense>
 		);
 	return (
@@ -62,9 +68,14 @@ export function App() {
 						<title>{book.title}</title>
 						<Suspense>
 							<Reading
-								key={book.id}
+								// Audio that arrives while it is open opens it again.
+								key={`${book.id} ${book.audio?.addedAt} ${book.audio?.syncedText}`}
 								book={book}
 								place={place}
+								listening={address.listening}
+								onListening={(listening) =>
+									replace((listening ? listeningAddress : bookAddress)(book.id))
+								}
 								go={go}
 								onError={onError}
 							/>

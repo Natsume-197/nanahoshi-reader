@@ -17,7 +17,7 @@ Bun workspaces:
 - `packages/parser`: opens each format; its callers only see `EbookDocument`.
 - `packages/sessions`: reading sessions and their sums, without any screen. `src/keep-sessions.ts` does on the device what a server does for an app, with the same rules.
 - `packages/ui`: shadcn components, `cn`, React hooks and design tokens. Add shadcn components from this folder.
-- `packages/test-utils`: `setup-dom`, `renderBindingHook` and `books` (EPUB, comic and PDF files made on the spot).
+- `packages/test-utils`: `setup-dom`, `renderBindingHook` and `books` (EPUB, comic, PDF and WAV files made on the spot).
 
 ## The rules that keep it modular
 
@@ -26,12 +26,13 @@ Bun workspaces:
 - **The base knows no module.** Only `src/modules/*` may name one. A module may use the base, and another module only when it needs it.
 - **Nothing comes from an app.** What the reader needs from outside is asked through `ReaderHost` (`src/host/reader-host.ts`).
 - **A module fills places** of `ReaderModuleParts` (`src/reader-module.ts`). When one does not fit, add a place anybody could use, never a special case for that module.
-- **A place for books knows four things**: list, read, save and remove (`src/modules/library/place.ts`). What only one place needs is optional there.
+- **A place for books knows four things**: list, read, save and remove (`src/modules/library/place.ts`). What only some need is optional there, such as `extras`, the files next to a book.
 - **The sessions ask one source** (`packages/sessions/src/source.ts`) and do not know where it keeps them. The rules (what counts, what is a jump, what a correction does) are the same in every source.
 - **New things are optional**, in the host and in the parts: an app that updates must go on working untouched. Only `openFile` is required.
-- **A module that is off is not downloaded.** Each one has its own entry in `exports`; the base never imports it, not even lazily.
+- **The player asks one source** (`src/modules/player/source.ts`), and it may live in one book or around a whole app: it must work when it is taken away in the middle of a sentence, and also when it never is.
+- **A module that is off is not downloaded.** Each one has its own entry in `exports`; the base never imports it, not even lazily. `apps/web/e2e/checks/modules-apart.ts` looks for them in the build.
 - **A tap has one owner**, decided in `src/renderers/shared/reader-tap.ts`: links and furigana, then the modules, then the reading mode.
-- **What is already stored keeps its name** (`reader-library`, `reader-sessions`, `nanahoshi-*` keys, `NanahoshiReaderCache`): renaming it would lose people's positions and settings.
+- **What is already stored keeps its name** (`reader-library`, `reader-sessions`, `audio-*` and `nanahoshi-*` keys, `NanahoshiReaderCache`): renaming it would lose people's positions and settings.
 
 ## Commands
 
@@ -51,7 +52,7 @@ bun run generate       # the reader's texts, after editing packages/reader/src/i
 - The web without a connection is `apps/web/service-worker.js`, filled in by the build: it is not there with `bun run dev`. Browser checks run without it unless their `device` says `serviceWorkers: "allow"`.
 - Anything about layout, scrolling, selection or real files needs a browser check in `apps/web/e2e/checks`: jsdom draws nothing. `READER_E2E_PICTURES=<folder>` leaves pictures.
 - Reading for minutes takes no time with `page.clock`: `apps/web/e2e/checks/statistics.ts` has `read`.
-- Make books with `@reader/test-utils/books`; never add real ones.
+- Make books and audio with `@reader/test-utils/books`; never add real ones. `apps/web/e2e/books.ts` has one read aloud, with its synchronized text.
 
 ## Conventions
 

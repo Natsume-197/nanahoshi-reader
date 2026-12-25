@@ -54,3 +54,6 @@ const plain = (text: string) =>
 		.replace(/[\u0300-\u036f]/g, "")
 		.normalize("NFKC")
 		.toLowerCase();
+
+/** With fewer, all of them are in sight and there is nothing to look for. */
+export const WORTH_SEARCHING = 7;

@@ -17,4 +17,5 @@ export const sessionOptions = (go: Go): SessionsOptions => ({
 		book: bookAddress,
 	},
 	openLink: go,
+	usePlayAudiobook: () => (id) => go(bookAddress(id)),
 });

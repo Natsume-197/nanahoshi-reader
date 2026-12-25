@@ -1,4 +1,5 @@
 export { ListeningClock, type Playback } from "./listening-clock";
+export { listeningSessions } from "./listening-sessions";
 export { ReadingHistory } from "./reading-history";
 export {
 	type SessionsOptions,

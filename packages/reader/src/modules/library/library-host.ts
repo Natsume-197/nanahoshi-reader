@@ -3,7 +3,8 @@ import type {
 	ReaderProgressStore,
 	ReaderProgressUpdate,
 } from "../../host/reader-host";
-import type { LibraryPlace, LibraryProgress } from "./place";
+import { audiobookId } from "./audio-files";
+import type { LibraryBook, LibraryPlace, LibraryProgress } from "./place";
 
 /** What the reader needs to open the books of a place and keep their pages. */
 export function libraryHost(
@@ -72,15 +73,54 @@ const finishedAt = (progress: LibraryProgress | undefined) =>
 export function libraryBooks(place: LibraryPlace) {
 	const covers = new Map<string, string>();
 	return async () =>
-		(await place.list()).map(({ id, title, cover, progress }) => {
-			if (cover && !covers.has(id)) covers.set(id, URL.createObjectURL(cover));
-			return {
-				id,
-				title,
-				cover: covers.get(id),
-				finishedAt: finishedAt(progress),
-			};
-		});
+		(await place.list()).flatMap(
+			({ id, title, cover, progress, audio, listening }) => {
+				if (cover && !covers.has(id))
+					covers.set(id, URL.createObjectURL(cover));
+				const book = { title, cover: covers.get(id) };
+				return [
+					{ id, ...book, finishedAt: finishedAt(progress) },
+					// It stays known without its files: what was heard of it remains.
+					...(audio || listening
+						? [
+								{
+									id: audiobookId(id),
+									...book,
+									finishedAt: listening?.finishedAt,
+									mediaType: "audiobook" as const,
+								},
+							]
+						: []),
+				];
+			},
+		);
+}
+
+/** How far it is, by whatever was done last: reading it or listening to it. */
+export function goneThrough({
+	progress,
+	listening,
+}: LibraryBook):
+	| { medium: "reading" | "listening"; finished: boolean; share?: number }
+	| undefined {
+	const read = readShare(progress);
+	if (
+		listening?.duration &&
+		listening.seconds > 0 &&
+		listening.modifiedAt > (progress?.modifiedAt ?? 0)
+	)
+		return {
+			medium: "listening",
+			finished: listening.finished,
+			share: Math.min(1, listening.seconds / listening.duration),
+		};
+	return (
+		progress && {
+			medium: "reading",
+			finished: progress.finished,
+			share: read,
+		}
+	);
 }
 
 /** From 0 to 1; nothing for a book nobody has begun. */

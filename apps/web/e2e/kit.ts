@@ -56,6 +56,31 @@ export const bookFile = (name: string, bytes: Uint8Array): BookFile => ({
 	buffer: Buffer.from(bytes),
 });
 
+/** The one that adds files; each book also has its own, for its audio. */
+export const filePicker = (page: Page) =>
+	page.locator('input[type="file"]').first();
+
+/** Leaves files over the page, as somebody dragging them would. */
+export async function drop(page: Page, files: BookFile[]) {
+	const data = await page.evaluateHandle(
+		(files) => {
+			const transfer = new DataTransfer();
+			for (const { name, base64 } of files) {
+				const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+				transfer.items.add(new File([bytes], name));
+			}
+			return transfer;
+		},
+		files.map(({ name, buffer }) => ({
+			name,
+			base64: buffer.toString("base64"),
+		})),
+	);
+	await page.dispatchEvent("body", "dragover", { dataTransfer: data });
+	await page.getByText("Drop to add").waitFor();
+	await page.dispatchEvent("body", "drop", { dataTransfer: data });
+}
+
 /** Opens a file from the start page, as somebody would. */
 export async function openFile(
 	{ page, web }: Kit,
@@ -63,7 +88,7 @@ export async function openFile(
 	renderer?: Renderer,
 ) {
 	await page.goto(web);
-	await page.locator('input[type="file"]').setInputFiles(file);
+	await filePicker(page).setInputFiles(file);
 	await waitForBook(page, renderer);
 }
 

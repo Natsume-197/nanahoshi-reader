@@ -5,6 +5,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./modules/library": "./src/modules/library/index.ts",
+		"./modules/player": "./src/modules/player/index.ts",
 		"./modules/read-listen": "./src/modules/read-listen/index.ts",
 		"./modules/sessions": "./src/modules/sessions/index.ts",
 		"./modules/statistics": "./src/modules/statistics/index.ts",
@@ -15,6 +16,7 @@
 		"generate:i18n": "paraglide-js compile --project ./src/i18n/project.inlang --outdir ./src/i18n/paraglide --strategy globalVariable baseLocale --output-structure message-modules --silent"
 	},
 	"dependencies": {
+		"@base-ui/react": "catalog:",
 		"@embedpdf/core": "^2.15.1",
 		"@embedpdf/engines": "^2.15.1",
 		"@embedpdf/models": "^2.15.1",
@@ -46,6 +48,7 @@
 		"@reader/ui": "workspace:*",
 		"@tanstack/react-query": "^5.103.1",
 		"dompurify": "^3.4.15",
+		"music-metadata": "^13.7.0",
 		"zod": "catalog:"
 	},
 	"peerDependencies": {

@@ -19,7 +19,23 @@ export function memoryPlace(): LibraryPlace {
 		},
 		async remove(id) {
 			books.delete(id);
-			files.delete(id);
+			for (const key of files.keys())
+				if (key === id || key.startsWith(`${id}/`)) files.delete(key);
+		},
+		extras: {
+			async read(id, name) {
+				const file = files.get(`${id}/${name}`);
+				if (!file) throw new Error(`There is no ${name} in ${id}`);
+				return file;
+			},
+			async save(book, extras) {
+				const present = books.get(book.id);
+				if (!present) return;
+				books.set(book.id, { ...present, ...book });
+				for (const [name, file] of Object.entries(extras))
+					if (file) files.set(`${book.id}/${name}`, file);
+					else files.delete(`${book.id}/${name}`);
+			},
 		},
 	};
 }

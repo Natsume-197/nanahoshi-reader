@@ -5,37 +5,71 @@ import {
 	libraryHost,
 } from "@reader/reader/modules/library";
 import { sessions } from "@reader/reader/modules/sessions";
-import { useState } from "react";
+import { useOnUnmount } from "@reader/ui/hooks/use-on-unmount";
+import { Suspense, use, useState } from "react";
 import { type Go, SHELF } from "./address";
-import { language } from "./messages";
+import type { Listening } from "./listening";
+import { language, text } from "./messages";
 import { setChromeColor } from "./page-theme";
 import { sessionOptions } from "./sessions";
 
-/** Loaded apart from the shelf: the reader is most of the download. */
-export default function Reading({
-	book: { id, filename, title, size },
-	place,
-	go,
-	onError,
-}: {
+interface ReadingProps {
 	book: LibraryBook;
 	place: LibraryPlace;
+	/** Its audiobook is at hand. */
+	listening: boolean;
+	onListening: (listening: boolean) => void;
 	go: Go;
 	onError: (message: string) => void;
-}) {
+}
+
+/** Loaded apart from the shelf: the reader is most of the download. */
+export default function Reading(props: ReadingProps) {
+	const { book, place, go, onError } = props;
+	const [audio] = useState(async () => {
+		if (!book.audio) return;
+		try {
+			const { prepareListening } = await import("./listening");
+			return await prepareListening(place, book, go);
+		} catch (error) {
+			// The book can still be read.
+			console.error(error);
+			onError(text.audioMissing);
+		}
+	});
+	useOnUnmount(() => void audio.then((audio) => audio?.close()));
+	return (
+		<Suspense>
+			<OpenBook {...props} audio={audio} />
+		</Suspense>
+	);
+}
+
+function OpenBook({
+	book: { id, filename, title, size },
+	place,
+	listening,
+	onListening,
+	go,
+	onError,
+	audio,
+}: ReadingProps & { audio: Promise<Listening | undefined> }) {
 	const [host] = useState<ReaderHost>(() => ({
 		...libraryHost(place),
 		locale: () => language,
 		setChromeColor,
 		notifyError: onError,
 	}));
-	const [modules] = useState(() => [sessions(sessionOptions(go))]);
+	const [counted] = useState(() => sessions(sessionOptions(go)));
 	const exit = () => go(SHELF);
 	return (
 		<Reader
 			host={host}
 			book={{ id, filename, title, size }}
-			modules={modules}
+			modules={[
+				...(use(audio)?.modules(listening, onListening) ?? []),
+				counted,
+			]}
 			onExit={exit}
 			onBookCompleted={exit}
 		/>

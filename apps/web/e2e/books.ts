@@ -1,4 +1,11 @@
-import { comicBook, epubBook, pdfBook, png } from "@reader/test-utils/books";
+import { createHash } from "node:crypto";
+import {
+	comicBook,
+	epubBook,
+	pdfBook,
+	png,
+	wavAudio,
+} from "@reader/test-utils/books";
 import { bookFile } from "./kit";
 
 const paragraphs = (chapter: number, count: number) =>
@@ -52,3 +59,67 @@ export const small = (title: string, cover?: [number, number, number]) =>
 
 export const comic = bookFile("comic.cbz", comicBook(12));
 export const paper = bookFile("paper.pdf", pdfBook(24));
+
+/** Read aloud in two files, one for each half, at two seconds a sentence. */
+const SENTENCE_SECONDS = 2;
+const SENTENCES = 15;
+const sentence = (chapter: number, index: number) =>
+	`${chapter}章の${index + 1}番目の文は、駅の灯りを数えている。`;
+export const narrated = bookFile(
+	"朗読.epub",
+	epubBook({
+		title: "朗読",
+		chapters: [1, 2, 3, 4].map((chapter) => ({
+			title: `第${chapter}章`,
+			body: Array.from({ length: SENTENCES }, (_, index) =>
+				sentence(chapter, index),
+			),
+		})),
+		cover: png(200, 300, [70, 60, 120]),
+	}),
+);
+const HALF_SECONDS = SENTENCES * 2 * SENTENCE_SECONDS;
+export const narration = ["disc 1.wav", "disc 2.wav"].map((name) =>
+	bookFile(name, wavAudio(HALF_SECONDS)),
+);
+
+const sha256 = (bytes: Uint8Array) =>
+	createHash("sha256").update(bytes).digest("hex");
+
+/** Says when each sentence is heard, as Honomiya does. */
+export const syncedText = bookFile(
+	"朗読.honomiya.alignment.json",
+	Buffer.from(
+		JSON.stringify({
+			schema: "honomiya.read-listen.v1",
+			createdAt: "2026-12-01T00:00:00Z",
+			generator: { name: "honomiya", version: "1.0.0" },
+			granularity: "sentence",
+			sources: {
+				ebook: { sha256: sha256(narrated.buffer) },
+				audioFiles: narration.map(({ name, buffer }, index) => ({
+					index,
+					sha256: sha256(buffer),
+					filename: name,
+					durationMs: HALF_SECONDS * 1000,
+				})),
+			},
+			cues: [1, 2, 3, 4].flatMap((chapter) =>
+				Array.from({ length: SENTENCES }, (_, index) => {
+					const before = ((chapter - 1) % 2) * SENTENCES + index;
+					return {
+						id: `${chapter}-${index}`,
+						text: {
+							kind: "text-quote",
+							sectionRef: `chapter-${chapter}`,
+							exact: sentence(chapter, index),
+						},
+						audioFileIndex: chapter > 2 ? 1 : 0,
+						startMs: before * SENTENCE_SECONDS * 1000,
+						endMs: (before + 1) * SENTENCE_SECONDS * 1000,
+					};
+				}),
+			),
+		}),
+	),
+);

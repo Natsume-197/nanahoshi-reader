@@ -2,6 +2,7 @@
 const en = {
 	library: "Library",
 	statistics: "Statistics",
+	audioMissing: "Its audiobook could not be opened. You can still read.",
 	installTitle: "Install it as an app",
 	installHint: "It opens on its own, also without a connection.",
 	installApple:
@@ -13,6 +14,7 @@ const en = {
 const es: typeof en = {
 	library: "Biblioteca",
 	statistics: "Estadísticas",
+	audioMissing: "No se ha podido abrir su audiolibro. Puedes leer igualmente.",
 	installTitle: "Instálalo como una app",
 	installHint: "Se abre aparte, también sin conexión.",
 	installApple:
@@ -24,6 +26,7 @@ const es: typeof en = {
 const ja: typeof en = {
 	library: "ライブラリ",
 	statistics: "統計",
+	audioMissing: "オーディオブックを開けませんでした。本はそのまま読めます。",
 	installTitle: "アプリとしてインストール",
 	installHint: "単独のアプリとして開き、オフラインでも使えます。",
 	installApple:

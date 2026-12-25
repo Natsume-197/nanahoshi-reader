@@ -5,14 +5,17 @@ const BOOKS = "books";
 const FILES = "files";
 
 /** Keeps the books in this browser. Nothing leaves the device. */
-export function devicePlace(name = "reader-library"): LibraryPlace {
+export function devicePlace(database = "reader-library"): LibraryPlace {
 	/** The ones the browser had no room for. */
-	const temporary = new Map<string, { book: LibraryBook; file: Blob }>();
+	const temporary = new Map<
+		string,
+		{ book: LibraryBook; file: Blob; extras: Map<string, Blob> }
+	>();
 	const listeners = new Set<() => void>();
 	const otherWindows =
 		typeof BroadcastChannel === "undefined"
 			? undefined
-			: new BroadcastChannel(name);
+			: new BroadcastChannel(database);
 	const tell = () => {
 		for (const listener of listeners) listener();
 	};
@@ -24,7 +27,7 @@ export function devicePlace(name = "reader-library"): LibraryPlace {
 
 	return {
 		async list() {
-			const kept = await transaction(name, "readonly", (stores) =>
+			const kept = await transaction(database, "readonly", (stores) =>
 				stores.books.getAll(),
 			).catch((error) => {
 				// Some private windows forbid storage; the open page still works.
@@ -40,7 +43,9 @@ export function devicePlace(name = "reader-library"): LibraryPlace {
 		async read(id) {
 			const file =
 				temporary.get(id)?.file ??
-				(await transaction(name, "readonly", (stores) => stores.files.get(id)));
+				(await transaction(database, "readonly", (stores) =>
+					stores.files.get(id),
+				));
 			if (!file) throw new Error(`There is no book ${id}`);
 			return file as Blob;
 		},
@@ -53,7 +58,7 @@ export function devicePlace(name = "reader-library"): LibraryPlace {
 				return;
 			}
 			try {
-				await transaction(name, "readwrite", (stores) => {
+				await transaction(database, "readwrite", (stores) => {
 					const reading = stores.books.get(book.id);
 					reading.onsuccess = () => {
 						if (!reading.result && !file) return;
@@ -68,6 +73,7 @@ export function devicePlace(name = "reader-library"): LibraryPlace {
 				temporary.set(book.id, {
 					book: { ...(book as LibraryBook), temporary: true },
 					file,
+					extras: new Map(),
 				});
 			}
 			// Otherwise the browser may delete them when it runs out of space.
@@ -77,11 +83,51 @@ export function devicePlace(name = "reader-library"): LibraryPlace {
 
 		async remove(id) {
 			if (!temporary.delete(id))
-				await transaction(name, "readwrite", (stores) => {
+				await transaction(database, "readwrite", (stores) => {
 					stores.files.delete(id);
+					// "0" is what comes right after "/".
+					stores.files.delete(
+						IDBKeyRange.bound(`${id}/`, `${id}0`, false, true),
+					);
 					return stores.books.delete(id);
 				});
 			changed();
+		},
+
+		extras: {
+			async read(id, name) {
+				const unkept = temporary.get(id);
+				const file = unkept
+					? unkept.extras.get(name)
+					: await transaction(database, "readonly", (stores) =>
+							stores.files.get(`${id}/${name}`),
+						);
+				if (!file) throw new Error(`There is no ${name} in ${id}`);
+				return file as Blob;
+			},
+			async save(book, extras) {
+				const unkept = temporary.get(book.id);
+				if (unkept) {
+					unkept.book = { ...unkept.book, ...book };
+					for (const [name, file] of Object.entries(extras))
+						if (file) unkept.extras.set(name, file);
+						else unkept.extras.delete(name);
+				} else
+					await transaction(database, "readwrite", (stores) => {
+						const reading = stores.books.get(book.id);
+						reading.onsuccess = () => {
+							if (!reading.result) return;
+							stores.books.put({ ...reading.result, ...book });
+							for (const [name, file] of Object.entries(extras)) {
+								const key = `${book.id}/${name}`;
+								if (file) stores.files.put(file, key);
+								else stores.files.delete(key);
+							}
+						};
+						return reading;
+					});
+				changed();
+			},
 		},
 
 		// Asked to the browser on the first book, see `save`.

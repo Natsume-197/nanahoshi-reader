@@ -85,7 +85,8 @@ export interface ReadListenModuleOptions extends ReadListenOptions {
 	pairUuid: string | undefined;
 	/** A pairing of this book that can be started. */
 	readyPairUuid: string | undefined;
-	stopAudio: () => void;
+	/** Left out when the player stops by itself on leaving the mode. */
+	stopAudio?: () => void;
 	enterMode: (pairUuid: string) => void | Promise<void>;
 	/** Back to plain reading, staying in the reader. */
 	leaveMode: () => void | Promise<void>;
@@ -212,7 +213,7 @@ function useReadListenModule(
 				<RestoreReadListenPosition
 					key={remembered.modifiedAt}
 					position={remembered}
-					stop={stopAudio}
+					stop={() => stopAudio?.()}
 					restore={(position) => {
 						const readerApi = runtime.apiRef.current;
 						if (!readerApi) return;

@@ -2,6 +2,7 @@ import { ebookSourceFormatForFilename } from "@reader/parser/formats";
 import { openErrorMessage } from "../../document/open-error";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";
+import { isAudio } from "./audio-files";
 import type { CopyPart, LibraryBook, LibraryPlace } from "./place";
 import { readFile } from "./read-file";
 
@@ -17,14 +18,32 @@ export interface Adding {
 	total: number;
 }
 
+const isSyncedText = (filename: string) => /\.json$/i.test(filename);
+
+/** Whose the audio is, for the files that come without their book. */
+export interface AudioOwner {
+	/** The id of the book they were left on. */
+	into?: string;
+	choose: (files: File[]) => Promise<LibraryBook | undefined>;
+}
+
 /** One after another: opening several big books at once takes too much memory. */
 export async function addFiles(
 	place: LibraryPlace,
 	files: File[],
 	onProgress: (progress: Adding) => void,
+	{ into, choose }: AudioOwner,
 	parts?: CopyPart[],
-): Promise<{ added: LibraryBook[]; problems: string[] }> {
+): Promise<{
+	added: LibraryBook[];
+	problems: string[];
+	/** The only book among the files, which is then the one to be read. */
+	alone?: LibraryBook;
+}> {
 	const added: LibraryBook[] = [];
+	const ebooks: LibraryBook[] = [];
+	const audio: File[] = [];
+	const texts: File[] = [];
 	const problems: string[] = [];
 	// The same for all, so the volumes of a series stay in their order.
 	const now = Date.now();
@@ -33,12 +52,18 @@ export async function addFiles(
 		onProgress({ current: index + 1, total: files.length });
 		const name = file.name;
 		const copy = isBackup(name);
-		if (!copy && !ebookSourceFormatForFilename(name)) {
+		const extra = place.extras && (isAudio(name) || isSyncedText(name));
+		if (!extra && !copy && !ebookSourceFormatForFilename(name)) {
 			problems.push(unsupported(name));
 			continue;
 		}
 		if (!(await isReadable(file))) {
 			problems.push(m["library.unreadable"]({ name }));
+			continue;
+		}
+		if (extra) {
+			// Once the books are in, which may come after them.
+			(isAudio(name) ? audio : texts).push(file);
 			continue;
 		}
 		try {
@@ -51,6 +76,7 @@ export async function addFiles(
 					parts,
 				);
 				added.push(...books);
+				for (const book of books) here.set(book.id, book);
 				if (!complete) problems.push(m["library.incomplete"]({ name }));
 				continue;
 			}
@@ -60,7 +86,9 @@ export async function addFiles(
 				await place.save(read.book, read.file);
 				here.set(read.book.id, read.book);
 			}
-			added.push(present ?? read.book);
+			const book = present ?? read.book;
+			added.push(book);
+			ebooks.push(book);
 		} catch (error) {
 			const reason = openErrorMessage(error);
 			problems.push(
@@ -68,7 +96,22 @@ export async function addFiles(
 			);
 		}
 	}
-	return { added, problems };
+	const alone = ebooks.length === 1 ? ebooks[0] : undefined;
+	if (audio.length || texts.length) {
+		const { addAudio } = await import("./add-audio");
+		problems.push(
+			...(await addAudio({
+				place,
+				audio,
+				texts,
+				books: [...here.values()],
+				into: alone ?? (into ? here.get(into) : undefined),
+				choose,
+				unsupported,
+			})),
+		);
+	}
+	return { added, problems, alone };
 }
 
 /** Also false for a folder, and for a file that is no longer where it was. */

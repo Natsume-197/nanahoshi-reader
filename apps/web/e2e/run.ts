@@ -16,6 +16,7 @@ import { build } from "vite";
 import { comic, novel, paper } from "./books";
 import { insideAnApp } from "./checks/inside-an-app";
 import { library } from "./checks/library";
+import { listening } from "./checks/listening";
 import { modulesApart } from "./checks/modules-apart";
 import { readListen } from "./checks/read-listen";
 import { reading } from "./checks/reading";
@@ -31,6 +32,7 @@ const checks = [
 	...reading,
 	...insideAnApp,
 	...library,
+	...listening,
 	...statistics,
 ].filter(
 	({ name }) => !wanted.length || wanted.some((word) => name.includes(word)),
@@ -106,10 +108,7 @@ try {
 	]);
 	if (!wanted.length) {
 		const startedAt = performance.now();
-		const error = await modulesApart(
-			join(folder, "web"),
-			join(folder, "pages"),
-		).then(
+		const error = await modulesApart(join(folder, "web")).then(
 			() => undefined,
 			(reason) => reason,
 		);
