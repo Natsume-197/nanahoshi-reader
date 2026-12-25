@@ -82,6 +82,8 @@
 		"download": "初回のみ{size}をダウンロードします。",
 		"meanwhile": "その間も読んだり聴いたりできます。ページを閉じても、次に開いたときに続きから再開します。",
 		"start": "同期する",
+		"file": "Honomiyaで作成したファイルを使う",
+		"file_unknown": "「{name}」はHonomiyaで作成したファイルではありません。ファイル名は通常 .honomiya.alignment.json で終わります。",
 		"later": "今はしない",
 		"waiting": "順番待ち…",
 		"waiting_short": "同期待ち",

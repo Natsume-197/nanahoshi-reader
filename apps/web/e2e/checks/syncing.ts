@@ -1,4 +1,5 @@
 import type { Route } from "playwright-core";
+import { narrated, narration, syncedText } from "../books";
 import {
 	assert,
 	type Check,
@@ -217,6 +218,51 @@ export const syncing: Check[] = [
 			);
 			await follow.click();
 			await follows(page, lines[0]?.[5] as string);
+		},
+	},
+	{
+		name: "sync: the file that Honomiya made does too",
+		async run({ page, web, picture }) {
+			await page.goto(web);
+			await add(page, [narrated, ...narration]);
+			await says(page, "Make the text follow the voice");
+			const file = dialog(page).getByLabel("I already have the Honomiya file");
+			await picture("sync file");
+
+			await file.setInputFiles({ ...syncedText, buffer: Buffer.from("{}") });
+			await says(page, "is not the file that Honomiya makes");
+			const ofAnother = JSON.parse(syncedText.buffer.toString());
+			ofAnother.sources.ebook.sha256 = "0".repeat(64);
+			await file.setInputFiles({
+				...syncedText,
+				buffer: Buffer.from(JSON.stringify(ofAnother)),
+			});
+			await says(page, "is for another book");
+			await picture("sync file of another");
+			await press(page, "Not now");
+
+			// From the open book, which goes on where it is until it is asked.
+			await waitForBook(page);
+			await showMenu(page);
+			await header(page, "Sync text and audio").click();
+			assert(
+				!(await dialog(page).getByRole("alert").count()),
+				"It still complains about the last file",
+			);
+			await file.setInputFiles(syncedText);
+			await says(page, "The text now follows the voice");
+			await press(page, "Read & Listen");
+			await page
+				.locator(".read-listen-player-dock")
+				.getByRole("button", { name: "Play", exact: true })
+				.click();
+			await follows(page, "1章の2番目");
+
+			// It is kept, as if it had been synchronized here.
+			await page.reload();
+			await waitForBook(page);
+			await showMenu(page);
+			await header(page, "Read & Listen").waitFor();
 		},
 	},
 	{

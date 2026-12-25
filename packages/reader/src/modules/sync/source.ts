@@ -56,6 +56,11 @@ export interface SyncSource {
 	/** Stops it, or forgets how it ended. */
 	cancel(bookId: string): void;
 	forecast?(bookId: string): Promise<SyncForecast>;
+	/**
+	 * Takes what Honomiya made somewhere else, and then the book is done. Answers
+	 * what is wrong with the file, in words, if it is of no use for this book.
+	 */
+	addFile?(bookId: string, file: File): Promise<string | undefined>;
 }
 
 export class SyncError extends Error {

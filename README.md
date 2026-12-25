@@ -14,9 +14,9 @@ bun run dev      # http://localhost:3200
 
 Drop some books on the page: they stay on a shelf, with the page you are on, and
 what you read is counted in the statistics. Drop an audiobook on its book to
-listen to it there, and press **Sync** for the text to follow the voice; the
-`.honomiya.alignment.json` that [Honomiya](https://github.com/Natsume-197/Honomiya)
-makes works too. Nothing leaves the device. Built and served over https (or on `localhost`)
+listen to it there, and press **Sync** for the text to follow the voice. If you
+already synced it with [Honomiya](https://github.com/Natsume-197/Honomiya), add its
+`.honomiya.alignment.json` in that same window. Nothing leaves the device. Built and served over https (or on `localhost`)
 it can be installed as an app, and it opens without a connection.
 
 Syncing needs the models that understand each language, which the web serves

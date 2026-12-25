@@ -1,3 +1,4 @@
+import { m } from "../../i18n/paraglide/messages";
 import type { LibraryPlace } from "../library/place";
 import {
 	SyncError,
@@ -115,6 +116,22 @@ export function deviceSync({
 		}
 	};
 
+	/** Stops it, and leaves nothing to go on from. */
+	const forget = (bookId: string) => {
+		running.get(bookId)?.abort();
+		running.delete(bookId);
+		void store
+			.jobs()
+			.then((jobs) =>
+				Promise.all(
+					jobs
+						.filter((job) => job.bookId === bookId)
+						.map(({ token }) => store.remove(token)),
+				),
+			)
+			.catch(console.error);
+	};
+
 	void store.jobs().then(
 		(jobs) => {
 			for (const job of jobs) {
@@ -136,22 +153,39 @@ export function deviceSync({
 		start: (bookId) => void run(bookId),
 		cancel(bookId) {
 			if (states.get(bookId)?.status === "done") return set(bookId, undefined);
-			running.get(bookId)?.abort();
-			running.delete(bookId);
+			forget(bookId);
 			tell(bookId);
-			void store
-				.jobs()
-				.then((jobs) =>
-					Promise.all(
-						jobs
-							.filter((job) => job.bookId === bookId)
-							.map(({ token }) => store.remove(token)),
-					),
-				)
-				.catch(console.error);
 		},
 		forecast: async (bookId) =>
 			(await import("./device-job")).forecast(place, bookId, modelsUrl),
+		async addFile(bookId, file) {
+			const before = states.get(bookId);
+			// Said before it is kept: an open book waits for it to be done.
+			tell(bookId, { status: "running", step: "download", share: 0 });
+			try {
+				const { addAudio } = await import("../library/add-audio");
+				const books = (await place.list()).filter(({ id }) => id === bookId);
+				const { problems } = await addAudio({
+					place,
+					audio: [],
+					texts: [file],
+					books,
+					into: books[0],
+					choose: async () => undefined,
+					unsupported: (name) => m["sync.file_unknown"]({ name }),
+				});
+				if (problems.length) {
+					tell(bookId, before);
+					return problems.join(" ");
+				}
+				forget(bookId);
+				tell(bookId, { status: "done" });
+			} catch (error) {
+				console.error(error);
+				tell(bookId, before);
+				return m["library.unreadable"](file);
+			}
+		},
 	};
 }
 

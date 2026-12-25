@@ -1,12 +1,14 @@
 import { Button } from "@reader/ui/components/button";
 import { Modal } from "@reader/ui/components/modal";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
 	type CSSProperties,
 	type ReactNode,
+	useId,
 	useSyncExternalStore,
 } from "react";
 import { m } from "../../i18n/paraglide/messages";
+import { FileInput } from "../library/file-picker";
 import { SharedQueryClient } from "../shared-query-client";
 import { percent, roughSize, roughTime } from "./rough-time";
 import type { SyncForecast, SyncProblem, SyncSource } from "./source";
@@ -51,8 +53,23 @@ function Dialog({
 		// What was downloaded, or the audio of the book, may be others now.
 		gcTime: 0,
 	});
+	const adding = useMutation({
+		mutationFn: async (file: File) => source.addFile?.(bookId, file),
+		networkMode: "always",
+	});
+	const close = () => {
+		adding.reset();
+		onClose();
+	};
 	const start = (label: string) => (
-		<Button size="lg" disabled={isPending} onClick={() => source.start(bookId)}>
+		<Button
+			size="lg"
+			disabled={isPending}
+			onClick={() => {
+				adding.reset();
+				source.start(bookId);
+			}}
+		>
 			{label}
 		</Button>
 	);
@@ -127,17 +144,22 @@ function Dialog({
 		);
 		footer = (
 			<>
-				<Button variant="ghost" size="lg" onClick={onClose}>
+				<Button variant="ghost" size="lg" onClick={close}>
 					{m["sync.later"]()}
 				</Button>
 				{start(m["sync.start"]())}
 			</>
 		);
 	}
+	const canAddFile =
+		source.addFile &&
+		(!state || state.status === "failed") &&
+		// Made of pages, it has nothing for a file to point at.
+		(state?.problem ?? forecast?.problem) !== "text";
 	return (
 		<Modal
 			open={Boolean(bookId)}
-			onOpenChange={(open) => !open && onClose()}
+			onOpenChange={(open) => !open && close()}
 			title={title}
 			footer={footer}
 			style={style}
@@ -146,9 +168,44 @@ function Dialog({
 			{body && (
 				<div className="flex flex-col gap-3 text-pretty leading-relaxed">
 					{body}
+					{canAddFile && (
+						<AddFile onFile={adding.mutate} problem={adding.data} />
+					)}
 				</div>
 			)}
 		</Modal>
+	);
+}
+
+/** For whoever has already synchronized it with Honomiya, in a terminal. */
+function AddFile({
+	onFile,
+	problem,
+}: {
+	onFile: (file: File) => void;
+	problem: string | undefined;
+}) {
+	const id = useId();
+	return (
+		<>
+			<label
+				htmlFor={id}
+				className="w-fit cursor-pointer rounded-md font-medium underline underline-offset-4 has-focus-visible:ring-3 has-focus-visible:ring-ring/30"
+			>
+				{m["sync.file"]()}
+				<FileInput
+					id={id}
+					className="sr-only"
+					multiple={false}
+					onFiles={([file]) => file && onFile(file)}
+				/>
+			</label>
+			{problem && (
+				<p role="alert" className="text-destructive">
+					{problem}
+				</p>
+			)}
+		</>
 	);
 }
 

@@ -82,6 +82,8 @@
 		"download": "The first time, {size} are downloaded.",
 		"meanwhile": "You can read and listen in the meantime. If you close the page, it will go on from where it was when you come back.",
 		"start": "Sync",
+		"file": "I already have the Honomiya file",
+		"file_unknown": "“{name}” is not the file that Honomiya makes. Its name usually ends in .honomiya.alignment.json.",
 		"later": "Not now",
 		"waiting": "Queued…",
 		"waiting_short": "Waiting to sync",

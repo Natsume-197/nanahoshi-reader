@@ -33,9 +33,9 @@ export function FileInput({
 }: { onFiles: (files: File[]) => void } & ComponentProps<"input">) {
 	return (
 		<input
+			multiple
 			{...props}
 			type="file"
-			multiple
 			onChange={(event) => {
 				const files = [...(event.currentTarget.files ?? [])];
 				// So choosing the same file again counts as a choice.
