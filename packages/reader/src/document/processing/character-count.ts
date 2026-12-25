@@ -1,7 +1,5 @@
 export function isElementGaiji(el: HTMLImageElement) {
-	return Array.from(el.classList).some((className) =>
-		className.includes("gaiji"),
-	);
+	return el.matches('[class*="gaiji"]');
 }
 
 // Covers <img> and SVG <image> (visual pages are commonly svg-wrapped).

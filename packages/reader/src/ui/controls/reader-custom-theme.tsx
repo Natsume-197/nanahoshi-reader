@@ -70,13 +70,13 @@ function hsvToHex({ h, s, v }: HsvColor): string {
 							? [x, 0, chroma]
 							: [chroma, 0, x];
 
-	return `#${[red, green, blue]
-		.map((channel) =>
-			Math.round((channel + match) * 255)
-				.toString(16)
-				.padStart(2, "0"),
-		)
-		.join("")}`;
+	return toHex(
+		[red, green, blue].map((channel) => Math.round((channel + match) * 255)),
+	);
+}
+
+function toHex(channels: number[]): string {
+	return `#${channels.map((it) => it.toString(16).padStart(2, "0")).join("")}`;
 }
 
 function hexToRgbValue(hex: string) {
@@ -97,25 +97,7 @@ function rgbToHex(value: string): string | null {
 	) {
 		return null;
 	}
-	return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
-}
-
-function hexToRGB(h: string, alpha: number) {
-	let r = "0";
-	let g = "0";
-	let b = "0";
-
-	if (h.length === 4) {
-		r = `0x${h[1]}${h[1]}`;
-		g = `0x${h[2]}${h[2]}`;
-		b = `0x${h[3]}${h[3]}`;
-	} else if (h.length === 7) {
-		r = `0x${h[1]}${h[2]}`;
-		g = `0x${h[3]}${h[4]}`;
-		b = `0x${h[5]}${h[6]}`;
-	}
-
-	return `rgba(${+r},${+g},${+b},${alpha})`;
+	return toHex(channels);
 }
 
 function oklchToRgb(lightness: number, chroma: number, hue: number) {
@@ -168,13 +150,11 @@ function getThemeData(referenceObject: ReaderThemeColors): CustomThemeDraft {
 	const result = {} as CustomThemeDraft;
 
 	for (const [key, value] of Object.entries(referenceObject)) {
-		const [r, g, b, a] = parseThemeColor(value);
+		const [red, green, blue, alpha] = parseThemeColor(value);
 
 		result[key as ThemeAttribute] = {
-			hexExpression: `#${r.toString(16).padStart(2, "0")}${g
-				.toString(16)
-				.padStart(2, "0")}${b.toString(16).padStart(2, "0")}`,
-			alphaValue: a ?? 1,
+			hexExpression: toHex([red, green, blue]),
+			alphaValue: alpha,
 			rgbaExpression: value,
 		};
 	}
@@ -477,12 +457,14 @@ export function ReaderCustomThemeDialog({
 	};
 
 	const handleColorValueChange = (attribute: ThemeAttribute, value: string) => {
+		const { alphaValue } = customTheme[attribute];
+		const rgb = hexToRgbValue(value).replaceAll(" ", "");
 		preview({
 			...customTheme,
 			[attribute]: {
 				hexExpression: value,
-				alphaValue: customTheme[attribute].alphaValue,
-				rgbaExpression: hexToRGB(value, customTheme[attribute].alphaValue),
+				alphaValue,
+				rgbaExpression: `rgba(${rgb},${alphaValue})`,
 			},
 		});
 	};

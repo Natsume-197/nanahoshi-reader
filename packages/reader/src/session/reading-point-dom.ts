@@ -2,7 +2,7 @@ import {
 	getCharacterCount,
 	sourceOffsetForCharacterCount,
 } from "../document/processing/character-count";
-import { getParagraphNodes } from "../document/processing/get-paragraph-nodes";
+import { readableNodes } from "../document/processing/readable-nodes";
 import type { ReaderPosition, Section } from "../document/types";
 import { createReaderPositionCore } from "./reader-position";
 
@@ -44,7 +44,7 @@ export function readingPointForSelection(
 	const prefix = root.ownerDocument.createRange();
 	prefix.selectNodeContents(scope.element);
 	prefix.setEnd(range.startContainer, range.startOffset);
-	const count = getParagraphNodes(prefix.cloneContents()).reduce(
+	const count = readableNodes(prefix.cloneContents()).reduce(
 		(sum, node) => sum + getCharacterCount(node),
 		0,
 	);
@@ -63,14 +63,10 @@ export function rangeForReadingPoint(
 	const focus = root.hasAttribute("data-reader-character-start")
 		? (root as HTMLElement)
 		: root.querySelector<HTMLElement>("[data-reader-character-start]");
-	const section = [...sections]
-		.reverse()
-		.find(
-			(section) =>
-				section.startCharacter !== undefined &&
-				section.startCharacter <= position.exploredCharCount &&
-				!section.parentChapter,
-		);
+	const section = sections.findLast(
+		({ parentChapter, startCharacter = Number.POSITIVE_INFINITY }) =>
+			!parentChapter && startCharacter <= position.exploredCharCount,
+	);
 	const element =
 		focus ??
 		(section
@@ -83,7 +79,7 @@ export function rangeForReadingPoint(
 			? Number(focus.dataset.readerCharacterStart)
 			: (section?.startCharacter ?? 0));
 	if (remaining < 0) return undefined;
-	for (const node of getParagraphNodes(element)) {
+	for (const node of readableNodes(element)) {
 		const count = getCharacterCount(node);
 		if (remaining >= count) {
 			remaining -= count;

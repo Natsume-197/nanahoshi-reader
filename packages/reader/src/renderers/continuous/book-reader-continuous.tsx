@@ -29,11 +29,8 @@ import {
 	buildReaderStyle,
 } from "../shared/reader-style";
 import { routeReaderTap } from "../shared/reader-tap";
-import { CharacterStatsCalculator } from "./character-stats-calculator";
-import {
-	horizontalMouseWheel,
-	PageManagerContinuous,
-} from "./continuous-primitives";
+import { CharacterCounter } from "./character-counter";
+import { scrollPage, wheelThroughLines } from "./page-scroll";
 
 export type { SectionWithProgress } from "../../document/types";
 export type { BookReaderApi } from "../../reader-contract";
@@ -45,8 +42,7 @@ interface BookReaderContinuousProps extends BaseReaderProps {
 }
 
 interface ReaderInternals {
-	calculator?: CharacterStatsCalculator;
-	pageManager?: PageManagerContinuous;
+	counter?: CharacterCounter;
 	scrollAdjustment: number;
 	prevIntendedCharCount: number;
 	isProgrammaticScroll: boolean;
@@ -138,7 +134,7 @@ export function BookReaderContinuous({
 	};
 	const textSession = createTextReaderSession({
 		sections,
-		getCharacterCount: () => internalsRef.current.calculator?.charCount ?? 0,
+		getCharacterCount: () => internalsRef.current.counter?.charCount ?? 0,
 	});
 
 	const onPositionChangeRef = useRef(onPositionChange);
@@ -222,10 +218,10 @@ export function BookReaderContinuous({
 	 * person's. Nothing moves when the book is already there, and then no event
 	 * arrives: a mark left waiting would swallow the person's next jump.
 	 */
-	const scrollProgrammatically = (scroll: () => void) => {
+	const scrollProgrammatically = (position: number) => {
 		const scrollEl = getScrollContainer();
 		const { scrollLeft, scrollTop } = scrollEl;
-		scroll();
+		scrollEl.scrollTo({ [verticalMode ? "left" : "top"]: position });
 		if (
 			scrollEl.scrollLeft !== scrollLeft ||
 			scrollEl.scrollTop !== scrollTop
@@ -238,16 +234,12 @@ export function BookReaderContinuous({
 	// Only restore when the saved character actually left the reading edge.
 	const restoreIntendedPos = () => {
 		const s = internalsRef.current;
-		if (!s.calculator || !s.pageManager) return;
-		if (
-			s.calculator.calcPreciseExploredCharCount() === s.prevIntendedCharCount
-		) {
+		if (!s.counter) return;
+		if (s.counter.countRead() === s.prevIntendedCharCount) {
 			return;
 		}
-		const target = s.calculator.getReadingEdgeScrollPos(
-			s.prevIntendedCharCount,
-		);
-		scrollProgrammatically(() => s.pageManager?.scrollTo(target));
+		const target = s.counter.scrollOf(s.prevIntendedCharCount);
+		scrollProgrammatically(target);
 	};
 
 	// Re-measures are committed; lift the dirty window on the next frame so
@@ -270,16 +262,10 @@ export function BookReaderContinuous({
 			const rect = elm.getBoundingClientRect();
 
 			const margin = livePropsRef.current.firstDimensionMargin || 0;
-			entry.progress = verticalMode
-				? (Math.min(
-						Math.max(rect.right + margin - getViewportWidth(), 0),
-						rect.width,
-					) /
-						(rect.width || 1)) *
-					100
-				: (Math.abs(Math.min(Math.max(rect.top - margin, -rect.height), 0)) /
-						(rect.height || 1)) *
-					100;
+			const [gone, size] = verticalMode
+				? [rect.right + margin - getViewportWidth(), rect.width]
+				: [margin - rect.top, rect.height];
+			entry.progress = size && Math.min(1, Math.max(0, gone / size)) * 100;
 
 			s.sectionData.set(ref, entry);
 		}
@@ -329,7 +315,7 @@ export function BookReaderContinuous({
 		contentEl.style.height = column;
 		contentEl.style.marginTop = `${verticalInset}px`;
 		contentEl.style.marginBottom = `${verticalInset}px`;
-		contentEl.style.setProperty("--book-content-child-height", column);
+		contentEl.style.setProperty("--book-page-height", column);
 		// Vertical mode reads along the horizontal axis; the vertical axis must
 		// stay pinned at 0. `overflow-y: hidden` only hides the scrollbar — it
 		// does not clear a residual vertical offset carried over from horizontal
@@ -369,7 +355,7 @@ export function BookReaderContinuous({
 
 	const readPosition = (charCount: number): ReaderPosition | undefined => {
 		const s = internalsRef.current;
-		if (!s.calculator) return undefined;
+		if (!s.counter) return undefined;
 		const offset = verticalMode
 			? getScrollContainer().scrollLeft
 			: getScrollContainer().scrollTop;
@@ -381,22 +367,20 @@ export function BookReaderContinuous({
 	const exactScrollFor = (position: ReaderPosition) => {
 		const s = internalsRef.current;
 		const offset = verticalMode ? position.scrollX : position.scrollY;
-		if (offset === undefined || !Number.isFinite(offset) || !s.calculator) {
+		if (offset === undefined || !Number.isFinite(offset) || !s.counter) {
 			return undefined;
 		}
 		// Validate with the same character-level measurement used when saving.
 		// Paragraph-end counts cannot validate a position inside a paragraph.
-		const exact = verticalMode ? { left: offset } : { top: offset };
-		scrollProgrammatically(() => getScrollContainer().scrollTo(exact));
-		return s.calculator.calcPreciseExploredCharCount() ===
-			position.exploredCharCount
-			? exact
+		scrollProgrammatically(offset);
+		return s.counter.countRead() === position.exploredCharCount
+			? offset
 			: undefined;
 	};
 
 	const scrollToReadingPos = (position: ReaderPosition) => {
 		const s = internalsRef.current;
-		if (!s.calculator || !s.pageManager) return;
+		if (!s.counter) return;
 		// Explicit navigation supersedes scroll observations still waiting to
 		// commit; a following resize must restore this destination.
 		clearTimeout(s.preciseScrollTimer);
@@ -407,10 +391,10 @@ export function BookReaderContinuous({
 		// the saved character. The chapter locator is a cross-layout fallback,
 		// not a replacement for a valid exact coordinate.
 		const exact = exactScrollFor(position);
-		const restorePlan = textSession.planRestore(position, Boolean(exact));
-		if (restorePlan.useExactCoordinate && exact) {
+		const restorePlan = textSession.planRestore(position, exact !== undefined);
+		if (restorePlan.useExactCoordinate && exact !== undefined) {
 			s.prevIntendedCharCount = restorePlan.exploredCharCount;
-			scrollProgrammatically(() => getScrollContainer().scrollTo(exact));
+			scrollProgrammatically(exact);
 			return;
 		}
 		const exploredCharCount = restorePlan.exploredCharCount;
@@ -423,14 +407,13 @@ export function BookReaderContinuous({
 		// Horizontal text begins at scroll zero. A vertical strip can start
 		// at a positive offset inside a horizontal route scroller.
 		if (!exploredCharCount && !verticalMode) {
-			scrollProgrammatically(() => s.pageManager?.scrollTo(0));
+			scrollProgrammatically(0);
 			return;
 		}
 
 		// Otherwise the stored offset is meaningless: anchor the paragraph at the
 		// reading edge by char count.
-		const target = s.calculator.getReadingEdgeScrollPos(exploredCharCount);
-		scrollProgrammatically(() => s.pageManager?.scrollTo(target));
+		scrollProgrammatically(s.counter.scrollOf(exploredCharCount));
 	};
 
 	const resolveTextAnchor = (anchor: ReaderTextAnchor) => {
@@ -466,7 +449,7 @@ export function BookReaderContinuous({
 
 		// Set the book HTML imperatively, outside React reconciliation: with
 		// dangerouslySetInnerHTML React 19 re-sets innerHTML when the {__html}
-		// wrapper identity changes, which detaches the nodes the calculator
+		// wrapper identity changes, which detaches the nodes the counter
 		// measures and forces every image to reload on each re-render.
 		contentEl.innerHTML = htmlContent;
 
@@ -488,21 +471,13 @@ export function BookReaderContinuous({
 						return;
 					}
 					applyVerticalReadingHeight();
-					const margin = livePropsRef.current.firstDimensionMargin || 0;
-					s.pageManager = new PageManagerContinuous(
-						verticalMode,
-						margin,
-						scrollEl,
-					);
 					refitImages();
-					const target = calculator.getReadingEdgeScrollPos(
-						s.prevIntendedCharCount,
-					);
-					scrollProgrammatically(() => s.pageManager?.scrollTo(target));
-					calculator.invalidateParagraphPositions();
+					const target = counter.scrollOf(s.prevIntendedCharCount);
+					scrollProgrammatically(target);
+					counter.forgetMeasures();
 					const measured =
 						!verticalMode ||
-						(await calculator.updateParagraphPosCooperative(
+						(await counter.measureInSteps(
 							undefined,
 							() =>
 								cancelled ||
@@ -539,7 +514,7 @@ export function BookReaderContinuous({
 			scrollbarTrackColor: getReaderScrollbarTrackColor(theme),
 		});
 
-		const calculator = new CharacterStatsCalculator(
+		const counter = new CharacterCounter(
 			contentEl,
 			verticalMode ? "vertical" : "horizontal",
 			verticalMode ? "rtl" : "ltr",
@@ -547,13 +522,7 @@ export function BookReaderContinuous({
 			document,
 			true,
 		);
-		const pageManager = new PageManagerContinuous(
-			verticalMode,
-			firstDimensionMargin || 0,
-			scrollEl,
-		);
-		s.calculator = calculator;
-		s.pageManager = pageManager;
+		s.counter = counter;
 
 		const handleContentClick = (event: MouseEvent) =>
 			routeReaderTap(event, {
@@ -571,10 +540,10 @@ export function BookReaderContinuous({
 			const revision = ++s.layoutRevision;
 			s.recalcTimer = setTimeout(async () => {
 				if (cancelled) return;
-				calculator.invalidateParagraphPositions();
+				counter.forgetMeasures();
 				const measured =
 					!verticalMode ||
-					(await calculator.updateParagraphPosCooperative(
+					(await counter.measureInSteps(
 						undefined,
 						() => cancelled || revision !== s.layoutRevision,
 					));
@@ -582,7 +551,7 @@ export function BookReaderContinuous({
 				if (restorePosition) {
 					restoreIntendedPos();
 				} else {
-					s.prevIntendedCharCount = calculator.calcPreciseExploredCharCount();
+					s.prevIntendedCharCount = counter.countRead();
 				}
 				s.uncommittedUserPosition = false;
 				reportIntendedPosition();
@@ -596,8 +565,7 @@ export function BookReaderContinuous({
 		};
 		s.scheduleRecalc = scheduleRecalc;
 		contentEl.addEventListener("load", handleResourceLoad, true);
-		const handleSectionVisibility = () =>
-			calculator.invalidateParagraphPositions();
+		const handleSectionVisibility = () => counter.forgetMeasures();
 		contentEl.addEventListener(
 			"contentvisibilityautostatechange",
 			handleSectionVisibility,
@@ -605,7 +573,15 @@ export function BookReaderContinuous({
 		);
 
 		// Vertical mode: translate vertical wheel into horizontal page scroll
-		const scrollFn = horizontalMouseWheel(4, scrollEl, requestAnimationFrame);
+		const turnPage = (direction: 1 | -1) =>
+			scrollPage(
+				scrollEl,
+				verticalMode,
+				livePropsRef.current.firstDimensionMargin || 0,
+				direction,
+			);
+
+		const scrollFn = wheelThroughLines(scrollEl, requestAnimationFrame);
 		const handleWheel = (ev: WheelEvent) => {
 			if (navigationBlockedRef.current) return;
 			markUserInputPending();
@@ -663,10 +639,7 @@ export function BookReaderContinuous({
 				startupFrame = requestAnimationFrame(async () => {
 					const stale = () => cancelled || revision !== s.layoutRevision;
 					if (stale()) return;
-					const measured = await calculator.updateParagraphPosCooperative(
-						undefined,
-						stale,
-					);
+					const measured = await counter.measureInSteps(undefined, stale);
 					if (measured && !stale()) updateSectionProgress();
 				});
 			});
@@ -677,8 +650,8 @@ export function BookReaderContinuous({
 		});
 
 		apiRef({
-			nextPage: () => s.pageManager?.nextPage(),
-			prevPage: () => s.pageManager?.prevPage(),
+			nextPage: () => turnPage(1),
+			prevPage: () => turnPage(-1),
 			navigateToSection,
 			navigateToTextAnchor,
 			resolveTextAnchor,
@@ -687,13 +660,13 @@ export function BookReaderContinuous({
 			// slowly move the saved position on every viewport or font change.
 			getPosition: (options) => {
 				if (options?.manualBookmark)
-					return textSession.positionFor(calculator.calcBookmarkCharCount());
+					return textSession.positionFor(counter.countReadForBookmark());
 				if (
 					s.uncommittedUserPosition &&
 					!s.layoutDirty &&
 					!s.isProgrammaticScroll
 				) {
-					s.prevIntendedCharCount = calculator.calcPreciseExploredCharCount();
+					s.prevIntendedCharCount = counter.countRead();
 					s.uncommittedUserPosition = false;
 				}
 				return readPosition(s.prevIntendedCharCount);
@@ -829,8 +802,8 @@ export function BookReaderContinuous({
 			s.preciseScrollTimer = setTimeout(
 				() => {
 					s.preciseScrollTimer = undefined;
-					if (!s.calculator || s.isProgrammaticScroll || s.layoutDirty) return;
-					const precise = s.calculator.calcPreciseExploredCharCount();
+					if (!s.counter || s.isProgrammaticScroll || s.layoutDirty) return;
+					const precise = s.counter.countRead();
 					s.prevIntendedCharCount = precise;
 					s.uncommittedUserPosition = false;
 					const position = readPosition(precise);
@@ -862,7 +835,7 @@ export function BookReaderContinuous({
 		clearTimeout(s.resizeTimer);
 		s.resizeTimer = setTimeout(() => {
 			requestAnimationFrame(() => {
-				if (!s.calculator || !s.pageManager) return;
+				if (!s.counter) return;
 				applyVerticalReadingHeight();
 				refitImages();
 				s.scheduleRecalc?.(autoPositionOnResize && !s.uncommittedUserPosition);
@@ -903,7 +876,7 @@ export function BookReaderContinuous({
 			// split view) a taller cap lets images overflow the column and the
 			// page scroll on touch. applyVerticalReadingHeight keeps this in sync
 			// on resize; readerColumnHeight is the single source for the value.
-			"--book-content-child-height": childHeight,
+			"--book-page-height": childHeight,
 		} as CSSProperties),
 	};
 

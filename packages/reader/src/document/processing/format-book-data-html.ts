@@ -1,6 +1,6 @@
 import { BOOK_SANITIZE_VERSION, type ReaderBookData } from "../types";
 import { isElementGaiji } from "./character-count";
-import { parseCssRules } from "./css-parser";
+import { readStyleRules } from "./css-rules";
 import {
 	fitImageWidth,
 	getImageDimensions,
@@ -141,7 +141,7 @@ export function buildAxisPinnedMatchers(
 	document: Document,
 ): AxisPinnedMatchers {
 	const probe = document.createElement("div");
-	const rules = parseCssRules(styleSheet);
+	const rules = readStyleRules(styleSheet);
 
 	const buildMatcher = (property: RegExp) => {
 		const selectors = rules

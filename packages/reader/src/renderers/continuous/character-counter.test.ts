@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import { CharacterStatsCalculator } from "./character-stats-calculator";
+import { CharacterCounter } from "./character-counter";
 
 let dom: JSDOM;
 
@@ -85,7 +85,7 @@ describe("precise reader positions", () => {
 				"scheduler",
 			);
 			try {
-				const calculator = new CharacterStatsCalculator(
+				const counter = new CharacterCounter(
 					book,
 					vertical ? "vertical" : "horizontal",
 					vertical ? "rtl" : "ltr",
@@ -93,9 +93,7 @@ describe("precise reader positions", () => {
 					document,
 				);
 				const targets = [0, 10, 11, 30, 500, 9999, 15000, 30000];
-				const live = targets.map((target) =>
-					calculator.getCharCountByScrollPos(target),
-				);
+				const live = targets.map((target) => counter.countAtScroll(target));
 				expect(live.slice(0, 4)).toEqual([1, 2, 2, 4]);
 				expect(measure.mock.calls.length).toBeLessThan(200);
 				// Scroll between batches: viewport-relative rects move, but their
@@ -108,14 +106,14 @@ describe("precise reader positions", () => {
 						},
 					},
 				});
-				expect(await calculator.updateParagraphPosCooperative()).toBe(true);
-				expect(
-					targets.map((target) => calculator.getCharCountByScrollPos(target)),
-				).toEqual(live);
+				expect(await counter.measureInSteps()).toBe(true);
+				expect(targets.map((target) => counter.countAtScroll(target))).toEqual(
+					live,
+				);
 				geometryScale = 2;
-				calculator.invalidateParagraphPositions();
+				counter.forgetMeasures();
 				measure.mockClear();
-				const fresh = new CharacterStatsCalculator(
+				const fresh = new CharacterCounter(
 					book,
 					vertical ? "vertical" : "horizontal",
 					vertical ? "rtl" : "ltr",
@@ -123,11 +121,11 @@ describe("precise reader positions", () => {
 					document,
 				);
 				const afterReflow = targets.map((target) =>
-					calculator.getCharCountByScrollPos(target),
+					counter.countAtScroll(target),
 				);
 				expect(afterReflow).not.toEqual(live);
 				expect(afterReflow).toEqual(
-					targets.map((target) => fresh.getCharCountByScrollPos(target)),
+					targets.map((target) => fresh.countAtScroll(target)),
 				);
 				expect(measure.mock.calls.length).toBeLessThan(400);
 				geometryScale = 1;
@@ -140,15 +138,12 @@ describe("precise reader positions", () => {
 						},
 					},
 				});
-				expect(
-					await calculator.updateParagraphPosCooperative(
-						undefined,
-						() => cancelled,
-					),
-				).toBe(false);
-				expect(
-					targets.map((target) => calculator.getCharCountByScrollPos(target)),
-				).toEqual(live);
+				expect(await counter.measureInSteps(undefined, () => cancelled)).toBe(
+					false,
+				);
+				expect(targets.map((target) => counter.countAtScroll(target))).toEqual(
+					live,
+				);
 			} finally {
 				measure.mockRestore();
 				scroller.remove();
@@ -197,7 +192,7 @@ describe("precise reader positions", () => {
 			} as DOMRect;
 		});
 		try {
-			const calculator = new CharacterStatsCalculator(
+			const counter = new CharacterCounter(
 				book,
 				"horizontal",
 				"ltr",
@@ -205,7 +200,7 @@ describe("precise reader positions", () => {
 				document,
 				true,
 			);
-			expect(calculator.getCharCountByScrollPos(3050)).toBe(60);
+			expect(counter.countAtScroll(3050)).toBe(60);
 			expect(measure.mock.calls.length).toBeLessThan(3);
 		} finally {
 			measure.mockRestore();
@@ -220,7 +215,7 @@ describe("precise reader positions", () => {
 			configurable: true,
 			value: () => ({ offsetNode: text, offset: 5 }),
 		});
-		const calculator = new CharacterStatsCalculator(
+		const counter = new CharacterCounter(
 			book,
 			"horizontal",
 			"ltr",
@@ -228,8 +223,8 @@ describe("precise reader positions", () => {
 			dom.window.document,
 		);
 
-		expect(calculator.calcPreciseExploredCharCount()).toBe(2);
-		expect(calculator.getScrollPosForCharCount(2, 0)).toBe(50);
+		expect(counter.countRead()).toBe(2);
+		expect(counter.scrollOf(2)).toBe(50);
 	});
 
 	test("keeps a short first line instead of sampling the following sentence", () => {
@@ -246,16 +241,16 @@ describe("precise reader positions", () => {
 					: { offsetNode: book.lastChild?.firstChild, offset: 0 },
 		});
 		try {
-			const calculator = new CharacterStatsCalculator(
+			const counter = new CharacterCounter(
 				book,
 				"horizontal",
 				"ltr",
 				book,
 				document,
 			);
-			const saved = calculator.calcPreciseExploredCharCount();
+			const saved = counter.countRead();
 			expect(saved).toBe(0);
-			expect(calculator.getReadingEdgeScrollPos(saved)).toBe(0);
+			expect(counter.scrollOf(saved)).toBe(0);
 		} finally {
 			book.remove();
 		}
@@ -295,14 +290,14 @@ describe("precise reader positions", () => {
 			};
 		});
 		try {
-			const calculator = new CharacterStatsCalculator(
+			const counter = new CharacterCounter(
 				book,
 				"vertical",
 				"ltr",
 				book,
 				document,
 			);
-			expect(calculator.calcPreciseExploredCharCount()).toBe("Opening".length);
+			expect(counter.countRead()).toBe("Opening".length);
 		} finally {
 			measure.mockRestore();
 			book.remove();
@@ -330,14 +325,14 @@ describe("precise reader positions", () => {
 			},
 		});
 		try {
-			const calculator = new CharacterStatsCalculator(
+			const counter = new CharacterCounter(
 				book,
 				"horizontal",
 				"ltr",
 				book,
 				document,
 			);
-			expect(calculator.calcPreciseExploredCharCount()).toBe(0);
+			expect(counter.countRead()).toBe(0);
 			expect(trigger.style.pointerEvents).toBe("");
 		} finally {
 			book.remove();
@@ -384,7 +379,7 @@ describe("precise reader positions", () => {
 		const caret = spyOn(document, "caretPositionFromPoint" as keyof Document);
 		const styles = spyOn(book.style, "setProperty");
 		try {
-			const calculator = new CharacterStatsCalculator(
+			const counter = new CharacterCounter(
 				book,
 				"horizontal",
 				"ltr",
@@ -392,22 +387,22 @@ describe("precise reader positions", () => {
 				document,
 				true,
 			);
-			expect(calculator.calcPreciseExploredCharCount()).toBe(10);
+			expect(counter.countRead()).toBe(10);
 			const reads = geometry.mock.calls.length;
 			for (let offset = 25; offset < 40; offset++) {
 				scroller.scrollTop = offset;
-				expect(calculator.calcPreciseExploredCharCount()).toBe(10);
+				expect(counter.countRead()).toBe(10);
 			}
 			expect(geometry.mock.calls.length).toBe(reads);
 			scroller.scrollTop = 40;
-			expect(calculator.calcPreciseExploredCharCount()).toBe(20);
+			expect(counter.countRead()).toBe(20);
 			scroller.scrollTop = 24;
-			expect(calculator.calcPreciseExploredCharCount()).toBe(10);
+			expect(counter.countRead()).toBe(10);
 			expect(caret).not.toHaveBeenCalled();
 			expect(styles).not.toHaveBeenCalled();
 			lineHeight = 40;
-			calculator.updateParagraphPos(scroller.scrollTop);
-			expect(calculator.calcPreciseExploredCharCount()).toBe(0);
+			counter.measure(scroller.scrollTop);
+			expect(counter.countRead()).toBe(0);
 		} finally {
 			geometry.mockRestore();
 			caret.mockRestore();
@@ -449,7 +444,7 @@ describe("precise reader positions", () => {
 			// EPUB case: hit-testing the edge itself does not land on its pixels.
 			value: () => [],
 		});
-		const calculator = new CharacterStatsCalculator(
+		const counter = new CharacterCounter(
 			book,
 			"horizontal",
 			"ltr",
@@ -457,8 +452,8 @@ describe("precise reader positions", () => {
 			dom.window.document,
 		);
 
-		expect(calculator.calcPreciseExploredCharCount()).toBe(1);
-		expect(calculator.getScrollPosForCharCount(1, 0)).toBe(100);
+		expect(counter.countRead()).toBe(1);
+		expect(counter.scrollOf(1)).toBe(100);
 	});
 });
 
@@ -497,14 +492,14 @@ for (const vertical of [false, true]) {
 			} as DOMRect;
 		});
 		try {
-			const calculator = new CharacterStatsCalculator(
+			const counter = new CharacterCounter(
 				book,
 				vertical ? "vertical" : "horizontal",
 				vertical ? "rtl" : "ltr",
 				scroller,
 				dom.window.document,
 			);
-			expect(calculator.calcBookmarkCharCount()).toBe(4);
+			expect(counter.countReadForBookmark()).toBe(4);
 		} finally {
 			geometry.mockRestore();
 			viewport.mockRestore();

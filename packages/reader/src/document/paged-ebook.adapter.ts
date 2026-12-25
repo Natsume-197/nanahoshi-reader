@@ -1,5 +1,5 @@
 import type { EbookDocument } from "@nanahoshi/parser";
-import { formatStyleSheet } from "./processing/format-style-sheet";
+import { bookStyleSheet } from "./processing/book-style-sheet";
 import { recountBookData } from "./processing/recount-book-data";
 import { sanitizeStoredBookHtml } from "./processing/sanitize-html";
 import {
@@ -101,7 +101,7 @@ export async function adaptPagedEbook(
 			title: ebook.metadata.title.trim() || fallbackTitle,
 			language: normalizeLanguage(ebook.metadata.language) || "ja",
 			elementHtml: sanitizeStoredBookHtml(root).innerHTML,
-			styleSheet: formatStyleSheet(COMIC_STYLES, ".book-content"),
+			styleSheet: bookStyleSheet(COMIC_STYLES, ".book-content"),
 			blobs,
 			characters: 0,
 			sections,

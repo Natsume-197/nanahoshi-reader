@@ -932,7 +932,7 @@ export function ReaderScreen({
 				/>
 			)}
 			<FocusReaderScrollContainer containerRef={readerSurfaceRef} />
-			{/* biome-ignore lint/security/noDangerouslySetInnerHtml: book stylesheet sanitized by formatStyleSheet */}
+			{/* biome-ignore lint/security/noDangerouslySetInnerHtml: book stylesheet sanitized by bookStyleSheet */}
 			<style dangerouslySetInnerHTML={styleSheetHtml} />
 			<div
 				className="contents"

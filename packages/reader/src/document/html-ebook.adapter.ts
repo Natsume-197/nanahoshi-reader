@@ -4,7 +4,7 @@ import type {
 	HtmlNavigationItem,
 } from "@nanahoshi/parser";
 import { classifyContentForm } from "./content-form";
-import { formatStyleSheet } from "./processing/format-style-sheet";
+import { bookStyleSheet } from "./processing/book-style-sheet";
 import { mapConcurrent } from "./processing/map-concurrent";
 import { recountBookData } from "./processing/recount-book-data";
 import { sanitizeStoredBookHtml } from "./processing/sanitize-html";
@@ -232,7 +232,7 @@ export async function adaptHtmlEbook(
 			title: ebook.metadata.title.trim() || fallbackTitle,
 			language: normalizeLanguage(ebook.metadata.language) || "ja",
 			elementHtml: sanitizeStoredBookHtml(root).innerHTML,
-			styleSheet: formatStyleSheet([...styles].join("\n"), ".book-content"),
+			styleSheet: bookStyleSheet([...styles].join("\n"), ".book-content"),
 			blobs,
 			characters: 0,
 			sections,
@@ -340,7 +340,7 @@ export async function adaptHtmlSection(
 	return {
 		reference: wrapper.id,
 		elementHtml: sanitizeStoredBookHtml(wrapper).outerHTML,
-		styleSheet: formatStyleSheet(styles.join("\n"), ".book-content"),
+		styleSheet: bookStyleSheet(styles.join("\n"), ".book-content"),
 		blobs,
 	};
 }
@@ -440,10 +440,10 @@ async function resourceToDataUrl(
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
+	const reader = new FileReader();
 	return new Promise((resolve, reject) => {
-		const reader = new FileReader();
-		reader.onload = () => resolve(String(reader.result));
-		reader.onerror = () => reject(reader.error);
+		reader.onloadend = () =>
+			reader.error ? reject(reader.error) : resolve(String(reader.result));
 		reader.readAsDataURL(blob);
 	});
 }

@@ -178,7 +178,7 @@ export function useBookLoader({
 
 						// Formatting does not depend on progress, so it overlaps that request.
 						// Mirrors the max-height caps in reader.css (100vh, and
-						// --book-content-child-height in vertical mode).
+						// --book-page-height in vertical mode).
 						const imageFitHeight = readerColumnHeight(
 							readerSettings.writingMode === "vertical-rl",
 							readerSettings.secondDimensionMaxValue,

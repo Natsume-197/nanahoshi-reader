@@ -1,28 +1,27 @@
-import { binarySearchNoNegative } from "../../document/processing/binary-search";
 import {
 	countTextCharactersBeforeOffset,
 	getCharacterCount,
 	isNodeImage,
 	sourceOffsetForCharacterCount,
 } from "../../document/processing/character-count";
-import { getParagraphNodes } from "../../document/processing/get-paragraph-nodes";
-import { getNodeBoundingRect } from "../../document/processing/range-util";
-import { formatPos } from "./continuous-primitives";
+import { readableNodes } from "../../document/processing/readable-nodes";
+import { searchSorted } from "../../document/processing/search-sorted";
 
-export class CharacterStatsCalculator {
+/**
+ * Tells how many characters are read by what is on the screen, and where on the
+ * page each one is. With a "vertical" axis the text goes on to the sides, and
+ * with a "horizontal" one it goes on down.
+ */
+export class CharacterCounter {
+	/** Characters of the whole text. */
 	readonly charCount: number;
-
-	readonly accumulatedCharCount: number[];
-
-	readonly paragraphPos: number[];
-
-	private readonly paragraphs: Node[];
-
-	private readonly nodeStartCharacters = new Map<Node, number>();
-
-	private paragraphPosToAccCharCount = new Map<number, number>();
-	private hasParagraphPositions = false;
-	private readonly sectionParagraphs: {
+	private readonly nodes: Node[];
+	private readonly starts = new Map<Node, number>();
+	/** Characters read when each node ends. */
+	private readonly ends: number[] = [];
+	/** Where to scroll to finish each node, while the page does not change. */
+	private measures?: { ends: number[]; countAt: Map<number, number> };
+	private readonly sectionNodes: {
 		element: Element;
 		start: number;
 		end: number;
@@ -31,187 +30,134 @@ export class CharacterStatsCalculator {
 	private readingLine?: { from: number; to: number; character: number };
 
 	constructor(
-		public readonly containerEl: HTMLElement,
+		private readonly content: HTMLElement,
 		private readonly axis: "horizontal" | "vertical",
-		public readonly direction: "ltr" | "rtl",
+		private readonly direction: "ltr" | "rtl",
 		private readonly scrollEl: HTMLElement,
 		private readonly document: Document,
 		private readonly useHorizontalLineGeometry = false,
 	) {
-		this.paragraphs = getParagraphNodes(containerEl);
-
-		this.paragraphPos = Array(this.paragraphs.length);
-		this.accumulatedCharCount = [];
-		let exploredCharCount = 0;
-		for (const node of this.paragraphs) {
-			this.nodeStartCharacters.set(node, exploredCharCount);
-			exploredCharCount += getCharacterCount(node);
-			this.accumulatedCharCount.push(exploredCharCount);
+		this.nodes = readableNodes(content);
+		let count = 0;
+		for (const node of this.nodes) {
+			this.starts.set(node, count);
+			count += getCharacterCount(node);
+			this.ends.push(count);
 		}
+		this.charCount = count;
 		// Section boxes remain measurable when content-visibility skips their
 		// descendants. Find the chapter first so live lookups never wake unrelated
 		// chapters (whose changing heights would invalidate the search itself).
 		if (useHorizontalLineGeometry && !this.verticalMode) {
-			for (const [index, node] of this.paragraphs.entries()) {
+			for (const [index, node] of this.nodes.entries()) {
 				let section: Node | null = node;
-				while (section && section.parentNode !== containerEl)
+				while (section && section.parentNode !== content)
 					section = section.parentNode;
 				if (
 					!(section instanceof Element) ||
 					!section.id.startsWith("nanahoshi-")
 				) {
-					this.sectionParagraphs.length = 0;
+					this.sectionNodes.length = 0;
 					break;
 				}
-				const last = this.sectionParagraphs.at(-1);
+				const last = this.sectionNodes.at(-1);
 				if (last?.element === section) last.end = index + 1;
 				else
-					this.sectionParagraphs.push({
+					this.sectionNodes.push({
 						element: section,
 						start: index,
 						end: index + 1,
 					});
 			}
 		}
-		this.charCount = exploredCharCount;
 	}
 
-	get verticalMode() {
+	private get verticalMode() {
 		return this.axis === "vertical";
 	}
 
-	/**
-	 * The reading-edge reference the paragraph offsets are measured against: the
-	 * scroll element's leading edge (formatted for direction) and the container's
-	 * leading padding. Shared by updateParagraphPos and getReadingEdgeScrollPos.
-	 */
-	private getReadingReference() {
-		const scrollElRect = this.getViewportRect();
-		const scrollElRef = formatPos(
-			this.verticalMode ? scrollElRect.right : scrollElRect.top,
-			this.direction,
-		);
-		const dimensionAdjustment = Number(
-			getComputedStyle(this.containerEl)[
-				this.verticalMode ? "paddingRight" : "paddingTop"
-			].replace(/px$/, ""),
-		);
-		return { scrollElRef, dimensionAdjustment };
+	/** Position that grows as the text advances, whatever way it goes. */
+	private forwards(position: number) {
+		return this.direction === "rtl" ? -position : position;
+	}
+
+	/** Where the line being read starts, on the screen. */
+	private get readingEdge() {
+		const screen = this.getViewportRect();
+		const style = getComputedStyle(this.content);
+		const [side, padding] = this.verticalMode
+			? [screen.right, style.paddingRight]
+			: [screen.top, style.paddingTop];
+		return this.forwards(side) + (Number.parseFloat(padding) || 0);
+	}
+
+	/** Where a node ends on the screen, or nothing if it is not drawn. */
+	private endOf(node: Node): number | undefined {
+		const rect = this.rectOfNode(node);
+		const size = this.verticalMode ? rect.width : rect.height;
+		if (size <= 0) return undefined;
+		return this.forwards(this.verticalMode ? rect.left : rect.bottom);
+	}
+
+	private rectOfNode(node: Node) {
+		const range = this.document.createRange();
+		range.selectNode(node);
+		return range.getBoundingClientRect();
 	}
 
 	/** Use live lookups after reflow instead of eagerly measuring hidden sections. */
-	invalidateParagraphPositions() {
+	forgetMeasures() {
 		this.readingLine = undefined;
-		this.hasParagraphPositions = false;
+		this.measures = undefined;
 	}
 
-	updateParagraphPos(scrollPos = 0) {
-		this.readingLine = undefined;
-		const { scrollElRef, dimensionAdjustment } = this.getReadingReference();
-		const paragraphPosToIndices = new Map<number, number[]>();
-		for (let i = 0; i < this.paragraphs.length; i += 1) {
-			const node = this.paragraphs[i];
-
-			const nodeRect = getNodeBoundingRect(this.document, node);
-
-			const getParagraphPos = () => {
-				const paragraphSize = this.verticalMode
-					? nodeRect.width
-					: nodeRect.height;
-				if (paragraphSize <= 0) {
-					return this.paragraphPos[i - 1] || 0;
-				}
-				const nodeLeft = formatPos(
-					this.verticalMode ? nodeRect.left : nodeRect.bottom,
-					this.direction,
-				);
-
-				return nodeLeft - scrollElRef - dimensionAdjustment + scrollPos;
-			};
-			const paragraphPos = getParagraphPos();
-			this.paragraphPos[i] = paragraphPos;
-
-			const indices = paragraphPosToIndices.get(paragraphPos) || [];
-			paragraphPosToIndices.set(paragraphPos, indices);
-			indices.push(i);
-		}
-
-		this.paragraphPosToAccCharCount = new Map(
-			Array.from(paragraphPosToIndices.entries()).map(
-				([paragraphPos, indices]) => [
-					paragraphPos,
-					Math.max(...indices.map((i) => this.accumulatedCharCount[i])),
-				],
-			),
-		);
-		this.hasParagraphPositions = true;
+	/** Measures it all at once, with the page scrolled to `scroll`. */
+	measure(scroll = 0) {
+		const steps = this.measureNodes(() => scroll);
+		while (!steps.next().done);
 	}
 
 	/**
-	 * Rebuilds paragraph geometry in small tasks. Live setting changes can touch
+	 * Rebuilds the measures in small tasks. Live setting changes can touch
 	 * tens of thousands of text nodes; yielding prevents the final debounced
 	 * relayout from becoming one proportional main-thread stall.
 	 */
-	async updateParagraphPosCooperative(
-		scrollPos = this.scrollPos,
+	async measureInSteps(
+		scroll = this.scrollPos,
 		isCancelled: () => boolean = () => false,
 	) {
-		this.readingLine = undefined;
-		this.hasParagraphPositions = false;
-		const { scrollElRef, dimensionAdjustment } = this.getReadingReference();
-		const initialScrollPos = this.scrollPos;
-		const nextParagraphPos = Array<number>(this.paragraphs.length);
-		const paragraphPosToIndices = new Map<number, number[]>();
-		for (let i = 0; i < this.paragraphs.length; i += 1) {
-			if (isCancelled()) return false;
-			const node = this.paragraphs[i];
-			const nodeRect = getNodeBoundingRect(this.document, node);
-			const paragraphSize = this.verticalMode
-				? nodeRect.width
-				: nodeRect.height;
-			const nodeLeft = formatPos(
-				this.verticalMode ? nodeRect.left : nodeRect.bottom,
-				this.direction,
-			);
-			const paragraphPos =
-				paragraphSize <= 0
-					? nextParagraphPos[i - 1] || 0
-					: nodeLeft -
-						scrollElRef -
-						dimensionAdjustment +
-						scrollPos +
-						this.scrollPos -
-						initialScrollPos;
-			nextParagraphPos[i] = paragraphPos;
-			const indices = paragraphPosToIndices.get(paragraphPos) || [];
-			indices.push(i);
-			paragraphPosToIndices.set(paragraphPos, indices);
-			if (i > 0 && i % 100 === 0) await yieldToMainThread();
+		this.measures = undefined;
+		// The page can be scrolled between one step and the next.
+		const moved = scroll - this.scrollPos;
+		const steps = this.measureNodes(() => this.scrollPos + moved);
+		while (!isCancelled()) {
+			if (steps.next().done) return true;
+			await yieldToMainThread();
 		}
-		if (isCancelled()) return false;
-		for (const [index, position] of nextParagraphPos.entries()) {
-			this.paragraphPos[index] = position;
-		}
-		this.paragraphPosToAccCharCount = new Map(
-			[...paragraphPosToIndices.entries()].map(([paragraphPos, indices]) => [
-				paragraphPos,
-				Math.max(...indices.map((i) => this.accumulatedCharCount[i])),
-			]),
-		);
-		this.hasParagraphPositions = true;
-		return true;
+		return false;
 	}
 
-	calcExploredCharCount(customReadingPointScrollOffset = 0) {
-		return this.getCharCountByScrollPos(
-			this.scrollPos + customReadingPointScrollOffset,
-		);
+	private *measureNodes(getScroll: () => number): Generator<void> {
+		this.readingLine = undefined;
+		const edge = this.readingEdge;
+		const ends: number[] = [];
+		const countAt = new Map<number, number>();
+		let last = 0;
+		for (const [index, node] of this.nodes.entries()) {
+			if (index % 100 === 99) yield;
+			const end = this.endOf(node);
+			// What is not drawn ends where the text before it does.
+			if (end !== undefined) last = end - edge + getScroll();
+			ends.push(last);
+			countAt.set(last, this.ends[index]);
+		}
+		this.measures = { ends, countAt };
 	}
 
 	/** Manual saves prefer a readable line over a sliver of the previous one. */
-	calcBookmarkCharCount() {
+	countReadForBookmark() {
 		const viewport = this.getViewportRect();
-		const style = getComputedStyle(this.containerEl);
+		const style = getComputedStyle(this.content);
 		const edge = this.verticalMode
 			? this.direction === "rtl"
 				? viewport.right - (Number.parseFloat(style.paddingRight) || 0)
@@ -224,13 +170,13 @@ export class CharacterStatsCalculator {
 					? rect.left + rect.width / 2 <= edge
 					: rect.left + rect.width / 2 >= edge
 				: rect.top + rect.height / 2 >= edge;
-		const bounds = this.paragraphSearchBounds(this.scrollPos);
-		for (let index = bounds.start; index < this.paragraphs.length; index += 1) {
-			const node = this.paragraphs[index];
+		const bounds = this.searchBounds(this.scrollPos);
+		for (let index = bounds.start; index < this.nodes.length; index += 1) {
+			const node = this.nodes[index];
 			if (node.nodeType !== Node.TEXT_NODE) {
-				const rect = getNodeBoundingRect(this.document, node);
+				const rect = this.rectOfNode(node);
 				if ((rect.width || rect.height) && readable(rect))
-					return this.nodeStartCharacters.get(node) ?? 0;
+					return this.starts.get(node) ?? 0;
 				continue;
 			}
 			const text = node as Text;
@@ -250,20 +196,19 @@ export class CharacterStatsCalculator {
 				else low = mid + 1;
 			}
 			return (
-				(this.nodeStartCharacters.get(text) ?? 0) +
+				(this.starts.get(text) ?? 0) +
 				countTextCharactersBeforeOffset(text.data, low)
 			);
 		}
-		return this.calcPreciseExploredCharCount();
+		return this.countRead();
 	}
 
 	/**
-	 * Reads the first rendered character at the reading edge. Unlike the legacy
-	 * paragraph geometry this preserves a position inside a text node that spans
-	 * several screens. Scroll callers throttle this measurement because caret hit-testing
-	 * may force layout in the browser.
+	 * The first character drawn at the reading edge. Unlike the measures, which
+	 * are of whole nodes, it can be inside a text that takes several screens.
+	 * It may force a layout, so whoever asks on every scroll has to space it out.
 	 */
-	calcPreciseExploredCharCount() {
+	countRead() {
 		if (this.useHorizontalLineGeometry && !this.verticalMode) {
 			const scroll = this.scrollPos;
 			if (
@@ -290,7 +235,7 @@ export class CharacterStatsCalculator {
 		try {
 			for (const { element } of overlays)
 				element.style.setProperty("pointer-events", "none", "important");
-			return this.readPreciseExploredCharCount();
+			return this.countReadAtPoints();
 		} finally {
 			for (const { element, value, priority } of overlays) {
 				if (value) element.style.setProperty("pointer-events", value, priority);
@@ -303,19 +248,18 @@ export class CharacterStatsCalculator {
 	private readHorizontalReadingLine(scroll: number): number | undefined {
 		const range = this.document.createRange();
 		if (typeof range.getClientRects !== "function") return undefined;
-		const completed = this.getCharCountByScrollPos(scroll);
+		const completed = this.countAtScroll(scroll);
 		let low = 0;
-		let high = this.accumulatedCharCount.length;
+		let high = this.ends.length;
 		while (low < high) {
 			const mid = (low + high) >>> 1;
-			if (this.accumulatedCharCount[mid] <= completed) low = mid + 1;
+			if (this.ends[mid] <= completed) low = mid + 1;
 			else high = mid;
 		}
-		const node = this.paragraphs[low];
+		const node = this.nodes[low];
 		if (!node || node.nodeType !== Node.TEXT_NODE) return undefined;
 		const text = node as Text;
-		const { scrollElRef, dimensionAdjustment } = this.getReadingReference();
-		const edge = scrollElRef + dimensionAdjustment;
+		const edge = this.readingEdge;
 		range.selectNodeContents(text);
 		const line = [...range.getClientRects()].find(
 			(rect) => rect.width > 0 && rect.bottom > edge,
@@ -333,7 +277,7 @@ export class CharacterStatsCalculator {
 			else high = mid;
 		}
 		const character =
-			(this.nodeStartCharacters.get(text) ?? 0) +
+			(this.starts.get(text) ?? 0) +
 			countTextCharactersBeforeOffset(text.data, low);
 		this.readingLine = {
 			from: scroll,
@@ -343,12 +287,12 @@ export class CharacterStatsCalculator {
 		return character;
 	}
 
-	private readPreciseExploredCharCount() {
+	private countReadAtPoints() {
 		const view = this.document.defaultView;
-		if (!view) return this.calcExploredCharCount();
+		if (!view) return this.countAtScroll(this.scrollPos);
 		const viewport = this.getViewportRect();
-		const contentRect = this.containerEl.getBoundingClientRect();
-		const style = getComputedStyle(this.containerEl);
+		const contentRect = this.content.getBoundingClientRect();
+		const style = getComputedStyle(this.content);
 		const paddingTop = Number.parseFloat(style.paddingTop) || 0;
 		const paddingRight = Number.parseFloat(style.paddingRight) || 0;
 		const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
@@ -387,143 +331,91 @@ export class CharacterStatsCalculator {
 		// A full-page illustration can be the first visible content while its
 		// pixels start after a top/side margin. In that case caret hit-testing at
 		// the reading edge sees no text at all, so select the first visible image
-		// before falling back to coarse paragraph geometry.
-		return this.firstVisibleImageCharacter() ?? this.calcExploredCharCount();
+		// before falling back to the measures of whole nodes.
+		return (
+			this.firstVisibleImageCharacter() ?? this.countAtScroll(this.scrollPos)
+		);
 	}
 
-	private paragraphSearchBounds(scrollPos: number) {
-		if (!this.sectionParagraphs.length)
-			return { start: 0, end: this.paragraphs.length };
-		const { scrollElRef, dimensionAdjustment } = this.getReadingReference();
-		const edge = scrollElRef + dimensionAdjustment + scrollPos - this.scrollPos;
+	private searchBounds(scrollPos: number) {
+		if (!this.sectionNodes.length) return { start: 0, end: this.nodes.length };
+		const edge = this.readingEdge + scrollPos - this.scrollPos;
 		let low = 0;
-		let high = this.sectionParagraphs.length;
+		let high = this.sectionNodes.length;
 		while (low < high) {
 			const mid = (low + high) >>> 1;
-			if (
-				this.sectionParagraphs[mid].element.getBoundingClientRect().bottom <=
-				edge
-			)
+			if (this.sectionNodes[mid].element.getBoundingClientRect().bottom <= edge)
 				low = mid + 1;
 			else high = mid;
 		}
 		return (
-			this.sectionParagraphs[low] ?? {
-				start: this.paragraphs.length,
-				end: this.paragraphs.length,
+			this.sectionNodes[low] ?? {
+				start: this.nodes.length,
+				end: this.nodes.length,
 			}
 		);
 	}
 
-	getCharCountByScrollPos(scrollPos: number) {
-		if (!this.hasParagraphPositions) {
-			// Before the background index is ready, validate a saved pixel offset
-			// with logarithmic live measurements. Upper-bound search includes all
-			// inline nodes sharing the same trailing edge, just like the full map.
-			const readPosition = this.liveParagraphPositions();
-			const bounds = this.paragraphSearchBounds(scrollPos);
-			let low = bounds.start;
-			let high = bounds.end;
-			while (low < high) {
-				const mid = Math.floor((low + high) / 2);
-				if (readPosition(mid) <= scrollPos) low = mid + 1;
-				else high = mid;
-			}
-			return this.accumulatedCharCount[low - 1] ?? 0;
+	/** Characters read with the page scrolled there. */
+	countAtScroll(scrollPos: number): number {
+		if (this.measures) {
+			const { ends, countAt } = this.measures;
+			return countAt.get(ends[searchSorted(ends, scrollPos)]) ?? 0;
 		}
-		const index = binarySearchNoNegative(this.paragraphPos, scrollPos);
-		return this.paragraphPosToAccCharCount.get(this.paragraphPos[index]) || 0;
+		// Before the background index is ready, validate a saved pixel offset
+		// with logarithmic live measurements. Upper-bound search includes all
+		// inline nodes sharing the same trailing edge, just like the full map.
+		const readPosition = this.liveEnds();
+		const bounds = this.searchBounds(scrollPos);
+		let low = bounds.start;
+		let high = bounds.end;
+		while (low < high) {
+			const mid = (low + high) >>> 1;
+			if (readPosition(mid) <= scrollPos) low = mid + 1;
+			else high = mid;
+		}
+		return this.ends[low - 1] ?? 0;
 	}
 
-	getScrollPosByCharCount(charCount: number) {
-		const index = binarySearchNoNegative(this.accumulatedCharCount, charCount);
-		const position = this.hasParagraphPositions
-			? this.paragraphPos[index]
-			: this.liveParagraphPositions()(index);
-		return formatPos(position, this.direction) || 0;
-	}
-
-	private liveParagraphPositions() {
-		const { scrollElRef, dimensionAdjustment } = this.getReadingReference();
-		const scrollPos = this.scrollPos;
-		const positions = new Map<number, number>();
+	/** The same as the measures, only for the nodes that are asked for. */
+	private liveEnds() {
+		const offset = this.scrollPos - this.readingEdge;
+		const known = new Map<number, number>();
 		return (index: number): number => {
-			const empty: number[] = [];
-			let position = 0;
-			for (let i = index; i >= 0; i -= 1) {
-				const cached = positions.get(i);
-				if (cached !== undefined) {
-					position = cached;
-					break;
-				}
-				const rect = getNodeBoundingRect(this.document, this.paragraphs[i]);
-				if ((this.verticalMode ? rect.width : rect.height) > 0) {
-					position =
-						formatPos(
-							this.verticalMode ? rect.left : rect.bottom,
-							this.direction,
-						) -
-						scrollElRef -
-						dimensionAdjustment +
-						scrollPos;
-					positions.set(i, position);
-					break;
-				}
-				empty.push(i);
+			let drawn = index;
+			while (drawn >= 0 && !known.has(drawn)) {
+				const end = this.endOf(this.nodes[drawn]);
+				if (end === undefined) drawn -= 1;
+				else known.set(drawn, end + offset);
 			}
-			for (const i of empty) positions.set(i, position);
+			const position = known.get(drawn) ?? 0;
+			for (let i = Math.max(0, drawn); i <= index; i += 1)
+				known.set(i, position);
 			return position;
 		};
 	}
 
 	/**
-	 * Scroll position that aligns the *leading* edge of the paragraph at the
-	 * reading edge for charCount flush against the reading point — measured live,
-	 * against the same reference (scroll-element edge + container padding) the
-	 * char count was read from.
-	 *
-	 * getScrollPosByCharCount() returns paragraphPos, which is the *trailing*
-	 * edge of the already-read paragraph; restoring there leaves the
-	 * partially-visible next paragraph pushed in by the inter-paragraph gap (a
-	 * half-cut line on a writing-mode switch). Anchoring the leading edge of the
-	 * paragraph you're actually on removes that gap. Falls back to the
-	 * trailing-edge paragraphPos when the node can't be measured.
+	 * Where to scroll so that a character is at the reading edge. If it is not
+	 * drawn, its node goes there, by where it starts: by where the one before
+	 * ends, the space between paragraphs would leave a line cut in half.
 	 */
-	getReadingEdgeScrollPos(charCount: number): number {
-		const precise = this.getScrollPosForCharCount(charCount, this.rawScrollPos);
-		if (precise !== undefined) return precise;
-
-		const index = binarySearchNoNegative(this.accumulatedCharCount, charCount);
-		// The node at index ends at charCount; the one you're reading into is the
-		// next (fall back to the last node at the very end of the book).
-		const node = this.paragraphs[index + 1] ?? this.paragraphs[index];
-		if (!node) return this.getScrollPosByCharCount(charCount);
-
-		// Node rects are viewport-relative. Add the current scroll to recover
-		// the absolute reading coordinate for both route and document scrollers.
-		const { scrollElRef, dimensionAdjustment } = this.getReadingReference();
-		const nodeRect = getNodeBoundingRect(this.document, node);
-		// Leading edge: the first line of the paragraph — rightmost in
-		// vertical-rl, topmost in horizontal-tb.
-		const nodeLeadingEdge = formatPos(
-			this.verticalMode ? nodeRect.right : nodeRect.top,
-			this.direction,
-		);
-
-		const paragraphPos =
-			nodeLeadingEdge - scrollElRef - dimensionAdjustment + this.scrollPos;
-		return formatPos(paragraphPos, this.direction);
+	scrollOf(charCount: number): number {
+		const exact = this.scrollOfDrawn(charCount);
+		if (exact !== undefined) return exact;
+		const index = searchSorted(this.ends, charCount);
+		const node = this.nodes[index + 1] ?? this.nodes[index];
+		if (!node) return 0;
+		const rect = this.rectOfNode(node);
+		const start = this.forwards(this.verticalMode ? rect.right : rect.top);
+		return this.forwards(start - this.readingEdge + this.scrollPos);
 	}
 
-	/** Absolute scroll coordinate that puts an exact character at the edge. */
-	getScrollPosForCharCount(
-		charCount: number,
-		currentScrollPos: number,
-	): number | undefined {
-		const point = this.characterPointForCount(charCount);
-		if (!point) return undefined;
+	private scrollOfDrawn(charCount: number): number | undefined {
+		const rect = this.rectOfCharacter(charCount);
+		if (!rect) return undefined;
 		const viewport = this.getViewportRect();
-		const style = getComputedStyle(this.containerEl);
+		const style = getComputedStyle(this.content);
 		if (this.verticalMode) {
 			const padding =
 				Number.parseFloat(
@@ -533,16 +425,23 @@ export class CharacterStatsCalculator {
 				this.direction === "rtl"
 					? viewport.right - padding
 					: viewport.left + padding;
-			const rendered =
-				this.direction === "rtl" ? point.rect.right : point.rect.left;
-			return currentScrollPos + rendered - desired;
+			const rendered = this.direction === "rtl" ? rect.right : rect.left;
+			return this.rawScrollPos + rendered - desired;
 		}
 		const paddingTop = Number.parseFloat(style.paddingTop) || 0;
-		return currentScrollPos + point.rect.top - (viewport.top + paddingTop);
+		return this.rawScrollPos + rect.top - (viewport.top + paddingTop);
 	}
 
-	getCharacterRectForCount(charCount: number) {
-		return this.characterPointForCount(charCount)?.rect;
+	/** Where a character is drawn, or the last one before it that is. */
+	rectOf(charCount: number): DOMRect | undefined {
+		let count = charCount;
+		let rect = this.rectOfCharacter(count);
+		while (!rect && count > 0) {
+			const node = this.nodes[this.nodeIndexOf(count)];
+			count = Math.min(count, this.starts.get(node) ?? 0) - 1;
+			rect = this.rectOfCharacter(count);
+		}
+		return rect;
 	}
 
 	private characterAtPoint(x: number, y: number): number | undefined {
@@ -569,7 +468,7 @@ export class CharacterStatsCalculator {
 		if (!finalNode || finalOffset === undefined) {
 			return this.imageCharacterAtPoint(x, y);
 		}
-		const start = this.nodeStartCharacters.get(finalNode);
+		const start = this.starts.get(finalNode);
 		if (start === undefined) return undefined;
 		if (!this.isCaretVisible(finalNode, finalOffset)) return undefined;
 		return start + countTextCharactersBeforeOffset(finalNode.data, finalOffset);
@@ -609,7 +508,7 @@ export class CharacterStatsCalculator {
 		];
 		for (const candidate of candidates) {
 			if (!candidate || !isNodeImage(candidate)) continue;
-			const start = this.nodeStartCharacters.get(candidate);
+			const start = this.starts.get(candidate);
 			if (start !== undefined) return start;
 		}
 		return undefined;
@@ -618,9 +517,9 @@ export class CharacterStatsCalculator {
 	private firstVisibleImageCharacter(): number | undefined {
 		const viewport = this.getViewportRect();
 		let first: { character: number; readingCoordinate: number } | undefined;
-		for (const node of this.paragraphs) {
+		for (const node of this.nodes) {
 			if (!isNodeImage(node) || !(node instanceof Element)) continue;
-			const character = this.nodeStartCharacters.get(node);
+			const character = this.starts.get(node);
 			if (character === undefined) continue;
 			const rect = node.getBoundingClientRect();
 			const intersectsViewport =
@@ -641,25 +540,26 @@ export class CharacterStatsCalculator {
 		return first?.character;
 	}
 
-	private characterPointForCount(charCount: number) {
-		if (!this.paragraphs.length) return undefined;
-		let index = binarySearchNoNegative(this.accumulatedCharCount, charCount);
-		if (
-			index < this.paragraphs.length - 1 &&
-			(this.accumulatedCharCount[index] ?? 0) <= charCount
-		) {
-			index += 1;
-		}
-		index = Math.max(0, Math.min(index, this.paragraphs.length - 1));
-		const node = this.paragraphs[index];
+	/** The node a character is in, or the last one at the end of the text. */
+	private nodeIndexOf(charCount: number): number {
+		const index = searchSorted(this.ends, charCount);
+		const isEnded = (this.ends[index] ?? 0) <= charCount;
+		return Math.min(
+			this.nodes.length - 1,
+			Math.max(0, index + (isEnded ? 1 : 0)),
+		);
+	}
+
+	private rectOfCharacter(charCount: number): DOMRect | undefined {
+		const node = this.nodes[this.nodeIndexOf(charCount)];
 		if (!node) return undefined;
 		if (isNodeImage(node) && node instanceof Element) {
 			const rect = node.getBoundingClientRect();
-			return rect.width || rect.height ? { rect } : undefined;
+			return rect.width || rect.height ? rect : undefined;
 		}
 		if (node.nodeType !== Node.TEXT_NODE) return undefined;
 		const text = node as Text;
-		const start = this.nodeStartCharacters.get(text) ?? 0;
+		const start = this.starts.get(text) ?? 0;
 		const localCount = Math.max(0, charCount - start);
 		const sourceOffset = sourceOffsetForCharacterCount(text.data, localCount);
 		const range = this.document.createRange();
@@ -672,7 +572,7 @@ export class CharacterStatsCalculator {
 		range.setStart(text, rangeStart);
 		range.setEnd(text, Math.min(text.data.length, rangeStart + length));
 		const rect = range.getBoundingClientRect();
-		return rect.width || rect.height ? { rect } : undefined;
+		return rect.width || rect.height ? rect : undefined;
 	}
 
 	private getViewportRect() {
@@ -693,16 +593,14 @@ export class CharacterStatsCalculator {
 		return this.scrollEl.getBoundingClientRect();
 	}
 
-	private get scrollPos() {
-		return formatPos(this.scrollEl[this.scrollPosProp], this.direction);
-	}
-
 	private get rawScrollPos() {
-		return this.scrollEl[this.scrollPosProp];
+		return this.verticalMode
+			? this.scrollEl.scrollLeft
+			: this.scrollEl.scrollTop;
 	}
 
-	private get scrollPosProp() {
-		return this.verticalMode ? "scrollLeft" : "scrollTop";
+	private get scrollPos() {
+		return this.forwards(this.rawScrollPos);
 	}
 }
 

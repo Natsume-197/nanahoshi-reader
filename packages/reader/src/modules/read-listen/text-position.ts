@@ -1,5 +1,5 @@
 import { getCharacterCount } from "../../document/processing/character-count";
-import { getParagraphNodes } from "../../document/processing/get-paragraph-nodes";
+import { readableNodes } from "../../document/processing/readable-nodes";
 import type { Section } from "../../document/types";
 import {
 	getReadListenPositionIndex,
@@ -33,7 +33,7 @@ function distanceToSection(target: number, section: SectionPosition): number {
 function characterOffsets(section: Element): Map<Text, number> {
 	const offsets = new Map<Text, number>();
 	let count = 0;
-	for (const node of getParagraphNodes(section)) {
+	for (const node of readableNodes(section)) {
 		if (node.nodeType === Node.TEXT_NODE) offsets.set(node as Text, count);
 		count += getCharacterCount(node);
 	}

@@ -28,8 +28,8 @@ import {
 	viewportWidth,
 	wholePixels,
 } from "../shared/viewport";
-import { PageManagerPaginated } from "./page-manager-paginated";
-import { SectionCharacterStatsCalculator } from "./section-stats-calculator";
+import { PageTurner } from "./page-turner";
+import { SectionCounter } from "./section-counter";
 import { swipePageFlipDirection } from "./swipe-page-flip";
 import { resolveReaderTextAnchorOffset } from "./text-anchor";
 
@@ -43,8 +43,8 @@ interface BookReaderPaginatedProps extends BaseReaderProps {
 
 interface PaginatedInternals {
 	sectionEls: Element[];
-	calculator?: SectionCharacterStatsCalculator;
-	pageManager?: PageManagerPaginated;
+	counter?: SectionCounter;
+	pages?: PageTurner;
 	sectionIndex: number;
 	virtualScrollPos: number;
 	previousIntendedCount: number;
@@ -279,7 +279,7 @@ export function BookReaderPaginated({
 	const horizontalPadding = getHorizontalPadding();
 	const textSession = createTextReaderSession({
 		sections,
-		getCharacterCount: () => internalsRef.current.calculator?.charCount ?? 0,
+		getCharacterCount: () => internalsRef.current.counter?.charCount ?? 0,
 	});
 
 	const onPositionChangeRef = useRef(onPositionChange);
@@ -307,9 +307,8 @@ export function BookReaderPaginated({
 
 	const reportExplored = (intendedCount?: number) => {
 		const s = internalsRef.current;
-		if (!s.calculator) return;
-		const explored =
-			intendedCount ?? s.calculator.calcPreciseExploredCharCount();
+		if (!s.counter) return;
+		const explored = intendedCount ?? s.counter.countRead();
 		onPositionChangeRef.current(positionForExplored(Math.max(0, explored)));
 	};
 
@@ -369,15 +368,15 @@ export function BookReaderPaginated({
 	// reading position.
 	const relayoutNow = () => {
 		const s = internalsRef.current;
-		if (!s.calculator || !s.pageManager) return;
+		if (!s.counter || !s.pages) return;
 		refitImages();
 		centerStandaloneIllustrations();
-		s.pageManager.scrollTo(0, false);
-		s.calculator.updateParagraphPos();
+		s.pages.goTo(0, false);
+		s.counter.measure();
 		const exploredCharCount = Math.max(0, s.previousIntendedCount);
-		const pos = s.calculator.getScrollPosByCharCount(exploredCharCount);
+		const pos = s.counter.pageOf(exploredCharCount);
 		if (pos >= 0) {
-			s.pageManager.scrollTo(pos, false);
+			s.pages.goTo(pos, false);
 		}
 		reportExplored(exploredCharCount);
 	};
@@ -471,7 +470,7 @@ export function BookReaderPaginated({
 				s.activeObjectUrls = prepared.objectUrls;
 
 				s.sectionIndex = index;
-				s.pageManager?.clearTranslate();
+				s.pages?.release();
 				s.virtualScrollPos = 0;
 				scrollElRef.current?.scrollTo({ top: 0, left: 0 });
 				// Moving the prepared nodes preserves decoded <img> instances; SVG
@@ -480,9 +479,9 @@ export function BookReaderPaginated({
 				contentEl.id = section.id?.startsWith(SECTION_REFERENCE_PREFIX)
 					? section.id
 					: "";
-				s.calculator?.updateCurrentSection(index);
+				s.counter?.openSection(index);
 				contentEl.dataset.readerCharacterStart = String(
-					s.calculator?.getSectionStartCharCount(index) ?? 0,
+					s.counter?.startOf(index) ?? 0,
 				);
 				centerStandaloneIllustrations();
 
@@ -490,7 +489,7 @@ export function BookReaderPaginated({
 				// replacement, measurement, and the destination-page scroll in one task:
 				// yielding to animation frames here briefly paints page zero while a
 				// backwards transition is trying to land on the section's last page.
-				s.calculator?.updateParagraphPos();
+				s.counter?.measure();
 				// The caller owns the destination. Reporting here would sample the
 				// freshly mounted section at page zero before a backwards/restore
 				// transition places its real page, making the footer briefly jump.
@@ -514,7 +513,7 @@ export function BookReaderPaginated({
 		if (targetIndex === -1) return;
 
 		renderSection(targetIndex, () => {
-			s.pageManager?.scrollTo(0, true);
+			s.pages?.goTo(0, true);
 		});
 	};
 
@@ -522,7 +521,7 @@ export function BookReaderPaginated({
 		const s = internalsRef.current;
 		const sectionIndex = findSectionIndex(anchor.sectionReference);
 		const section = s.sectionEls[sectionIndex];
-		if (sectionIndex < 0 || !section || !s.calculator) return undefined;
+		if (sectionIndex < 0 || !section || !s.counter) return undefined;
 		// Lazy section descriptors contain no text. Resolve against the mounted
 		// section once its asynchronous load has completed.
 		const mounted = contentElRef.current;
@@ -535,7 +534,7 @@ export function BookReaderPaginated({
 		const sectionOffset = resolveReaderTextAnchorOffset(source, anchor);
 		return sectionOffset === undefined
 			? undefined
-			: s.calculator.getSectionStartCharCount(sectionIndex) + sectionOffset;
+			: s.counter.startOf(sectionIndex) + sectionOffset;
 	};
 
 	const navigateToTextAnchor = (anchor: ReaderTextAnchor) => {
@@ -546,10 +545,10 @@ export function BookReaderPaginated({
 		const scrollToAnchor = () => {
 			const targetCharacter = resolveTextAnchor(anchor);
 			if (targetCharacter === undefined) return;
-			const position = s.calculator?.getScrollPosByCharCount(targetCharacter);
+			const position = s.counter?.pageOf(targetCharacter);
 			if (position === undefined || position < 0) return;
 			s.previousIntendedCount = targetCharacter;
-			s.pageManager?.scrollTo(position, false);
+			s.pages?.goTo(position, false);
 			reportExplored(targetCharacter);
 		};
 		if (
@@ -609,61 +608,55 @@ export function BookReaderPaginated({
 					);
 		}
 
-		const calculator = new SectionCharacterStatsCalculator(
-			contentEl,
-			s.sectionEls,
-			() => s.virtualScrollPos,
-			() => viewportRef.current.width,
-			// The multicolumn container can shrink to the text left on a page.
-			// Its clientHeight is therefore content geometry, not the page stride.
-			// Read & Listen anchors must snap against the visible player-safe
-			// surface or a sentence crossing the boundary exposes two pages.
-			() => scrollEl.clientHeight || viewportRef.current.height,
-			() => PAGE_GAP,
-			verticalMode,
-			scrollEl,
-			document,
-			lazyBook?.sectionCharacterCounts,
-		);
-		s.calculator = calculator;
+		// The multicolumn container can shrink to the text left on a page.
+		// Its clientHeight is therefore content geometry, not the page stride.
+		// Read & Listen anchors must snap against the visible player-safe
+		// surface or a sentence crossing the boundary exposes two pages.
+		const getPageSize = () =>
+			verticalMode
+				? scrollEl.clientHeight || viewportRef.current.height
+				: viewportRef.current.width;
 
-		const pageManager = new PageManagerPaginated(
-			contentEl,
-			scrollEl,
-			s.sectionEls,
-			sections,
-			() => viewportRef.current.width,
-			() => scrollEl.clientHeight || viewportRef.current.height,
-			PAGE_GAP,
-			verticalMode,
-			{
-				getVirtualScrollPos: () => s.virtualScrollPos,
-				setVirtualScrollPos: (pos) => {
-					s.virtualScrollPos = pos;
-				},
-				getSectionIndex: () => s.sectionIndex,
-				requestSection: (index, onRendered) => renderSection(index, onRendered),
-				onPageChange: (isUser) => {
-					if (!s.calculator) return;
-					if (!isUser) {
-						// A reflow/restore can temporarily expose a different page while
-						// columns settle. It is not reader input, so never publish its
-						// geometry as progress.
-						reportExplored(s.previousIntendedCount);
-						return;
-					}
-					const explored = Math.max(
-						0,
-						s.calculator.calcPreciseExploredCharCount(),
-					);
-					s.previousIntendedCount = explored;
-					reportExplored(explored);
-				},
-				onSectionProgress: (progress) =>
-					onSectionProgressChangeRef.current(progress),
+		const counter = new SectionCounter({
+			content: contentEl,
+			scroller: scrollEl,
+			vertical: verticalMode,
+			sections: s.sectionEls,
+			counts: lazyBook?.sectionCharacterCounts,
+			getStride: () => getPageSize() + PAGE_GAP,
+			getPosition: () => s.virtualScrollPos,
+		});
+		s.counter = counter;
+
+		const pages = new PageTurner({
+			content: contentEl,
+			scroller: scrollEl,
+			vertical: verticalMode,
+			pageGap: PAGE_GAP,
+			getPageSize,
+			sections: s.sectionEls,
+			contents: sections,
+			getSectionIndex: () => s.sectionIndex,
+			openSection: renderSection,
+			getPosition: () => s.virtualScrollPos,
+			setPosition: (position) => {
+				s.virtualScrollPos = position;
 			},
-		);
-		s.pageManager = pageManager;
+			onPageChange: (isUser) => {
+				if (!isUser) {
+					// A reflow/restore can temporarily expose a different page while
+					// columns settle. It is not reader input, so never publish its
+					// geometry as progress.
+					reportExplored(s.previousIntendedCount);
+					return;
+				}
+				const explored = Math.max(0, counter.countRead());
+				s.previousIntendedCount = explored;
+				reportExplored(explored);
+			},
+			onProgress: (progress) => onSectionProgressChangeRef.current(progress),
+		});
+		s.pages = pages;
 
 		const handleContentClick = (event: MouseEvent) =>
 			routeReaderTap(event, {
@@ -685,17 +678,15 @@ export function BookReaderPaginated({
 					cancelled ||
 					generation !== s.renderGeneration ||
 					sectionIndex !== s.sectionIndex ||
-					!s.calculator ||
-					!s.pageManager
+					!s.counter ||
+					!s.pages
 				) {
 					return;
 				}
-				s.calculator.updateParagraphPos();
-				const pos = s.calculator.getScrollPosByCharCount(
-					s.previousIntendedCount,
-				);
+				s.counter.measure();
+				const pos = s.counter.pageOf(s.previousIntendedCount);
 				if (pos >= 0) {
-					s.pageManager.scrollTo(pos, false);
+					s.pages.goTo(pos, false);
 				}
 				reportExplored(s.previousIntendedCount);
 			}, 150);
@@ -715,11 +706,10 @@ export function BookReaderPaginated({
 			if (now - s.lastWheelAt < 50) return;
 			s.lastWheelAt = now;
 
-			let multiplier = (ev.deltaX < 0 ? -1 : 1) * (verticalMode ? -1 : 1);
-			if (!ev.deltaX) {
-				multiplier = ev.deltaY < 0 ? -1 : 1;
-			}
-			s.pageManager?.flipPage(multiplier as -1 | 1);
+			// Sideways, vertical text goes on to the left.
+			const forwards =
+				(verticalMode ? -ev.deltaX : ev.deltaX) || ev.deltaY || 1;
+			pages.turn(forwards < 0 ? -1 : 1);
 		};
 		document.body.addEventListener("wheel", handleWheel, { passive: true });
 
@@ -757,7 +747,7 @@ export function BookReaderPaginated({
 			if (!direction) return;
 
 			ev.preventDefault();
-			s.pageManager?.flipPage(direction);
+			s.pages?.turn(direction);
 		};
 		scrollEl.addEventListener("touchstart", handleTouchStart, {
 			passive: true,
@@ -781,16 +771,14 @@ export function BookReaderPaginated({
 			// but its offsets are measured by a different engine and must not replace
 			// that global coordinate during a layout switch.
 			const charCount = Math.max(0, initialPosition?.exploredCharCount ?? 0);
-			const startIndex = charCount
-				? calculator.getSectionIndexByCharCount(charCount)
-				: 0;
+			const startIndex = charCount ? counter.sectionOf(charCount) : 0;
 
 			renderSection(startIndex, () => {
 				s.previousIntendedCount = charCount;
 				if (charCount) {
-					const pos = calculator.getScrollPosByCharCount(charCount);
+					const pos = counter.pageOf(charCount);
 					if (pos >= 0) {
-						pageManager.scrollTo(pos, false);
+						pages.goTo(pos, false);
 					}
 				}
 				reportExplored(s.previousIntendedCount);
@@ -802,8 +790,8 @@ export function BookReaderPaginated({
 		});
 
 		apiRef({
-			nextPage: () => pageManager.flipPage(1),
-			prevPage: () => pageManager.flipPage(-1),
+			nextPage: () => pages.turn(1),
+			prevPage: () => pages.turn(-1),
 			snapToPage: () => {
 				const stride =
 					(verticalMode
@@ -812,7 +800,7 @@ export function BookReaderPaginated({
 				const browserPosition = verticalMode
 					? scrollEl.scrollTop
 					: scrollEl.scrollLeft;
-				pageManager.scrollTo(
+				pages.goTo(
 					stride * Math.round(Math.max(0, browserPosition) / stride),
 					false,
 				);
@@ -827,14 +815,12 @@ export function BookReaderPaginated({
 			scrollToPosition: (position) => {
 				const target = Math.max(0, position.exploredCharCount);
 				// Count 0 = the book start: first section, first page.
-				const index = target
-					? calculator.getSectionIndexByCharCount(target)
-					: 0;
+				const index = target ? counter.sectionOf(target) : 0;
 				const scroll = () => {
 					s.previousIntendedCount = target;
-					const pos = target ? calculator.getScrollPosByCharCount(target) : 0;
+					const pos = target ? counter.pageOf(target) : 0;
 					if (pos >= 0) {
-						pageManager.scrollTo(pos, false);
+						pages.goTo(pos, false);
 					}
 				};
 				if (s.sectionIndex === index) {
@@ -908,12 +894,12 @@ export function BookReaderPaginated({
 		// must not claim that axis or it cancels the touch before touchend.
 		touchAction: "pan-y pinch-zoom",
 		...({
-			"--book-content-child-width": `${width}px`,
-			"--book-content-child-height": pageHeight,
-			"--book-content-child-column-width":
+			"--book-page-width": `${width}px`,
+			"--book-page-height": pageHeight,
+			"--book-page-column-width":
 				!verticalMode && columnCount === 1 ? `${width}px` : "",
-			"--book-content-column-count": columnCount,
-			"--book-content-image-max-width": `${
+			"--book-page-columns": columnCount,
+			"--book-page-image-width": `${
 				verticalMode ? width : (width + PAGE_GAP) / columnCount - PAGE_GAP
 			}px`,
 		} as CSSProperties),

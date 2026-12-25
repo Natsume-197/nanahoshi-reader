@@ -8,7 +8,7 @@ import {
 } from "../../presentation/settings";
 import type { BookReaderApi } from "../../reader-contract";
 import { BookReaderContinuous } from "./book-reader-continuous";
-import { CharacterStatsCalculator } from "./character-stats-calculator";
+import { CharacterCounter } from "./character-counter";
 
 let htmlPrototype: typeof HTMLElement.prototype;
 let rangePrototype: typeof window.Range.prototype;
@@ -130,14 +130,8 @@ describe("BookReaderContinuous vertical padding", () => {
 			frames.push(callback);
 			return frames.length;
 		});
-		const anchor = spyOn(
-			CharacterStatsCalculator.prototype,
-			"getReadingEdgeScrollPos",
-		);
-		const scan = spyOn(
-			CharacterStatsCalculator.prototype,
-			"updateParagraphPosCooperative",
-		);
+		const anchor = spyOn(CharacterCounter.prototype, "scrollOf");
+		const scan = spyOn(CharacterCounter.prototype, "measureInSteps");
 		try {
 			await act(async () => {
 				(readerApi as unknown as BookReaderApi).relayout({
@@ -174,10 +168,7 @@ describe("BookReaderContinuous vertical padding", () => {
 			value: { yield: () => background.promise },
 		});
 		const measure = spyOn(window.Range.prototype, "getBoundingClientRect");
-		const scan = spyOn(
-			CharacterStatsCalculator.prototype,
-			"updateParagraphPosCooperative",
-		);
+		const scan = spyOn(CharacterCounter.prototype, "measureInSteps");
 		let readerApi: BookReaderApi | null = null;
 		try {
 			const view = render(
@@ -238,8 +229,8 @@ describe("BookReaderContinuous vertical padding", () => {
 
 	test("reports characters during scrolling without waiting for a pause", async () => {
 		const precise = spyOn(
-			CharacterStatsCalculator.prototype,
-			"calcPreciseExploredCharCount",
+			CharacterCounter.prototype,
+			"countRead",
 		).mockReturnValue(4);
 		let readerApi: BookReaderApi | null = null;
 		let reported = 0;
@@ -292,8 +283,8 @@ describe("BookReaderContinuous vertical padding", () => {
 
 	test("a jump right after opening at the start counts", async () => {
 		const precise = spyOn(
-			CharacterStatsCalculator.prototype,
-			"calcPreciseExploredCharCount",
+			CharacterCounter.prototype,
+			"countRead",
 		).mockReturnValue(0);
 		let readerApi: BookReaderApi | null = null;
 		let reported = 0;
@@ -340,16 +331,16 @@ describe("BookReaderContinuous vertical padding", () => {
 
 	test("reopening preserves the exact scroll inside a paragraph", async () => {
 		const precise = spyOn(
-			CharacterStatsCalculator.prototype,
-			"calcPreciseExploredCharCount",
+			CharacterCounter.prototype,
+			"countRead",
 		).mockReturnValue(4);
 		const coarse = spyOn(
-			CharacterStatsCalculator.prototype,
-			"getCharCountByScrollPos",
+			CharacterCounter.prototype,
+			"countAtScroll",
 		).mockReturnValue(0);
 		const anchor = spyOn(
-			CharacterStatsCalculator.prototype,
-			"getReadingEdgeScrollPos",
+			CharacterCounter.prototype,
+			"scrollOf",
 		).mockReturnValue(180);
 		let readerApi: BookReaderApi | null = null;
 		const reader = (
@@ -535,10 +526,9 @@ test("commits the narrated character before any scroll event or reflow", async (
 		}),
 	);
 	expect(readerApi?.getPosition()?.exploredCharCount).toBe(2);
-	const measure = spyOn(
-		CharacterStatsCalculator.prototype,
-		"getReadingEdgeScrollPos",
-	).mockReturnValue(1234);
+	const measure = spyOn(CharacterCounter.prototype, "scrollOf").mockReturnValue(
+		1234,
+	);
 	try {
 		act(() =>
 			readerApi?.navigateToTextAnchor?.({

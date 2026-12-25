@@ -184,7 +184,7 @@
    the box proportionally within the page caps — otherwise each axis is clamped
    independently and the artwork letterboxes. Raster <img> keeps its fitted
    width attribute, so this stays scoped to svg; paginated already caps svg
-   width via --book-content-image-max-width, continuous needs the 100% guard so
+   width via --book-page-image-width, continuous needs the 100% guard so
    double-page spreads don't overflow. Visual mode sizes SVGs itself. */
 .book-content.book-content--continuous svg,
 .book-content.book-content--paginated svg {
@@ -262,32 +262,17 @@
 	font-weight: var(--font-weight, 400) !important;
 }
 
+/* Between paragraphs, whatever way the text goes. The class goes twice to weigh
+   more than the styles of the book. */
 .book-content:not(
-		.nanahoshi-apply-important
-	).book-content--writing-vertical-rl.nanahoshi-margin-manual
-	p {
-	margin-right: var(--book-content-text-margin, 0rem);
-	margin-left: var(--book-content-text-margin, 0rem);
+	.nanahoshi-apply-important
+).nanahoshi-margin-manual.nanahoshi-margin-manual p {
+	margin-block: var(--book-content-text-margin, 0rem);
 }
 
-.book-content.nanahoshi-apply-important.book-content--writing-vertical-rl.nanahoshi-margin-manual
+.book-content.nanahoshi-apply-important.nanahoshi-margin-manual.nanahoshi-margin-manual
 	p {
-	margin-right: var(--book-content-text-margin, 0rem) !important;
-	margin-left: var(--book-content-text-margin, 0rem) !important;
-}
-
-.book-content:not(
-		.nanahoshi-apply-important
-	).book-content--writing-horizontal-tb.nanahoshi-margin-manual
-	p {
-	margin-top: var(--book-content-text-margin, 0rem);
-	margin-bottom: var(--book-content-text-margin, 0rem);
-}
-
-.book-content.nanahoshi-apply-important.book-content--writing-horizontal-tb.nanahoshi-margin-manual
-	p {
-	margin-top: var(--book-content-text-margin, 0rem) !important;
-	margin-bottom: var(--book-content-text-margin, 0rem) !important;
+	margin-block: var(--book-content-text-margin, 0rem) !important;
 }
 
 .book-content:not(.nanahoshi-apply-important).nanahoshi-apply-justification,
@@ -403,7 +388,7 @@
 }
 
 .book-content--continuous.book-content--writing-vertical-rl img {
-	max-height: var(--book-content-child-height, 100%);
+	max-height: var(--book-page-height, 100%);
 }
 
 .book-content--continuous.book-content--writing-horizontal-tb > * {
@@ -432,17 +417,16 @@
 }
 
 .book-content--paginated {
+	width: var(--book-page-width);
 	overflow: hidden;
-	width: var(--book-content-child-width, 95vh);
 }
 
 .book-content--paginated .book-content-container {
-	column-count: var(--book-content-column-count, 1);
-	/* column-width required for WebKit + column-count 1 */
-	column-width: var(--book-content-child-column-width, auto);
-	column-gap: 40px;
+	height: var(--book-page-height);
+	/* WebKit only makes a single column when it is told its width. */
+	columns: var(--book-page-columns, 1) var(--book-page-column-width, auto);
 	column-fill: auto;
-	height: var(--book-content-child-height, 95vh);
+	column-gap: 40px;
 }
 
 /* Image-only sections (cover, title page, inserted illustration/visual spine
@@ -451,15 +435,8 @@
 .book-content--paginated:not(.book-content--writing-vertical-rl)
 .book-content-container:has(> .nanahoshi-no-text) {
 	column-count: 1;
-	column-width: var(--book-content-child-width);
-	--book-content-image-max-width: var(--book-content-child-width);
-}
-
-.book-content--paginated
-	.book-content-container
-	.nanahoshi-illustration-container {
-	max-width: var(--book-content-image-max-width, 95vh) !important;
-	max-height: var(--book-content-child-height, 95vh) !important;
+	column-width: var(--book-page-width);
+	--book-page-image-width: var(--book-page-width);
 }
 
 /* EPUB vertical centering uses an empty full-width inline spacer. In
@@ -474,10 +451,16 @@
 /* Doubled-up .book-content: must win over the .book-content-prefixed EPUB
    stylesheet (see the continuous rule above), or page-fitted images overflow
    the page horizontally and get clipped. */
-.book-content.book-content--paginated svg,
-.book-content.book-content--paginated img {
-	max-width: var(--book-content-image-max-width, 100vw);
-	max-height: var(--book-content-child-height, 100dvh);
+.book-content.book-content--paginated :is(svg, img) {
+	max-width: var(--book-page-image-width);
+	max-height: var(--book-page-height, 100dvh);
+}
+
+.book-content--paginated
+	.book-content-container
+	.nanahoshi-illustration-container {
+	max-height: var(--book-page-height, 95vh) !important;
+	max-width: var(--book-page-image-width) !important;
 }
 
 .book-content--paginated.book-content--avoid-page-break p {
@@ -629,7 +612,7 @@
 
 .book-content--paginated.book-content--writing-vertical-rl
 	.book-content-container {
-	column-width: var(--book-content-child-height, 100dvh);
+	column-width: var(--book-page-height, 100dvh);
 	width: 100%;
 	height: auto;
 }
@@ -660,7 +643,8 @@
 	padding-top: 10px !important;
 }
 
-/* Furigana styles */
+/* Furigana: faded, covered by a shadow of its word, or not there at all. A word
+   shows its own after a tap (.reveal-rt) or, but for "toggle", under the mouse. */
 
 .book-content--furigana-style-hide rt {
 	display: none;
@@ -670,46 +654,36 @@
 	color: var(--book-content-hint-furigana-font-color);
 }
 
-@media (hover: hover) {
-	.book-content--furigana-style-partial ruby:hover rt {
-		color: inherit;
-	}
+:is(.book-content--furigana-style-full, .book-content--furigana-style-toggle)
+	ruby {
+	--furigana: hidden;
+	text-shadow: 1px 0 10px var(--book-content-hint-furigana-shadow-color);
+	cursor: pointer;
+}
+
+:is(.book-content--furigana-style-full, .book-content--furigana-style-toggle)
+	ruby.reveal-rt {
+	--furigana: visible;
+	text-shadow: none;
+}
+
+:is(.book-content--furigana-style-full, .book-content--furigana-style-toggle)
+	ruby
+	rt {
+	visibility: var(--furigana);
 }
 
 .book-content--furigana-style-partial ruby.reveal-rt rt {
 	color: inherit;
 }
 
-.book-content--furigana-style-full ruby,
-.book-content--furigana-style-toggle ruby {
-	cursor: pointer;
-	text-shadow: var(--book-content-hint-furigana-shadow-color) 1px 0 10px;
-}
-
-.book-content--furigana-style-full ruby rt,
-.book-content--furigana-style-toggle ruby rt {
-	visibility: hidden;
-}
-
 @media (hover: hover) {
-	.book-content--furigana-style-full ruby:hover rt {
-		visibility: visible;
+	.book-content--furigana-style-full ruby:hover {
+		--furigana: visible;
 	}
-}
 
-.book-content--furigana-style-full ruby.reveal-rt,
-.book-content--furigana-style-toggle ruby.reveal-rt {
-	text-shadow: none;
-}
-
-.book-content--furigana-style-full ruby.reveal-rt rt,
-.book-content--furigana-style-toggle ruby.reveal-rt rt {
-	visibility: visible;
-}
-
-@media (hover: hover) {
-	.book-content--furigana-style-toggle ruby:not(.reveal-rt):hover rt {
-		visibility: hidden;
+	.book-content--furigana-style-partial ruby:hover rt {
+		color: inherit;
 	}
 }
 

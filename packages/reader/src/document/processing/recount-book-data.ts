@@ -1,6 +1,6 @@
 import type { ReaderBookData, Section } from "../types";
 import { getCharacterCount } from "./character-count";
-import { getParagraphNodes } from "./get-paragraph-nodes";
+import { readableNodes } from "./readable-nodes";
 
 /**
  * Re-derives `characters` and section weights from parsed book HTML. Mirrors
@@ -19,7 +19,7 @@ export function recountBookData(
 	const countByReference = new Map<string, number>();
 	let characters = 0;
 	for (const child of Array.from(container.children)) {
-		const count = getParagraphNodes(child).reduce(
+		const count = readableNodes(child).reduce(
 			(acc, node) => acc + getCharacterCount(node),
 			0,
 		);

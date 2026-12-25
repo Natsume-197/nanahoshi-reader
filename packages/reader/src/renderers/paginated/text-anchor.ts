@@ -2,7 +2,7 @@ import {
 	countTextCharactersBeforeOffset,
 	getCharacterCount,
 } from "../../document/processing/character-count";
-import { getParagraphNodes } from "../../document/processing/get-paragraph-nodes";
+import { readableNodes } from "../../document/processing/readable-nodes";
 import type { ReaderTextAnchor } from "../../document/types";
 
 type TextPoint = {
@@ -72,7 +72,7 @@ export function resolveReaderTextAnchorOffset(
 	section: Element,
 	anchor: ReaderTextAnchor,
 ): number | undefined {
-	const nodes = getParagraphNodes(section);
+	const nodes = readableNodes(section);
 	if (anchor.kind === "fragment") {
 		const fragment =
 			(section.id === anchor.fragmentId ? section : null) ??

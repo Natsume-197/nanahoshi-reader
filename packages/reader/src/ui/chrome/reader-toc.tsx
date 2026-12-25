@@ -15,34 +15,28 @@ interface ReaderTocProps {
 	onClose: () => void;
 }
 
-function getWeightedAverage(values: number[], weights: number[]) {
-	const [valueSum, weightSum] = values.reduce(
-		([vAcc, wAcc], value, index) => [
-			vAcc + value * weights[index],
-			wAcc + weights[index],
-		],
-		[0, 0],
-	);
-	return weightSum ? valueSum / weightSum : 0;
-}
-
-function getChapterData(
-	sectionData: SectionWithProgress[],
-): [TocChapter[], number, string] {
-	const mainChapters = tocChapters(sectionData);
-
-	let currentSection = sectionData.find((section) => section.progress < 100);
-	if (!currentSection) {
-		currentSection = sectionData[sectionData.length - 1];
+/** The chapter being read, and where the list has it. */
+function findCurrentChapter(
+	sections: SectionWithProgress[],
+	chapters: TocChapter[],
+) {
+	const reading =
+		sections.find(({ progress }) => progress < 100) ??
+		sections[sections.length - 1];
+	const reference = reading.parentChapter || reading.reference;
+	let characters = 0;
+	let read = 0;
+	for (const section of sections) {
+		if (section.reference !== reference && section.parentChapter !== reference)
+			continue;
+		characters += section.charactersWeight;
+		read += section.charactersWeight * section.progress;
 	}
-
-	// -1 while reading front matter that the list does not show.
-	const referenceId = currentSection.parentChapter || currentSection.reference;
-	const currentChapterIndex = mainChapters.findIndex(
-		(section) => section.reference === referenceId,
-	);
-
-	return [mainChapters, currentChapterIndex, referenceId];
+	return {
+		// -1 while reading front matter that the list does not show.
+		index: chapters.findIndex((chapter) => chapter.reference === reference),
+		progress: characters ? read / characters : 0,
+	};
 }
 
 export function ReaderToc({
@@ -64,30 +58,17 @@ export function ReaderToc({
 	const sectionData = [...sectionProgress.values()];
 	if (!sectionData.length) return null;
 
-	const [chapters, currentChapterIndex, referenceId] =
-		getChapterData(sectionData);
-	const currentChapter = chapters[currentChapterIndex];
-
-	const relevantSections = sectionData.filter(
-		(section) =>
-			section.reference === referenceId ||
-			section.parentChapter === referenceId,
+	const chapters = tocChapters(sectionData);
+	const { index: currentChapterIndex, progress } = findCurrentChapter(
+		sectionData,
+		chapters,
 	);
-	const currentChapterProgress = getWeightedAverage(
-		relevantSections.map((section) => section.progress),
-		relevantSections.map((section) => section.charactersWeight),
-	).toFixed(2);
-
-	const endCharacter = (currentChapter?.characters as number) ?? 0;
-	const currentChapterCharacterProgress = currentChapter
-		? `${Math.min(
-				Math.max(
-					exploredCharCount - ((currentChapter.startCharacter as number) ?? 0),
-					0,
-				),
-				endCharacter,
-			)} / ${endCharacter}`
-		: "0 / 0";
+	const currentChapterProgress = progress.toFixed(2);
+	const currentChapter = chapters[currentChapterIndex];
+	const startCharacter = currentChapter?.startCharacter ?? 0;
+	const characters = currentChapter?.characters ?? 0;
+	const readCharacters = Math.max(0, exploredCharCount - startCharacter);
+	const currentChapterCharacterProgress = `${Math.min(readCharacters, characters)} / ${characters}`;
 
 	const prevChapterAvailable = verticalMode
 		? currentChapterIndex < chapters.length - 1

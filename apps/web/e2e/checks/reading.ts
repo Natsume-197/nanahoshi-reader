@@ -106,6 +106,57 @@ export const reading: Check[] = [
 		},
 	},
 	{
+		name: "text: the last page of a chapter keeps its place among the others",
+		// With this height it only has text in the first of its two columns.
+		device: { viewport: { width: 1280, height: 840 } },
+		async run(kit) {
+			const { page } = kit;
+			await openFile(kit, novel);
+			await setFlow(page, "Pages");
+			await setOrientation(page, "Horizontal");
+			await closeSettings(page);
+			await showMenu(page);
+			await page.getByTitle("Open Table of Contents").click();
+			await page.getByTitle("Go to 第2章", { exact: true }).click();
+			await hideMenu(page);
+			/** The paragraphs on the page, by how they start. */
+			const onPage = () =>
+				page.locator(".book-content--paginated").evaluate((book) => {
+					const { left, right } = book.getBoundingClientRect();
+					return [...book.querySelectorAll("p")]
+						.filter((paragraph) =>
+							[...paragraph.getClientRects()].some(
+								(line) => line.right > left && line.left < right,
+							),
+						)
+						.map(({ textContent }) => textContent?.split("の段落")[0] ?? "");
+				});
+			const seen = (paragraph: string, message: string) =>
+				eventually(onPage, (all) => all.includes(paragraph), message);
+			await seen("2章の1番目", "The contents did not lead to the chapter");
+			await wheel(page, [-120]);
+			await seen("1章の40番目", "It did not turn back");
+
+			const text = await openSettings(page, "Text");
+			const bigger = text
+				.locator('fieldset[aria-label="Text size"]')
+				.getByRole("button", { name: "Increase" });
+			for (let times = 0; times < 8; times++) await bigger.click();
+			await page.waitForTimeout(900);
+			await closeSettings(page);
+			await seen("1章の40番目", "Bigger letters lost the page");
+			await wheel(page, [-120]);
+			await seen("1章の36番目", "It turned back more than a page");
+			await wheel(page, [120]);
+			await seen("1章の40番目", "It did not come back to the last page");
+			await wheel(page, [120]);
+			await seen(
+				"2章の1番目",
+				"The next chapter does not follow the last page",
+			);
+		},
+	},
+	{
 		name: "text: pages never leave a second scrollbar",
 		async run(kit) {
 			const { page } = kit;
