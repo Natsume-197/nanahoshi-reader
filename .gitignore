@@ -1,6 +1,10 @@
 node_modules
 dist
 coverage
+# Generated from packages/reader/src/i18n/messages
+packages/reader/src/i18n/paraglide
+packages/reader/src/i18n/project.inlang/*
+!packages/reader/src/i18n/project.inlang/settings.json
 *.tsbuildinfo
 *.log
 *.tgz
