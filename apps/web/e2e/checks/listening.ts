@@ -103,7 +103,10 @@ export const listening: Check[] = [
 				"Back did not close the player",
 			);
 			assert(await control(page, "Pause").isVisible(), "Back closed the book");
-			// With the keys too: one opens it and another closes it.
+			// With the keys too, which a button with the focus keeps for itself.
+			await page.evaluate(() =>
+				(document.activeElement as HTMLElement | null)?.blur(),
+			);
 			for (const [key, open] of [
 				["f", "true"],
 				["Escape", "false"],

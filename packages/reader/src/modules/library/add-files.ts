@@ -37,7 +37,7 @@ export async function addFiles(
 ): Promise<{
 	added: LibraryBook[];
 	problems: string[];
-	/** The only book among the files, which is then the one to be read. */
+	/** The book, when all the rest is its audio: it is the one to be read. */
 	alone?: LibraryBook;
 }> {
 	const added: LibraryBook[] = [];
@@ -96,7 +96,9 @@ export async function addFiles(
 			);
 		}
 	}
-	const alone = ebooks.length === 1 ? ebooks[0] : undefined;
+	// Not the only good one of several: the audio may be for the one that failed.
+	const alone =
+		files.length - audio.length - texts.length === 1 ? ebooks[0] : undefined;
 	if (audio.length || texts.length) {
 		const { addAudio } = await import("./add-audio");
 		problems.push(

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { SessionUpload } from "@reader/sessions/model";
 import type { Page } from "playwright-core";
-import type { Check, Kit } from "../kit";
+import { type Check, eventually, type Kit } from "../kit";
 import type {} from "../pages/sessions";
 
 /** The clock in the bar and the diary of a book, as `pages/sessions.tsx` sets them. */
@@ -245,9 +245,16 @@ export const sessions: Check[] = [
 			await page.keyboard.press("Space");
 			await button(page, "Reanudar").waitFor();
 			await page.keyboard.press("Escape");
-			const focusIsBack = () =>
-				clockButton(page).evaluate((el) => el === document.activeElement);
-			assert(await focusIsBack(), "Closing it lost the focus");
+			// It comes back once the panel has gone, which takes a moment.
+			const focusIsBack = (where = "") =>
+				eventually(
+					() =>
+						clockButton(page).evaluate((el) => el === document.activeElement),
+					Boolean,
+					`Closing it lost the focus${where}`,
+					2000,
+				);
+			await focusIsBack();
 
 			for (const scale of [1, 2]) {
 				await page.evaluate((scale) => {
@@ -297,7 +304,7 @@ export const sessions: Check[] = [
 						}
 					await page.keyboard.press("Escape");
 					await page.getByRole("dialog").waitFor({ state: "hidden" });
-					assert(await focusIsBack(), `Closing it lost the focus ${at}`);
+					await focusIsBack(` ${at}`);
 				}
 			}
 		},
