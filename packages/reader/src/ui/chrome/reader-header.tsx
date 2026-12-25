@@ -19,8 +19,8 @@ import {
 } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { BackDismiss } from "../../interaction/back-dismiss";
+import { ReadListenIcon } from "../../modules/read-listen/read-listen-icon";
 import type { ReaderTheme } from "../../presentation/settings";
-import { ReadListenIcon } from "../read-listen-icon";
 
 interface ReaderHeaderProps {
 	sessionControl?: ReactNode;

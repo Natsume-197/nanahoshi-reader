@@ -18,6 +18,12 @@ import { BackDismiss } from "./interaction/back-dismiss";
 import { useBookLoader } from "./interaction/use-book-loader";
 import { useReaderKeybinds } from "./interaction/use-reader-keybinds";
 import { useReaderSync } from "./interaction/use-reader-sync";
+import { ReadingSessionControl } from "./modules/sessions/reading-session-control";
+import { readerChapters } from "./modules/sessions/tracking/chapters";
+import {
+	type ReadingTracker,
+	useReadingTracker,
+} from "./modules/sessions/tracking/use-reading-tracker";
 import { usePresenceIdle } from "./presence/use-presence-idle";
 import {
 	commitCustomThemes,
@@ -68,12 +74,6 @@ import { viewportHeight, viewportWidth } from "./renderers/shared/viewport";
 import { resolveVisualReadingDirection } from "./renderers/visual/book-reader-visual";
 import { resolveReadingPosition } from "./session/reader-position";
 import { useReaderSession } from "./session/reader-session";
-import { ReadingSessionControl } from "./sessions/reading-session-control";
-import { readerChapters } from "./tracking/chapters";
-import {
-	type ReadingTracker,
-	useReadingTracker,
-} from "./tracking/use-reading-tracker";
 import { ReaderFooter } from "./ui/chrome/reader-footer";
 import { ReaderHeader } from "./ui/chrome/reader-header";
 import { ReaderImageGallery } from "./ui/chrome/reader-image-gallery";

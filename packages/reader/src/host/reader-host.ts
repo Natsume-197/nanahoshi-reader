@@ -6,7 +6,7 @@ import {
 	isLocale,
 	overwriteGetLocale,
 } from "../i18n/paraglide/runtime";
-import type { ReadListenAudio } from "../read-listen/audio";
+import type { ReadListenAudio } from "../modules/read-listen/audio";
 
 export interface ReaderClientContext {
 	/** Let the request outlive page hide/freeze (final progress syncs). */
