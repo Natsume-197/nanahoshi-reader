@@ -1,5 +1,6 @@
-import { type IAudioMetadata, parseBlob, selectCover } from "music-metadata";
+import { selectCover } from "music-metadata";
 import { audioType, trackName } from "./audio-files";
+import { type AudioTags, readTags } from "./audio-tags";
 import { thumbnail } from "./cover-thumbnail";
 import type { LibraryAudio } from "./place";
 
@@ -22,16 +23,8 @@ export async function readAudio(
 		const blob = file.slice(0, file.size, audioType(file.name));
 		const duration = await playableDuration(blob);
 		if (!duration) throw new UnplayableError(file.name);
-		const tags = await parseBlob(blob, {
-			includeChapters: true,
-			skipPostHeaders: true,
-			// One picture is enough, and each one is copied into memory.
-			skipCovers: index > 0,
-		}).catch((error) => {
-			// It plays: what it says of itself is the least important.
-			console.error(error);
-			return undefined;
-		});
+		// One picture is enough, and each one is copied into memory.
+		const tags = await readTags(blob, { skipCovers: index > 0 });
 		blobs[trackName(index)] = blob;
 		tracks.push({ filename: file.name, size: file.size, duration, tags });
 	}
@@ -61,7 +54,7 @@ export interface Track {
 	filename: string;
 	size: number;
 	duration: number;
-	tags?: Pick<IAudioMetadata, "common" | "format">;
+	tags?: AudioTags;
 }
 
 /** The title, the people and the chapters, as audiobooks usually say them. */
