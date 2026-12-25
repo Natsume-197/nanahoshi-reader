@@ -96,14 +96,14 @@ interface BookReaderPdfProps {
 	bookUuid: string;
 	source: PdfReaderSource;
 	bookTitle: string;
-	sessionControl?: ReactNode;
+	moduleControls?: ReactNode;
 	theme: ReaderTheme;
 	sections: Section[];
 	initialPosition: ReaderPosition | undefined;
 	onPositionChange: (position: ReaderPosition) => void;
 	onSectionProgressChange: (progress: Map<string, SectionWithProgress>) => void;
 	onExit: () => void;
-	onCompleteBook: () => void;
+	onCompleteBook?: () => void;
 	onFullscreen: () => void;
 	onOpenSettings: () => void;
 	onDocumentReady?: (pageCount: number) => void;
@@ -223,7 +223,7 @@ function PdfDocumentViewport({
 	theme,
 	source,
 	bookTitle,
-	sessionControl,
+	moduleControls,
 	initialPosition,
 	onPositionChange,
 	onSectionProgressChange,
@@ -606,7 +606,7 @@ function PdfDocumentViewport({
 				onOpen={() => setChromeOpen(true)}
 				theme={theme}
 				bookTitle={bookTitle}
-				sessionControl={sessionControl}
+				moduleControls={moduleControls}
 				hasChapterData
 				tocTitle={m.reader_pdf_pages()}
 				searchAvailable
@@ -618,9 +618,6 @@ function PdfDocumentViewport({
 				onFullscreenClick={onFullscreen}
 				onImageGalleryClick={() => {}}
 				onQuickSettingsClick={onOpenSettings}
-				readListenAvailable={false}
-				readListenActive={false}
-				onReadListenClick={() => {}}
 				onExitClick={onExit}
 				moreMenu={(close) => (
 					<PdfReaderMenu

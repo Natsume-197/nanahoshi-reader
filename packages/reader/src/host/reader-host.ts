@@ -123,8 +123,8 @@ export function bindReaderLocale(locale = browserLocale) {
 	bindUiLabels({ close: () => m["common.close"]() });
 }
 
-const browserLocale = () =>
-	typeof navigator === "undefined" ? baseLocale : navigator.language;
+/** A server drawing the page may have no `navigator`, or one without language. */
+const browserLocale = () => globalThis.navigator?.language ?? baseLocale;
 
 /** "es-MX" reads Spanish; a language the reader does not speak, English. */
 function closestLocale(tag: string) {

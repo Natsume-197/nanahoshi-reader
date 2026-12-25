@@ -16,7 +16,7 @@ import {
 	useReadListenAudioActions,
 	useReadListenAudioState,
 } from "./audio";
-import { bindReadListenSentenceSeeking } from "./sentence-seeking";
+import { createReadListenSentenceSeeking } from "./sentence-seeking";
 import {
 	getReadListenPositionIndex,
 	installReadListenActiveHighlight,
@@ -394,11 +394,15 @@ export function ReadListenManualFollowPause({
 	return null;
 }
 
+/** While mounted, a tap on a sentence plays it from there. */
 export function ReadListenSentenceSeeking({
 	surfaceRef,
+	seekFromTapRef,
 	targetsBySection,
 }: {
 	surfaceRef: RefObject<HTMLElement | null>;
+	/** What the reader asks when the text is tapped. */
+	seekFromTapRef: RefObject<((event: MouseEvent) => boolean) | null>;
 	targetsBySection: Map<
 		string,
 		Array<{
@@ -412,11 +416,14 @@ export function ReadListenSentenceSeeking({
 	useMountEffect(() => {
 		const surface = surfaceRef.current;
 		if (!surface) return;
-		return bindReadListenSentenceSeeking({
+		seekFromTapRef.current = createReadListenSentenceSeeking({
 			surface,
 			targetsBySection,
 			onActivate: (cue) => seekTo(cue.globalStartMs / 1000),
 		});
+		return () => {
+			seekFromTapRef.current = null;
+		};
 	});
 	return null;
 }

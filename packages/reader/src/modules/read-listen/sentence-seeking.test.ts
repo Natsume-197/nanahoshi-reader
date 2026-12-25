@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import { bindReadListenSentenceSeeking } from "./sentence-seeking";
+import { createReadListenSentenceSeeking } from "./sentence-seeking";
 
 function createHarness({
 	textContent = "First sentence.",
@@ -45,7 +45,7 @@ function createHarness({
 		},
 	});
 	const activate = mock(() => {});
-	const cleanup = bindReadListenSentenceSeeking({
+	const seek = createReadListenSentenceSeeking({
 		surface,
 		targetsBySection: new Map([
 			[
@@ -65,6 +65,11 @@ function createHarness({
 		onActivate: activate,
 	});
 	createTreeWalker.mockClear();
+	// The reader hands over the taps that no link or furigana took.
+	let claimed: boolean | undefined;
+	section.addEventListener("click", (event) => {
+		claimed = seek(event);
+	});
 	const click = (clientX: number, clientY: number) => {
 		section.dispatchEvent(
 			new dom.window.MouseEvent("click", {
@@ -90,7 +95,7 @@ function createHarness({
 	};
 	return {
 		activate,
-		cleanup,
+		claimed: () => claimed,
 		click,
 		movePointer,
 		caretPositionFromPoint,
@@ -120,7 +125,6 @@ describe("Read & Listen sentence seeking", () => {
 
 		expect(harness.caretPositionFromPoint).not.toHaveBeenCalled();
 		expect(harness.createTreeWalker).not.toHaveBeenCalled();
-		harness.cleanup();
 	});
 
 	test("does not activate a sentence when the click lands outside rendered text", () => {
@@ -132,7 +136,7 @@ describe("Read & Listen sentence seeking", () => {
 		harness.click(200, 200);
 
 		expect(harness.activate).not.toHaveBeenCalled();
-		harness.cleanup();
+		expect(harness.claimed()).toBe(false);
 	});
 
 	test("activates a sentence when the click lands on a rendered character", () => {
@@ -144,7 +148,7 @@ describe("Read & Listen sentence seeking", () => {
 		harness.click(50, 10);
 
 		expect(harness.activate).toHaveBeenCalledWith("cue-1");
-		harness.cleanup();
+		expect(harness.claimed()).toBe(true);
 	});
 
 	test("does not activate a sentence from whitespace between words", () => {
@@ -160,7 +164,6 @@ describe("Read & Listen sentence seeking", () => {
 		harness.click(45, 10);
 
 		expect(harness.activate).not.toHaveBeenCalled();
-		harness.cleanup();
 	});
 
 	test("does not activate text outside an aligned cue", () => {
@@ -174,7 +177,6 @@ describe("Read & Listen sentence seeking", () => {
 		harness.click(50, 10);
 
 		expect(harness.activate).not.toHaveBeenCalled();
-		harness.cleanup();
 	});
 
 	test("does not capture arrows that the paginated reader uses for page turns", () => {
@@ -186,6 +188,5 @@ describe("Read & Listen sentence seeking", () => {
 		const event = harness.pressKey("ArrowRight");
 
 		expect(event.defaultPrevented).toBe(false);
-		harness.cleanup();
 	});
 });

@@ -21,13 +21,8 @@ import { m } from "./i18n/paraglide/messages";
 import { BackDismiss } from "./interaction/back-dismiss";
 import { useBookLoader } from "./interaction/use-book-loader";
 import { useReaderKeybinds } from "./interaction/use-reader-keybinds";
+import { useReaderModules } from "./interaction/use-reader-modules";
 import { useReaderSync } from "./interaction/use-reader-sync";
-import { ReadingSessionControl } from "./modules/sessions/reading-session-control";
-import { readerChapters } from "./modules/sessions/tracking/chapters";
-import {
-	type ReadingTracker,
-	useReadingTracker,
-} from "./modules/sessions/tracking/use-reading-tracker";
 import {
 	commitCustomThemes,
 	commitProfilesStore,
@@ -70,7 +65,7 @@ import {
 } from "./presentation/settings";
 import type { VisualReaderSettings } from "./presentation/visual-settings";
 import { type BookReaderApi, supportsReaderScrollbar } from "./reader-contract";
-import type { ReaderRuntime, ReadListenExtension } from "./reader-extensions";
+import type { ReaderModule } from "./reader-module";
 import { ReaderEngine } from "./renderers/reader-engine";
 import { getReaderScrollbarWidth } from "./renderers/shared/reader-document-chrome";
 import { viewportHeight, viewportWidth } from "./renderers/shared/viewport";
@@ -83,9 +78,9 @@ import { ReaderImageGallery } from "./ui/chrome/reader-image-gallery";
 import { ReaderLoadingScreen } from "./ui/chrome/reader-loading-screen";
 import { ReaderReadingPoint } from "./ui/chrome/reader-reading-point";
 import { ReaderToc } from "./ui/chrome/reader-toc";
-import { readerSurface } from "./ui/controls/reader-controls";
 import { ReaderQuickSettings } from "./ui/settings/reader-quick-settings";
 import "./ui/styles/reader.css";
+import "@fontsource-variable/geist";
 // Bundled CJK fonts: vertical-rl text renders garbled glyph overlaps when the
 // requested family is missing and the system serif lacks vertical metrics.
 import "@fontsource/noto-serif-jp/japanese-400.css";
@@ -95,16 +90,12 @@ import "@fontsource/noto-sans-jp/japanese-700.css";
 
 export interface ReaderScreenProps {
 	book: ReaderBook;
+	modules: ReaderModule[];
 	/** Whose settings this browser keeps; another owner starts from scratch. */
 	owner?: string;
 	onExit: () => void;
 	/** After the book is saved as finished. Without it the menu does not offer it. */
 	onBookCompleted?: () => void | Promise<void>;
-	/** Leave room for the host's audio player bar. */
-	reservePlayerSpace?: boolean;
-	/** The host's audio player covers the reader; block reading input. */
-	playerExpanded?: boolean;
-	readListen?: ReadListenExtension;
 }
 
 /** Settings that change the book layout but apply live (no remount). */
@@ -144,19 +135,16 @@ function FocusReaderScrollContainer({
 
 export function ReaderScreen({
 	book,
+	modules,
 	owner = "local",
 	onExit,
 	onBookCompleted,
-	reservePlayerSpace = false,
-	playerExpanded: isAudioPlayerExpanded = false,
-	readListen,
 }: ReaderScreenProps) {
 	const uuid = book.id;
 	const bookSourceFormat = book.filename
 		? (ebookSourceFormatForFilename(book.filename) ?? undefined)
 		: undefined;
 	const isPdfBook = bookSourceFormat === "pdf";
-	const readListenActive = readListen?.active ?? false;
 	const isMobile = useIsMobile();
 
 	const [profilesStore, setProfilesStore] = useState<ReaderProfilesStore>(
@@ -239,13 +227,6 @@ export function ReaderScreen({
 		setPdfDocumentPageCount(null);
 		overlayEntryPositionRef.current = undefined;
 	}
-	const runtime: ReaderRuntime = {
-		apiRef,
-		surfaceRef: readerSurfaceRef,
-		exploredRef,
-		bookCharCountRef,
-	};
-
 	const bookTitle = book.title ?? book.filename ?? "Book";
 	// A rendered EPUB's dimensions depend on its own CSS, fonts and late image
 	// loads. Until a virtual reader can preserve that geometry exactly, use one
@@ -293,44 +274,43 @@ export function ReaderScreen({
 		bookCharCountRef.current,
 	]);
 
-	// Session activity follows the visible position even when the member keeps
-	// a manual bookmark as their separate resume position.
-	const getTrackingPosition = () =>
-		apiRef.current?.getPosition() ??
-		readerSessionRef.current?.snapshot().position;
-	const readingTracker = useReadingTracker({
-		getLocator: () => JSON.stringify(getTrackingPosition()) ?? null,
-		getChapters: () =>
-			isPdfBook
-				? null
-				: readerChapters(
-						[...sectionProgress.values()],
-						bookCharCountRef.current,
-					),
-		userId: owner,
-		bookUuid: uuid,
-		contentVersion: book.hash ?? uuid,
-		bookCharCount: isPdfBook ? undefined : bookCharCountRef.current,
-		enabled:
-			!tocOpen &&
-			!galleryOpen &&
-			!quickSettingsOpen &&
-			loadState.phase === "ready" &&
-			(!isPdfBook || pdfDocumentPageCount !== null),
-		getPosition: () => {
-			const position = getTrackingPosition();
-			const total = bookCharCountRef.current;
-			return position !== undefined && total > 0
-				? Math.max(0, Math.min(1, position.exploredCharCount / total))
-				: null;
+	const theme = getReaderTheme(settings.theme, customThemes);
+	const presentation: ReaderPresentation = resolveReaderPresentation({
+		book: loadState.phase === "ready" ? loadState.data : null,
+		preference: presentationPreference,
+		defaultTextLayout: settings.textLayout,
+		visualLayout: settings.visualLayout,
+	});
+	const bookOpen =
+		loadState.phase === "ready" &&
+		(!isPdfBook || pdfDocumentPageCount !== null);
+	const moduleParts = useReaderModules(modules, {
+		book,
+		owner,
+		format:
+			bookSourceFormat ??
+			(loadState.phase === "ready" ? loadState.data.sourceFormat : undefined),
+		renderer: presentation.renderer,
+		reading: bookOpen && !tocOpen && !galleryOpen && !quickSettingsOpen,
+		contents: [...sectionProgress.values()],
+		theme,
+		settings,
+		changeSettings: (patch) => handleQuickSettingsChange(patch),
+		getVisiblePosition: () =>
+			apiRef.current?.getPosition() ??
+			readerSessionRef.current?.snapshot().position,
+		runtime: {
+			apiRef,
+			surfaceRef: readerSurfaceRef,
+			exploredRef,
+			bookCharCountRef,
 		},
 	});
+	const reservePlayerSpace = Boolean(moduleParts.bottomBar);
+	const isAudioPlayerExpanded = moduleParts.bottomBar?.expanded ?? false;
 	const { syncNow, binding: readerSync } = useReaderSync({
 		bookId: uuid,
-		enabled:
-			loadState.phase === "ready" &&
-			(!isPdfBook || pdfDocumentPageCount !== null) &&
-			bookCharCountRef.current > 0,
+		enabled: bookOpen && bookCharCountRef.current > 0,
 		getCharCounts,
 		onRemoteProgress: (progress) => {
 			if (!apiRef.current) return;
@@ -340,7 +320,7 @@ export function ReaderScreen({
 				bookCharCountRef.current,
 			);
 			if (position && readerSession.applyRemotePosition(position)) {
-				readingTracker.markJump();
+				moduleParts.jump();
 				apiRef.current.scrollToPosition(position);
 			}
 		},
@@ -350,9 +330,7 @@ export function ReaderScreen({
 		const position = reportPosition(nextPosition);
 		if (!position) return;
 		if (bookCharCountRef.current > 0)
-			readingTracker.reportPosition(
-				position.exploredCharCount / bookCharCountRef.current,
-			);
+			moduleParts.moved(position.exploredCharCount / bookCharCountRef.current);
 		// Quick Settings is deliberately non-modal so the navbar remains usable.
 		// If the reader is also moved behind the sheet, that genuine reading input
 		// becomes the new reflow anchor instead of snapping to the opening point.
@@ -372,7 +350,7 @@ export function ReaderScreen({
 		else void syncNow();
 	};
 	const goToReadingPoint = () => {
-		readingTracker.markJump();
+		moduleParts.jump();
 		const position = readerSession.manualPoint.position;
 		if (!position || !apiRef.current) return;
 		apiRef.current.scrollToPosition(position);
@@ -727,11 +705,11 @@ export function ReaderScreen({
 
 			const target = chapters[currentIndex + offset];
 			if (target) {
-				readingTracker.markJump();
+				moduleParts.jump();
 				apiRef.current?.navigateToSection(target.reference);
 			}
 		},
-		[sectionProgress, readingTracker.markJump],
+		[sectionProgress, moduleParts.jump],
 	);
 
 	const verticalMode = settings.writingMode === "vertical-rl";
@@ -764,13 +742,6 @@ export function ReaderScreen({
 		firstDimensionMargin,
 		secondDimensionMaxValue,
 	};
-	const theme = getReaderTheme(settings.theme, customThemes);
-	const presentation: ReaderPresentation = resolveReaderPresentation({
-		book: loadState.phase === "ready" ? loadState.data : null,
-		preference: presentationPreference,
-		defaultTextLayout: settings.textLayout,
-		visualLayout: settings.visualLayout,
-	});
 	const isVisual = presentation.renderer === "visual";
 	const isPdf = presentation.renderer === "pdf";
 	const visualDirection =
@@ -819,7 +790,7 @@ export function ReaderScreen({
 
 	const completeBook = async () => {
 		try {
-			await readingTracker.completeReading();
+			await moduleParts.complete();
 			const total = bookCharCountRef.current;
 			await readerHost().progress?.save(
 				uuid,
@@ -845,18 +816,18 @@ export function ReaderScreen({
 		}
 	};
 
-	const exitReader = onExit;
-	const sessionControl = (tracker: ReadingTracker) => (
-		<ReadingSessionControl tracker={tracker} surface={readerSurface(theme)} />
-	);
+	const exitReader = () => {
+		moduleParts.exit();
+		onExit();
+	};
 
 	if (loadState.phase === "error") {
 		return (
 			<div className="flex h-dvh flex-col items-center justify-center gap-4 font-reader-sans">
 				{readerSync}
 				<p className="text-destructive text-lg">{loadState.message}</p>
-				<button type="button" onClick={onExit} className="underline">
-					Back to book
+				<button type="button" onClick={exitReader} className="underline">
+					{m.reader_exit()}
 				</button>
 			</div>
 		);
@@ -920,10 +891,9 @@ export function ReaderScreen({
 		currentVisualPage = index + 1;
 	}
 
-	return (
+	const page = (
 		<main
 			ref={readerSurfaceRef}
-			data-read-listen-active={readListenActive}
 			inert={reservePlayerSpace && isAudioPlayerExpanded}
 			aria-label={bookTitle}
 			tabIndex={-1}
@@ -961,10 +931,7 @@ export function ReaderScreen({
 					}}
 				/>
 			)}
-			<FocusReaderScrollContainer
-				key={readListenActive ? "read-listen" : "reader"}
-				containerRef={readerSurfaceRef}
-			/>
+			<FocusReaderScrollContainer containerRef={readerSurfaceRef} />
 			{/* biome-ignore lint/security/noDangerouslySetInnerHtml: book stylesheet sanitized by formatStyleSheet */}
 			<style dangerouslySetInnerHTML={styleSheetHtml} />
 			<div
@@ -984,8 +951,9 @@ export function ReaderScreen({
 					onPositionChange={handlePositionChange}
 					onSectionProgressChange={setSectionProgress}
 					onToggleChrome={() => setShowHeader((open) => !open)}
+					onTextTap={moduleParts.tap}
 					onPdfExit={exitReader}
-					onPdfCompleteBook={completeBook}
+					onPdfCompleteBook={onBookCompleted && completeBook}
 					onPdfFullscreen={onFullscreenClick}
 					onPdfOpenSettings={() => {
 						overlayEntryPositionRef.current = captureReaderPosition();
@@ -1019,24 +987,17 @@ export function ReaderScreen({
 					pdfSource={loadState.pdfSource}
 					pdfHeader={{
 						bookTitle,
-						sessionControl: sessionControl(readingTracker),
+						moduleControls: moduleParts.headerControls,
 					}}
 					lazyBook={loadState.lazyBook}
 					onPdfDocumentReady={handlePdfDocumentReady}
 				/>
 			</div>
 
-			{readListen?.render({
-				runtime,
+			{moduleParts.layers({
 				sections: data.sections,
-				sourceFormat: data.sourceFormat,
 				lazyBook: loadState.lazyBook,
 				domRevision: `${readerKey}:${readerApiRevision}`,
-				pauseAudioAfterLine:
-					presentation.renderer === "text-focus" &&
-					settings.focusPauseAudioAfterLine,
-				highlightMode: settings.readListenHighlightMode,
-				theme,
 			})}
 			{!isPdf && showHeader && (
 				<button
@@ -1049,7 +1010,7 @@ export function ReaderScreen({
 			{/* Text and image readers use the shared activity-rail-style header. */}
 			{!isPdf && (
 				<ReaderHeader
-					sessionControl={sessionControl(readingTracker)}
+					moduleControls={moduleParts.headerControls}
 					open={showHeader}
 					onOpen={() => setShowHeader(true)}
 					theme={theme}
@@ -1060,7 +1021,7 @@ export function ReaderScreen({
 						setShowHeader(false);
 						setTocOpen(true);
 					}}
-					onCompleteBook={completeBook}
+					onCompleteBook={onBookCompleted && completeBook}
 					onFullscreenClick={onFullscreenClick}
 					hasImages={galleryPictures.length > 0}
 					onImageGalleryClick={() => {
@@ -1074,9 +1035,6 @@ export function ReaderScreen({
 						if (isMobile) hideDocumentScrollbar();
 						setQuickSettingsOpen(true);
 					}}
-					readListenAvailable={Boolean(!isPdfBook && readListen?.available)}
-					readListenActive={readListenActive}
-					onReadListenClick={() => readListen?.toggle(runtime)}
 					onExitClick={exitReader}
 				/>
 			)}
@@ -1107,7 +1065,7 @@ export function ReaderScreen({
 					exploredCharCount={exploredCharCount}
 					verticalMode={verticalMode}
 					onNavigate={(reference) => {
-						readingTracker.markJump();
+						moduleParts.jump();
 						apiRef.current?.navigateToSection(reference);
 					}}
 					onClose={() => setTocOpen(false)}
@@ -1137,7 +1095,7 @@ export function ReaderScreen({
 				profiles={profilesStore.profiles}
 				activeProfileId={activeProfileId}
 				isMobile={isMobile}
-				readListenActive={readListenActive}
+				layoutExtras={moduleParts.layoutSettings}
 				onProfileSwitch={handleQuickProfileSwitch}
 				onProfileCreate={handleProfileCreate}
 				onProfileRename={handleProfileRename}
@@ -1164,6 +1122,12 @@ export function ReaderScreen({
 				/>
 			)}
 		</main>
+	);
+	return (
+		<>
+			{page}
+			{moduleParts.bottomBar?.content}
+		</>
 	);
 }
 

@@ -1,4 +1,5 @@
-import { createContext, useContext } from "react";
+import { createContext, type ReactNode, useContext } from "react";
+import { SharedQueryClient } from "../shared-query-client";
 import type { ReadListenAudio, ReadListenAudiobook } from "./audio";
 import type { ReadListenCue } from "./manifest";
 
@@ -27,10 +28,21 @@ export interface ReadListenOptions {
 	) => void;
 }
 
-export const ReadListenContext = createContext<ReadListenOptions | null>(null);
+const ReadListenContext = createContext<ReadListenOptions | null>(null);
 
 export function useReadListen(): ReadListenOptions {
 	const options = useContext(ReadListenContext);
-	if (!options) throw new Error("Read & Listen needs its source and player");
+	if (!options) throw new Error("Wrap this in ReadListenProvider");
 	return options;
+}
+
+export function ReadListenProvider({
+	children,
+	...options
+}: ReadListenOptions & { children: ReactNode }) {
+	return (
+		<SharedQueryClient>
+			<ReadListenContext value={options}>{children}</ReadListenContext>
+		</SharedQueryClient>
+	);
 }

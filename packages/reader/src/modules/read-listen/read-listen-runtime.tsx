@@ -226,6 +226,7 @@ export function ReadListenRuntime({
 	sourceFormat,
 	readerApiRef,
 	readerSurfaceRef,
+	seekFromTapRef,
 	sections,
 	initialTextPosition,
 	readerDomRevision,
@@ -240,6 +241,7 @@ export function ReadListenRuntime({
 	sourceFormat: ReaderSourceFormat;
 	readerApiRef: RefObject<BookReaderApi | null>;
 	readerSurfaceRef: RefObject<HTMLElement | null>;
+	seekFromTapRef: RefObject<((event: MouseEvent) => boolean) | null>;
 	sections: Section[];
 	initialTextPosition?: number;
 	readerDomRevision: string;
@@ -444,6 +446,7 @@ export function ReadListenRuntime({
 				<ReadListenSentenceSeeking
 					key={`${pairUuid}:${alignmentRevision}:${sourceFormat}:${readerDomRevision}`}
 					surfaceRef={readerSurfaceRef}
+					seekFromTapRef={seekFromTapRef}
 					targetsBySection={targetsBySection}
 				/>
 			)}

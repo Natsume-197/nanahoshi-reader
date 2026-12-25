@@ -2,7 +2,6 @@ import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import type { RefObject } from "react";
 import { useCallback, useRef } from "react";
 import type { FuriganaStyle } from "../../presentation/settings";
-import { handleReaderContentClick } from "../shared/reader-content-click";
 import type { FocusSentence } from "./focus-sentences";
 import {
 	insertSentenceIndicator,
@@ -112,17 +111,6 @@ export function FocusSentenceView({
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: the rendered publication is a keyboard surface for furigana and Read & Listen sentence seeking
 			tabIndex={0}
 			className="focus-sentence-content min-h-fit min-w-fit"
-			onClick={(event) => {
-				if (
-					handleReaderContentClick(
-						event.nativeEvent,
-						{ hideFurigana, furiganaStyle },
-						() => {},
-					)
-				) {
-					event.stopPropagation();
-				}
-			}}
 			onKeyDown={(event) => {
 				if (
 					event.key !== "Enter" ||

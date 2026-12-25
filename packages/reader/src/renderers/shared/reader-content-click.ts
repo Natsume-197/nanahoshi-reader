@@ -1,6 +1,6 @@
 import type { FuriganaStyle } from "../../presentation/settings";
 
-interface ContentClickConfig {
+export interface ContentClickConfig {
 	hideFurigana: boolean;
 	furiganaStyle: FuriganaStyle;
 }

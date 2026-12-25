@@ -10,8 +10,8 @@ import type { ReactElement, ReactNode } from "react";
 import type { BookReaderApi } from "../../reader-contract";
 import { FOCUS_SENTENCE_NAVIGATION_EVENT } from "../../renderers/focus/focus-navigation";
 import {
-	ReadListenContext,
 	type ReadListenOptions,
+	ReadListenProvider,
 } from "./read-listen-context";
 import {
 	rememberReadListenReaderEntry,
@@ -81,7 +81,9 @@ const cues = [
 	},
 ];
 
+const reactQuery = await import("@tanstack/react-query");
 mock.module("@tanstack/react-query", () => ({
+	...reactQuery,
 	useQuery: (options: { queryKey: unknown[] }) =>
 		options.queryKey.includes("session")
 			? {
@@ -130,7 +132,7 @@ const options: ReadListenOptions = {
 	},
 };
 const wrapper = ({ children }: { children: ReactNode }) => (
-	<ReadListenContext value={options}>{children}</ReadListenContext>
+	<ReadListenProvider {...options}>{children}</ReadListenProvider>
 );
 const render = (ui: ReactElement) => renderPlain(ui, { wrapper });
 

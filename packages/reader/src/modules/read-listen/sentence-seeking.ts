@@ -65,10 +65,11 @@ function caretAtPoint(
 }
 
 /**
- * Adds one delegated click interaction to the rendered book. Section indexes
- * are created lazily and retained until their DOM element is replaced.
+ * Answers a tap on the book with the sentence it landed on; true when there
+ * was one. Section indexes are created lazily and retained until their DOM
+ * element is replaced.
  */
-export function bindReadListenSentenceSeeking<T>({
+export function createReadListenSentenceSeeking<T>({
 	surface,
 	targetsBySection,
 	onActivate,
@@ -76,8 +77,7 @@ export function bindReadListenSentenceSeeking<T>({
 	surface: HTMLElement;
 	targetsBySection: Map<string, ReadListenAnchorTarget<T>[]>;
 	onActivate: (value: T) => void;
-}): () => void {
-	surface.dataset.readListenSentenceSeek = "";
+}): (event: MouseEvent) => boolean {
 	const indexForSection = (
 		section: Element,
 		targets: ReadListenAnchorTarget<T>[],
@@ -102,20 +102,15 @@ export function bindReadListenSentenceSeeking<T>({
 		);
 		return index.find(position);
 	};
-	const handleSentenceClick = (event: MouseEvent) => {
+	return (event) => {
 		const ElementConstructor = surface.ownerDocument.defaultView?.Element;
 		if (!ElementConstructor || !(event.target instanceof ElementConstructor)) {
-			return;
+			return false;
 		}
 		const target = event.target as Element;
-		if (target.closest(INTERACTIVE_SELECTOR)) return;
+		if (target.closest(INTERACTIVE_SELECTOR)) return false;
 		const match = resolvePointer(target, event.clientX, event.clientY);
 		if (match) onActivate(match.value);
-	};
-
-	surface.addEventListener("click", handleSentenceClick);
-	return () => {
-		delete surface.dataset.readListenSentenceSeek;
-		surface.removeEventListener("click", handleSentenceClick);
+		return Boolean(match);
 	};
 }

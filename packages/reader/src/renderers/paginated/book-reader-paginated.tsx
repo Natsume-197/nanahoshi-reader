@@ -17,13 +17,11 @@ import {
 } from "../../session/reader-layout";
 import { createTextReaderSession } from "../../session/text-reader-session";
 import { ReaderLoadingOverlay } from "../../ui/chrome/reader-loading-overlay";
-import {
-	handleReaderContentClick,
-	toggleChromeOnTap,
-} from "../shared/reader-content-click";
+import { toggleChromeOnTap } from "../shared/reader-content-click";
 import { applyReaderDocumentChrome } from "../shared/reader-document-chrome";
 import { isReaderOverlayEvent } from "../shared/reader-overlay-event";
 import { buildReaderClasses, buildReaderStyle } from "../shared/reader-style";
+import { routeReaderTap } from "../shared/reader-tap";
 import {
 	readerColumnHeightCss,
 	viewportHeight,
@@ -246,6 +244,7 @@ export function BookReaderPaginated({
 	onPositionChange,
 	onSectionProgressChange,
 	onToggleChrome,
+	onTextTap,
 	apiRef,
 }: BookReaderPaginatedProps) {
 	const scrollElRef = useRef<HTMLDivElement | null>(null);
@@ -294,6 +293,8 @@ export function BookReaderPaginated({
 	// Live settings read by long-lived DOM handlers (no remount on change).
 	const toggleChromeRef = useRef(onToggleChrome);
 	toggleChromeRef.current = onToggleChrome;
+	const textTapRef = useRef(onTextTap);
+	textTapRef.current = onTextTap;
 	const livePropsRef = useRef({
 		hideFurigana,
 		furiganaStyle,
@@ -664,13 +665,13 @@ export function BookReaderPaginated({
 		);
 		s.pageManager = pageManager;
 
-		const handleContentClick = (event: MouseEvent) => {
-			if (
-				handleReaderContentClick(event, livePropsRef.current, navigateToSection)
-			)
-				return;
-			toggleChromeOnTap(event, toggleChromeRef.current);
-		};
+		const handleContentClick = (event: MouseEvent) =>
+			routeReaderTap(event, {
+				furigana: livePropsRef.current,
+				navigateToSection,
+				onTextTap: textTapRef.current,
+				action: () => toggleChromeOnTap(event, toggleChromeRef.current),
+			});
 		// On the page, not the text: the gap between two columns is where a centre tap lands.
 		scrollEl.addEventListener("click", handleContentClick);
 

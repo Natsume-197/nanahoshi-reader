@@ -33,7 +33,6 @@ function renderPanel(
 		onResolveProfilesConflict?: (choice: "local" | "remote") => void;
 		presentation?: ReaderPresentation;
 		settings?: ReaderSettings;
-		readListenActive?: boolean;
 		onManualSavingChange?: (manual: boolean) => void;
 		onChange?: (patch: Partial<ReaderSettings>) => void;
 		profiles?: Array<{
@@ -66,7 +65,6 @@ function renderPanel(
 			}
 			activeProfileId="default"
 			isMobile={isMobile}
-			readListenActive={overrides.readListenActive ?? false}
 			onProfileSwitch={() => {}}
 			onProfileCreate={overrides.onProfileCreate ?? (() => {})}
 			onProfileRename={overrides.onProfileRename ?? (() => {})}
@@ -379,46 +377,5 @@ describe("ReaderQuickSettings desktop dialog", () => {
 
 		fireEvent.click(panel.getByRole("button", { name: "Delete profile" }));
 		expect(onProfileDelete).toHaveBeenCalledWith("default");
-	});
-
-	test("offers line-by-line audio playback only in Read & Listen focus mode", () => {
-		const onChange = mock(() => {});
-		const panel = renderPanel(() => {}, false, {
-			presentation: {
-				...presentation,
-				textLayout: "focus",
-				renderer: "text-focus",
-			},
-			readListenActive: true,
-			onChange,
-		});
-
-		fireEvent.click(panel.getByRole("button", { name: "Layout" }));
-		const label = panel.getByText("Line-by-line audio (VN)");
-		const row = label.closest("div");
-		const toggle = Array.from(row?.querySelectorAll("button") ?? []).find(
-			(button) => button.textContent === "On",
-		);
-		if (!toggle) throw new Error("Missing line playback toggle");
-		fireEvent.click(toggle);
-
-		expect(onChange).toHaveBeenCalledWith({
-			focusPauseAudioAfterLine: true,
-		});
-	});
-
-	test("offers sentence/word highlight mode selector whenever Read & Listen is active", () => {
-		const onChange = mock(() => {});
-		const panel = renderPanel(() => {}, false, {
-			readListenActive: true,
-			onChange,
-		});
-
-		fireEvent.click(panel.getByRole("button", { name: "Layout" }));
-		fireEvent.click(panel.getByRole("button", { name: "Word" }));
-
-		expect(onChange).toHaveBeenCalledWith({
-			readListenHighlightMode: "word",
-		});
 	});
 });

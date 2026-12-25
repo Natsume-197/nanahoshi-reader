@@ -4,7 +4,7 @@ import { JSDOM } from "jsdom";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import type { BookReaderApi } from "../../reader-contract";
 import {
-	ReadListenContext,
+	ReadListenProvider,
 	type ReadListenSource,
 } from "./read-listen-context";
 
@@ -42,7 +42,7 @@ const options = {
 	},
 };
 const wrapper = ({ children }: { children: ReactNode }) => (
-	<ReadListenContext value={options}>{children}</ReadListenContext>
+	<ReadListenProvider {...options}>{children}</ReadListenProvider>
 );
 const render = (ui: ReactElement) => renderPlain(ui, { wrapper });
 

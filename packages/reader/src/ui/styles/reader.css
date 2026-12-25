@@ -838,3 +838,56 @@
    content-visibility/estimated chapter heights here: measuring a saved character
    can expand a skipped chapter during restoration and move the reading edge.
    The browser regression suite checks cold reopens and manual marks. */
+
+/* Base UI leaves the drawer mounted during data-ending-style, so closing can
+   follow the current transform even when the gesture is interrupted. */
+.reader-quick-settings-sheet {
+	transition-duration: var(--expanded-player-open-dur);
+	transition-timing-function: var(--expanded-player-ease);
+}
+
+.reader-quick-settings-sheet[data-ending-style] {
+	pointer-events: none;
+	transition-duration: var(--expanded-player-close-dur);
+}
+
+/* The reader replaces the page that opened it. Keep this opacity-only: a
+   transform here would make the reader the containing block for its fixed
+   header, settings and navigation. */
+.reader-route-content {
+	opacity: 1;
+	transition-duration: var(--page-fade-dur);
+	transition-property: opacity;
+	transition-timing-function: var(--page-fade-ease);
+}
+
+@starting-style {
+	.reader-route-content {
+		opacity: 0.96;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.reader-quick-settings-sheet,
+	.reader-quick-settings-sheet[data-starting-style],
+	.reader-quick-settings-sheet[data-ending-style] {
+		transform: none;
+		transition-duration: var(--duration-quick);
+		transition-property: opacity;
+	}
+
+	.reader-quick-settings-sheet[data-starting-style],
+	.reader-quick-settings-sheet[data-ending-style] {
+		opacity: 0;
+	}
+
+	.reader-route-content {
+		transition-duration: var(--duration-quick);
+	}
+
+	@starting-style {
+		.reader-route-content {
+			opacity: 0;
+		}
+	}
+}

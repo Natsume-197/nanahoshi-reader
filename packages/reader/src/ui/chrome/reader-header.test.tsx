@@ -34,9 +34,6 @@ function renderHeader(onZoomIn = noop) {
 			onImageGalleryClick={noop}
 			onSearchClick={noop}
 			onQuickSettingsClick={noop}
-			readListenAvailable={false}
-			readListenActive={false}
-			onReadListenClick={noop}
 			onExitClick={noop}
 			moreMenu={(close) => (
 				<ReaderMenuItem

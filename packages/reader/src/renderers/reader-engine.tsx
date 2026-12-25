@@ -35,8 +35,9 @@ interface ReaderEngineProps {
 	onPositionChange: (position: ReaderPosition) => void;
 	onSectionProgressChange: (progress: Map<string, SectionWithProgress>) => void;
 	onToggleChrome: () => void;
+	onTextTap?: (event: MouseEvent) => boolean;
 	onPdfExit: () => void;
-	onPdfCompleteBook: () => void;
+	onPdfCompleteBook?: () => void;
 	onPdfFullscreen: () => void;
 	onPdfOpenSettings: () => void;
 	onExitFocus: () => void;
@@ -46,7 +47,7 @@ interface ReaderEngineProps {
 	controllerRef: (controller: BookReaderApi | null) => void;
 	pdfSource?: PdfReaderSource;
 	/** PDFs draw the shared header themselves, inside the viewer's context. */
-	pdfHeader?: { bookTitle: string; sessionControl: ReactNode };
+	pdfHeader?: { bookTitle: string; moduleControls: ReactNode };
 	lazyBook?: LazyHtmlBook;
 	onPdfDocumentReady?: (pageCount: number) => void;
 }
@@ -68,6 +69,7 @@ export function ReaderEngine({
 	onPositionChange,
 	onSectionProgressChange,
 	onToggleChrome,
+	onTextTap,
 	onPdfExit,
 	onPdfCompleteBook,
 	onPdfFullscreen,
@@ -98,7 +100,7 @@ export function ReaderEngine({
 					bookUuid={bookUuid}
 					source={pdfSource}
 					bookTitle={pdfHeader?.bookTitle ?? pdfSource.name}
-					sessionControl={pdfHeader?.sessionControl}
+					moduleControls={pdfHeader?.moduleControls}
 					theme={theme}
 					sections={book.sections}
 					initialPosition={initialPosition}
@@ -164,6 +166,7 @@ export function ReaderEngine({
 		onPositionChange,
 		onSectionProgressChange,
 		onToggleChrome,
+		onTextTap,
 		apiRef: controllerRef,
 	};
 

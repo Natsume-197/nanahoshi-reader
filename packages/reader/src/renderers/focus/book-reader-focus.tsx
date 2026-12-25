@@ -15,6 +15,7 @@ import { ReaderLoadingOverlay } from "../../ui/chrome/reader-loading-overlay";
 import { applyReaderDocumentChrome } from "../shared/reader-document-chrome";
 import { isReaderOverlayEvent } from "../shared/reader-overlay-event";
 import { buildReaderClasses, buildReaderStyle } from "../shared/reader-style";
+import { routeReaderTap } from "../shared/reader-tap";
 import { announceFocusSentenceNavigation } from "./focus-navigation";
 import { FocusSentenceView } from "./focus-sentence-view";
 import {
@@ -70,6 +71,7 @@ export function BookReaderFocus({
 	initialPosition,
 	onPositionChange,
 	onSectionProgressChange,
+	onTextTap,
 	apiRef,
 }: BookReaderFocusProps) {
 	const parsedRef = useRef<FocusDocument | null>(null);
@@ -311,18 +313,25 @@ export function BookReaderFocus({
 	};
 
 	const handleSurfaceClick = (event: ReactMouseEvent<HTMLElement>) => {
-		if (navigationBlocked || !sentence) return;
 		if (isReaderOverlayEvent(event.nativeEvent)) return;
-		if (window.getSelection()?.isCollapsed === false) return;
 		const surface = event.currentTarget.getBoundingClientRect();
-		moveSentence(
-			focusTapDirection({
-				clientX: event.clientX,
-				left: surface.left,
-				width: surface.width,
-				verticalMode,
-			}),
-		);
+		routeReaderTap(event.nativeEvent, {
+			furigana: { hideFurigana, furiganaStyle },
+			navigateToSection: () => {},
+			onTextTap,
+			action: () => {
+				if (navigationBlocked || !sentence) return;
+				if (window.getSelection()?.isCollapsed === false) return;
+				moveSentence(
+					focusTapDirection({
+						clientX: event.clientX,
+						left: surface.left,
+						width: surface.width,
+						verticalMode,
+					}),
+				);
+			},
+		});
 	};
 
 	return (

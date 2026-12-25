@@ -81,6 +81,24 @@ export function SettingRow({
 	);
 }
 
+/** A row of the quick settings: its name, and its control at the end. */
+export function QuickSettingsRow({
+	label,
+	children,
+}: {
+	label: string;
+	children: ReactNode;
+}) {
+	return (
+		<div className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-3">
+			<span className="min-w-0 flex-1 font-medium text-sm">{label}</span>
+			<div className="ml-auto min-w-0 max-w-full shrink [&>*]:max-w-full">
+				{children}
+			</div>
+		</div>
+	);
+}
+
 export interface SegmentedOption<T extends string | number | boolean> {
 	id: T;
 	text: string;

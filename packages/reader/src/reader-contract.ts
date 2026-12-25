@@ -123,5 +123,7 @@ export interface BaseReaderProps {
 	onSectionProgressChange: (progress: Map<string, SectionWithProgress>) => void;
 	/** Show or hide the reader menu (a centre tap on touch screens). */
 	onToggleChrome?: () => void;
+	/** Offers the modules a tap on the text; true when one of them takes it. */
+	onTextTap?: (event: MouseEvent) => boolean;
 	apiRef: (api: BookReaderApi | null) => void;
 }

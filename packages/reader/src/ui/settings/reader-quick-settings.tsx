@@ -80,6 +80,7 @@ import {
 import type { VisualReaderSettings } from "../../presentation/visual-settings";
 import { viewportHeight, viewportWidth } from "../../renderers/shared/viewport";
 import {
+	QuickSettingsRow,
 	readerMix,
 	Segmented,
 	SliderRow,
@@ -105,7 +106,8 @@ interface ReaderQuickSettingsProps {
 	profiles: ReaderProfile[];
 	activeProfileId: string;
 	isMobile: boolean;
-	readListenActive: boolean;
+	/** Rows the modules add to the layout section. */
+	layoutExtras?: ReactNode;
 	onProfileSwitch: (id: string) => void;
 	onProfileCreate: (name: string) => void;
 	onProfileRename: (id: string, name: string) => void;
@@ -185,23 +187,6 @@ function QuickSettingsSection({
 	);
 }
 
-function QuickSettingsRow({
-	label,
-	children,
-}: {
-	label: string;
-	children: ReactNode;
-}) {
-	return (
-		<div className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-3">
-			<span className="min-w-0 flex-1 font-medium text-sm">{label}</span>
-			<div className="ml-auto min-w-0 max-w-full shrink [&>*]:max-w-full">
-				{children}
-			</div>
-		</div>
-	);
-}
-
 export function ReaderQuickSettings(props: ReaderQuickSettingsProps) {
 	return props.open ? <OpenReaderQuickSettings {...props} /> : null;
 }
@@ -220,7 +205,7 @@ function OpenReaderQuickSettings({
 	profiles,
 	activeProfileId,
 	isMobile,
-	readListenActive,
+	layoutExtras,
 	onProfileSwitch,
 	onProfileCreate,
 	onProfileRename,
@@ -1378,53 +1363,9 @@ function OpenReaderQuickSettings({
 											}
 										/>
 									</QuickSettingsRow>
-									{readListenActive && (
-										<QuickSettingsRow
-											label={m["reader_settings.line_by_line_audio"]()}
-										>
-											<Toggle
-												theme={theme}
-												value={settings.focusPauseAudioAfterLine}
-												onChange={(focusPauseAudioAfterLine) =>
-													onChange({ focusPauseAudioAfterLine })
-												}
-											/>
-										</QuickSettingsRow>
-									)}
 								</>
 							)}
-							{readListenActive && (
-								<QuickSettingsRow
-									label={m["reader_settings.read_listen_highlight_mode"]()}
-								>
-									<div className="w-40">
-										<Segmented
-											theme={theme}
-											ariaLabel={m[
-												"reader_settings.read_listen_highlight_mode"
-											]()}
-											options={[
-												{
-													id: "sentence",
-													text: m[
-														"reader_settings.read_listen_highlight_sentence"
-													](),
-												},
-												{
-													id: "word",
-													text: m[
-														"reader_settings.read_listen_highlight_word"
-													](),
-												},
-											]}
-											selected={settings.readListenHighlightMode}
-											onSelect={(readListenHighlightMode) =>
-												onChange({ readListenHighlightMode })
-											}
-										/>
-									</div>
-								</QuickSettingsRow>
-							)}
+							{layoutExtras}
 							{canSelectPageColumns && (
 								<QuickSettingsRow label={m["reader_settings.columns"]()}>
 									<div className="w-40">

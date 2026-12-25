@@ -19,11 +19,11 @@ import {
 } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { BackDismiss } from "../../interaction/back-dismiss";
-import { ReadListenIcon } from "../../modules/read-listen/read-listen-icon";
 import type { ReaderTheme } from "../../presentation/settings";
 
 interface ReaderHeaderProps {
-	sessionControl?: ReactNode;
+	/** Buttons the modules add, before the reader's own. */
+	moduleControls?: ReactNode;
 	open: boolean;
 	onOpen: () => void;
 	theme: ReaderTheme;
@@ -37,21 +37,20 @@ interface ReaderHeaderProps {
 	hasImages: boolean;
 	searchAvailable: boolean;
 	onTocClick: () => void;
-	onCompleteBook: () => void;
+	/** Missing when nothing would come of finishing the book. */
+	onCompleteBook?: () => void;
 	onFullscreenClick: () => void;
 	onImageGalleryClick: () => void;
 	onSearchClick: () => void;
 	onQuickSettingsClick: () => void;
-	readListenAvailable: boolean;
-	readListenActive: boolean;
-	onReadListenClick: () => void;
 	onExitClick: () => void;
 }
 
 const iconButtonClasses =
 	"flex size-[44px] shrink-0 touch-manipulation cursor-pointer select-none items-center justify-center rounded-md opacity-70 transition-[background-color,opacity,scale] duration-150 hover:bg-[var(--rh-hover)] hover:opacity-100 focus-visible:outline-offset-2 active:scale-[0.96] max-[22rem]:size-[40px] sm:size-[40px]";
 
-function IconButton({
+/** The bar's own button, for the modules' to look the same. */
+export function ReaderIconButton({
 	title,
 	onClick,
 	className = "",
@@ -118,7 +117,7 @@ export function ReaderMenuItem({
 }
 
 export function ReaderHeader({
-	sessionControl,
+	moduleControls,
 	open,
 	onOpen,
 	theme,
@@ -135,9 +134,6 @@ export function ReaderHeader({
 	onImageGalleryClick,
 	onSearchClick,
 	onQuickSettingsClick,
-	readListenAvailable,
-	readListenActive,
-	onReadListenClick,
 	onExitClick,
 }: ReaderHeaderProps) {
 	// Rarely used actions live in this menu at every width.
@@ -168,11 +164,15 @@ export function ReaderHeader({
 		icon: ReactNode;
 		onClick: () => void;
 	}[] = [
-		{
-			title: m.reader_complete_book(),
-			icon: <Flag aria-hidden="true" className="size-5" />,
-			onClick: onCompleteBook,
-		},
+		...(onCompleteBook
+			? [
+					{
+						title: m.reader_complete_book(),
+						icon: <Flag aria-hidden="true" className="size-5" />,
+						onClick: onCompleteBook,
+					},
+				]
+			: []),
 		{
 			title: m.reader_fullscreen(),
 			icon: <ArrowsOut aria-hidden="true" className="size-5" />,
@@ -231,22 +231,22 @@ export function ReaderHeader({
 					}
 				>
 					<div className="flex min-w-0 items-center">
-						<IconButton title={m.reader_exit()} onClick={onExitClick}>
+						<ReaderIconButton title={m.reader_exit()} onClick={onExitClick}>
 							<ArrowLeft aria-hidden="true" className="size-5" />
-						</IconButton>
+						</ReaderIconButton>
 						{hasChapterData && (
-							<IconButton title={tocTitle} onClick={onTocClick}>
+							<ReaderIconButton title={tocTitle} onClick={onTocClick}>
 								<List aria-hidden="true" className="size-5" />
-							</IconButton>
+							</ReaderIconButton>
 						)}
 						<div
 							data-reader-point-actions
 							className="flex shrink-0 items-center [&_button]:size-[40px]"
 						/>
 						{searchAvailable && (
-							<IconButton title={searchTitle} onClick={onSearchClick}>
+							<ReaderIconButton title={searchTitle} onClick={onSearchClick}>
 								<MagnifyingGlass aria-hidden="true" className="size-5" />
-							</IconButton>
+							</ReaderIconButton>
 						)}
 					</div>
 
@@ -258,33 +258,15 @@ export function ReaderHeader({
 					</div>
 
 					<div className="flex items-center">
-						{readListenAvailable && (
-							<IconButton
-								title={
-									readListenActive
-										? m["read_listen.disable_reader"]()
-										: m["read_listen.enable_reader"]()
-								}
-								pressed={readListenActive}
-								ariaLabel={m["read_listen.title"]()}
-								onClick={onReadListenClick}
-							>
-								<ReadListenIcon
-									aria-hidden="true"
-									className="size-5"
-									weight={readListenActive ? "bold" : "regular"}
-								/>
-							</IconButton>
-						)}
-						{sessionControl}
-						<IconButton
+						{moduleControls}
+						<ReaderIconButton
 							title="Open Quick Settings"
 							onClick={onQuickSettingsClick}
 						>
 							<SlidersHorizontal aria-hidden="true" className="size-5" />
-						</IconButton>
+						</ReaderIconButton>
 						<div className="relative">
-							<IconButton
+							<ReaderIconButton
 								title={m.reader_more_actions()}
 								pressed={moreOpen}
 								expanded={moreOpen}
@@ -292,7 +274,7 @@ export function ReaderHeader({
 								onClick={() => setMoreOpen((prev) => !prev)}
 							>
 								<DotsThreeVertical aria-hidden="true" className="size-5" />
-							</IconButton>
+							</ReaderIconButton>
 							{moreOpen && (
 								<div
 									id={moreMenuId}

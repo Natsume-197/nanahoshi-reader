@@ -21,16 +21,14 @@ import {
 import { createTextReaderSession } from "../../session/text-reader-session";
 import { ReaderLoadingOverlay } from "../../ui/chrome/reader-loading-overlay";
 import { resolveReaderTextAnchorOffset } from "../paginated/text-anchor";
-import {
-	handleReaderContentClick,
-	toggleChromeOnTap,
-} from "../shared/reader-content-click";
+import { toggleChromeOnTap } from "../shared/reader-content-click";
 import { applyReaderDocumentChrome } from "../shared/reader-document-chrome";
 import {
 	buildContinuousReaderSizing,
 	buildReaderClasses,
 	buildReaderStyle,
 } from "../shared/reader-style";
+import { routeReaderTap } from "../shared/reader-tap";
 import { CharacterStatsCalculator } from "./character-stats-calculator";
 import {
 	horizontalMouseWheel,
@@ -111,6 +109,7 @@ export function BookReaderContinuous({
 	onPositionChange,
 	onSectionProgressChange,
 	onToggleChrome,
+	onTextTap,
 	apiRef,
 }: BookReaderContinuousProps) {
 	const contentElRef = useRef<HTMLDivElement | null>(null);
@@ -154,6 +153,8 @@ export function BookReaderContinuous({
 	// remount when these change, so closures must not capture them).
 	const toggleChromeRef = useRef(onToggleChrome);
 	toggleChromeRef.current = onToggleChrome;
+	const textTapRef = useRef(onTextTap);
+	textTapRef.current = onTextTap;
 	const livePropsRef = useRef({
 		fontSize,
 		firstDimensionMargin,
@@ -542,13 +543,13 @@ export function BookReaderContinuous({
 		s.calculator = calculator;
 		s.pageManager = pageManager;
 
-		const handleContentClick = (event: MouseEvent) => {
-			if (
-				handleReaderContentClick(event, livePropsRef.current, navigateToSection)
-			)
-				return;
-			toggleChromeOnTap(event, toggleChromeRef.current);
-		};
+		const handleContentClick = (event: MouseEvent) =>
+			routeReaderTap(event, {
+				furigana: livePropsRef.current,
+				navigateToSection,
+				onTextTap: textTapRef.current,
+				action: () => toggleChromeOnTap(event, toggleChromeRef.current),
+			});
 		contentEl.addEventListener("click", handleContentClick);
 
 		// Layout shifts from late image loads: recalculate paragraph positions
