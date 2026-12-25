@@ -4,7 +4,7 @@
  */
 /** What opens the web and the reader. Kept whole, on the first visit. */
 const CODE = __CODE__;
-/** Fonts and PDF or RAR engines: kept when somebody first needs them. */
+/** Fonts and the engines of PDF, RAR or audio: kept when first needed. */
 const HEAVY = __HEAVY__;
 const CODE_CACHE = "reader-code-__VERSION__";
 const HEAVY_CACHE = "reader-heavy";

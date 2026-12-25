@@ -85,6 +85,8 @@ export interface ReadListenModuleOptions extends ReadListenOptions {
 	pairUuid: string | undefined;
 	/** A pairing of this book that can be started. */
 	readyPairUuid: string | undefined;
+	/** It opens with the mode on, and the audio goes to where the text is. */
+	startFromText?: boolean;
 	/** Left out when the player stops by itself on leaving the mode. */
 	stopAudio?: () => void;
 	enterMode: (pairUuid: string) => void | Promise<void>;
@@ -122,6 +124,7 @@ function useReadListenModule(
 	{
 		pairUuid,
 		readyPairUuid,
+		startFromText,
 		stopAudio,
 		enterMode,
 		leaveMode,
@@ -140,6 +143,7 @@ function useReadListenModule(
 	// Only the reader's own mode toggle may make text authoritative on entry.
 	// Positions remembered for exit/restoration must never seek an audiobook.
 	const entryCharacterRef = useRef<number | undefined>(undefined);
+	const startFromTextRef = useRef(startFromText);
 	const playheadRef = useRef<number | undefined>(
 		initialSession?.positionPlayheadSeconds,
 	);
@@ -224,6 +228,10 @@ function useReadListenModule(
 			) : null;
 		}
 		if (lazyBook || !format || format === "pdf") return null;
+		if (startFromTextRef.current) {
+			startFromTextRef.current = false;
+			entryCharacterRef.current = livePosition(runtime)?.exploredCharCount;
+		}
 		const entryCharacter = entryCharacterRef.current;
 		return (
 			<>

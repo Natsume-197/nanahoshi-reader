@@ -47,8 +47,13 @@ function offline(): Plugin {
 				"utf8",
 			);
 			const paths = Object.keys(bundle).map((name) => `/${name}`);
-			const heavy = paths.filter((path) => /\.(wasm|woff2)$/.test(path));
-			const code = paths.filter((path) => /\.(js|css)$/.test(path));
+			// A worker brings all it needs with it, and most people never use it.
+			const heavy = paths.filter((path) =>
+				/\.(wasm|woff2)$|\.worker-[^/]+\.js$/.test(path),
+			);
+			const code = paths.filter(
+				(path) => /\.(js|css)$/.test(path) && !heavy.includes(path),
+			);
 			// File names change with what they hold, all but that of the page.
 			const version = createHash("sha256").update(template + code.join());
 			for (const file of Object.values(bundle))

@@ -22,6 +22,7 @@ import { readListen } from "./checks/read-listen";
 import { reading } from "./checks/reading";
 import { sessions } from "./checks/sessions";
 import { statistics } from "./checks/statistics";
+import { syncing } from "./checks/syncing";
 import type { Check } from "./kit";
 
 const wanted = process.argv.slice(2);
@@ -34,6 +35,7 @@ const checks = [
 	...library,
 	...listening,
 	...statistics,
+	...syncing,
 ].filter(
 	({ name }) => !wanted.length || wanted.some((word) => name.includes(word)),
 );

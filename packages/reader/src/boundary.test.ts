@@ -49,12 +49,14 @@ test("the reader itself imports no module", async () => {
 });
 
 // Statistics are drawn from sessions, the bar of the player has the buttons of
-// Read & Listen, and the library keeps what both of them play.
+// Read & Listen, the library keeps what both of them play, and synchronizing
+// makes the text of one follow the audio of the other.
 test("modules only lean on the ones they need", async () => {
 	const allowed: Record<string, string[]> = {
 		statistics: ["sessions"],
 		player: ["read-listen"],
 		library: ["player", "read-listen"],
+		sync: ["library", "read-listen"],
 	};
 	const violations: string[] = [];
 	for await (const { path, specifier, target } of imports()) {

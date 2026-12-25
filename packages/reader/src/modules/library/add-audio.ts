@@ -28,9 +28,14 @@ export async function addAudio({
 	into,
 	choose,
 	unsupported,
-}: Adding): Promise<string[]> {
+}: Adding): Promise<{
+	problems: string[];
+	/** The books with new audio and no text that follows it. */
+	unsynced: LibraryBook[];
+}> {
 	const problems: string[] = [];
 	const byId = new Map(books.map((book) => [book.id, book]));
+	const unsynced = new Map<string, LibraryBook>();
 	let rest = inOrder(audio);
 	const keep = async (
 		book: LibraryBook,
@@ -41,7 +46,10 @@ export async function addAudio({
 		// What was just kept counts for the next one.
 		const now = byId.get(book.id) ?? book;
 		const result = await attach(place, now, files, text);
-		byId.set(book.id, { ...now, audio: result.audio });
+		const after = { ...now, audio: result.audio };
+		byId.set(book.id, after);
+		if (after.audio && !after.audio.syncedText) unsynced.set(book.id, after);
+		else unsynced.delete(book.id);
 		problems.push(...result.problems);
 	};
 
@@ -81,7 +89,7 @@ export async function addAudio({
 				...rest.map(({ name }) => m["library.audio_needs_book"]({ name })),
 			);
 	}
-	return problems;
+	return { problems, unsynced: [...unsynced.values()] };
 }
 
 async function attach(

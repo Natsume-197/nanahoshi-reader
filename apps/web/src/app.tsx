@@ -1,7 +1,8 @@
 import { ChartBar } from "@phosphor-icons/react";
-import { Library } from "@reader/reader/modules/library";
+import { goneThrough, Library } from "@reader/reader/modules/library";
+import { useShelfSync, useSyncState } from "@reader/reader/modules/sync/shelf";
 import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
-import { lazy, Suspense } from "react";
+import { type ComponentProps, lazy, Suspense, useRef } from "react";
 import {
 	bookAddress,
 	listeningAddress,
@@ -13,6 +14,7 @@ import { InstallNotice } from "./install-notice";
 import { text } from "./messages";
 import { PageLink } from "./page-link";
 import { place } from "./place";
+import { sync } from "./sync";
 
 const loadReader = () => import("./reading");
 const Reading = lazy(loadReader);
@@ -30,6 +32,14 @@ const copyParts = [
 
 export function App() {
 	const { address, go, replace } = useAddress();
+	/** The book whose audio has to go to where its text is. */
+	const fromText = useRef<string>(undefined);
+	const readListen = (id: string) => {
+		fromText.current = address.listening ? undefined : id;
+		sync.cancel(id);
+		(address.book ? replace : go)(listeningAddress(id));
+	};
+	const { audioTools, dialog } = useShelfSync(sync, readListen);
 
 	// Fetched once the shelf is up, so the first book opens at once.
 	useMountEffect(() => void loadReader().catch(() => {}));
@@ -47,7 +57,12 @@ export function App() {
 			<Library
 				place={place}
 				openId={address.book}
-				onOpen={(id) => (address.book ? replace : go)(bookAddress(id))}
+				onOpen={(id) => {
+					fromText.current = undefined;
+					// Its text already follows: there is nothing more to say.
+					if (sync.state(id)?.status === "done") sync.cancel(id);
+					(address.book ? replace : go)(bookAddress(id));
+				}}
 				onMissing={() => go(SHELF)}
 				notice={<InstallNotice />}
 				actions={
@@ -62,20 +77,24 @@ export function App() {
 					</PageLink>
 				}
 				copyParts={copyParts}
+				audioTools={audioTools}
 			>
 				{(book, { onError }) => (
 					<>
 						<title>{book.title}</title>
 						<Suspense>
-							<Reading
-								// Audio that arrives while it is open opens it again.
-								key={`${book.id} ${book.audio?.addedAt} ${book.audio?.syncedText}`}
+							<OpenBook
 								book={book}
 								place={place}
 								listening={address.listening}
 								onListening={(listening) =>
 									replace((listening ? listeningAddress : bookAddress)(book.id))
 								}
+								startFromText={
+									fromText.current === book.id &&
+									goneThrough(book)?.medium !== "listening"
+								}
+								onReadListen={() => readListen(book.id)}
 								go={go}
 								onError={onError}
 							/>
@@ -83,6 +102,20 @@ export function App() {
 					</>
 				)}
 			</Library>
+			{dialog}
 		</>
+	);
+}
+
+/** Audio that arrives while a book is open opens it again. */
+function OpenBook(props: ComponentProps<typeof Reading>) {
+	const { id, audio } = props.book;
+	// Nobody waits for a text that was made while reading: it asks first.
+	const asks = useSyncState(sync, id);
+	return (
+		<Reading
+			key={`${id} ${audio?.addedAt} ${asks ? undefined : audio?.syncedText}`}
+			{...props}
+		/>
 	);
 }

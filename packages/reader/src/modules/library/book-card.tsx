@@ -16,6 +16,7 @@ import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import { useRef } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";
+import type { AudioTools } from "./audio-tools";
 import { Cover } from "./cover";
 import { FileInput } from "./file-picker";
 import { goneThrough } from "./library-host";
@@ -24,6 +25,7 @@ import type { LibraryBook } from "./place";
 export function BookCard({
 	book,
 	justClosed,
+	audioTools,
 	onOpen,
 	onAudio,
 	onRemoveAudio,
@@ -68,10 +70,12 @@ export function BookCard({
 						</span>
 					)}
 					<State book={book} />
+					{book.audio && audioTools?.state(book)}
 				</span>
 			</button>
 			<Options
 				book={book}
+				audioTools={audioTools}
 				onAudio={onAudio}
 				onRemoveAudio={onRemoveAudio}
 				onDownload={onDownload}
@@ -128,6 +132,7 @@ interface Actions {
 	/** Missing where books cannot have audio. */
 	onAudio?: (files: File[]) => void;
 	onRemoveAudio: () => void;
+	audioTools?: AudioTools;
 	onDownload: () => void;
 	onRemove: () => void;
 }
@@ -136,6 +141,7 @@ function Options({
 	book,
 	onAudio,
 	onRemoveAudio,
+	audioTools,
 	onDownload,
 	onRemove,
 }: Actions & { book: LibraryBook }) {
@@ -160,6 +166,7 @@ function Options({
 								{m["library.audio_add"]()}
 							</DropdownMenuItem>
 						)}
+						{book.audio && audioTools?.options(book)}
 						{book.audio && (
 							<DropdownMenuItem onClick={onRemoveAudio}>
 								<Headphones aria-hidden="true" />

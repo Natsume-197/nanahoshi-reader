@@ -19,6 +19,10 @@ interface ReadingProps {
 	/** Its audiobook is at hand. */
 	listening: boolean;
 	onListening: (listening: boolean) => void;
+	/** Its audio goes to where the text is, and not the other way round. */
+	startFromText: boolean;
+	/** Opens it again with its text following the audio. */
+	onReadListen: () => void;
 	go: Go;
 	onError: (message: string) => void;
 }
@@ -50,6 +54,8 @@ function OpenBook({
 	place,
 	listening,
 	onListening,
+	startFromText,
+	onReadListen,
 	go,
 	onError,
 	audio,
@@ -67,7 +73,12 @@ function OpenBook({
 			host={host}
 			book={{ id, filename, title, size }}
 			modules={[
-				...(use(audio)?.modules(listening, onListening) ?? []),
+				...(use(audio)?.modules({
+					open: listening,
+					onOpenChange: onListening,
+					startFromText,
+					onReadListen,
+				}) ?? []),
 				counted,
 			]}
 			onExit={exit}

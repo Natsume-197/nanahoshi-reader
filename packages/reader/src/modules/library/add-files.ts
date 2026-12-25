@@ -39,6 +39,8 @@ export async function addFiles(
 	problems: string[];
 	/** The book, when all the rest is its audio: it is the one to be read. */
 	alone?: LibraryBook;
+	/** The books with new audio and no text that follows it. */
+	unsynced: LibraryBook[];
 }> {
 	const added: LibraryBook[] = [];
 	const ebooks: LibraryBook[] = [];
@@ -99,21 +101,22 @@ export async function addFiles(
 	// Not the only good one of several: the audio may be for the one that failed.
 	const alone =
 		files.length - audio.length - texts.length === 1 ? ebooks[0] : undefined;
+	const unsynced: LibraryBook[] = [];
 	if (audio.length || texts.length) {
 		const { addAudio } = await import("./add-audio");
-		problems.push(
-			...(await addAudio({
-				place,
-				audio,
-				texts,
-				books: [...here.values()],
-				into: alone ?? (into ? here.get(into) : undefined),
-				choose,
-				unsupported,
-			})),
-		);
+		const heard = await addAudio({
+			place,
+			audio,
+			texts,
+			books: [...here.values()],
+			into: alone ?? (into ? here.get(into) : undefined),
+			choose,
+			unsupported,
+		});
+		problems.push(...heard.problems);
+		unsynced.push(...heard.unsynced);
 	}
-	return { added, problems, alone };
+	return { added, problems, alone, unsynced };
 }
 
 /** Also false for a folder, and for a file that is no longer where it was. */

@@ -21,6 +21,7 @@ import { getLocale } from "../../i18n/paraglide/runtime";
 import { forgetBook } from "../../session/forget-book";
 import { forgetAudiobook } from "../player/forget-audiobook";
 import { audiobookId, namesOf, sizeOf } from "./audio-files";
+import type { AudioTools } from "./audio-tools";
 import { BookCard } from "./book-card";
 import { FilePicker } from "./file-picker";
 import {
@@ -54,6 +55,7 @@ interface ShelfProps {
 	notice?: ReactNode;
 	actions?: ReactNode;
 	copyParts?: CopyPart[];
+	audioTools?: AudioTools;
 	/** With a book, the audio among them is of that one. */
 	onFiles: (files: File[], into?: string) => void;
 	onOpen: (id: string) => void;
@@ -103,6 +105,7 @@ function Books({
 	notice,
 	actions,
 	copyParts,
+	audioTools,
 	onFiles,
 	onOpen,
 	onProblem,
@@ -195,6 +198,7 @@ function Books({
 							key={book.id}
 							book={book}
 							justClosed={book.id === closedId}
+							audioTools={audioTools}
 							onOpen={() => onOpen(book.id)}
 							onDownload={() => void download(book)}
 							onRemove={() => setRemoving({ book, audio: false })}

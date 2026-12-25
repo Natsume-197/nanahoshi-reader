@@ -8,16 +8,24 @@ const PLAYER = "audio-jump-back";
 const READ_LISTEN = "read-listen-active-sentence";
 /** What reads the title and the chapters of an audio file. */
 const AUDIO_TAGS = "com.apple.iTunes";
+/** What makes the text of a book follow its audio. */
+const SYNC = "reader-sync-models";
 
 /** Each part of the web is downloaded when it is needed, and not before. */
 export async function modulesApart(web: string) {
 	const { all, atStart, toRead } = await code(web);
-	for (const mark of [SESSIONS, PLAYER, READ_LISTEN, AUDIO_TAGS]) {
+	for (const mark of [SESSIONS, PLAYER, READ_LISTEN, AUDIO_TAGS, SYNC]) {
 		assert(all.includes(mark), `Nothing is called ${mark} any more`);
 		assert(!atStart.includes(mark), `The shelf waits for ${mark}`);
 	}
+	const kept = await Bun.file(join(web, "service-worker.js")).text();
+	const [atInstall] = kept.match(/const CODE = .*/) ?? [];
+	assert(
+		atInstall?.includes("/assets/") && !atInstall.includes(".worker-"),
+		"The engines are kept on every device, used or not",
+	);
 	assert(toRead.includes(SESSIONS), "Reading is not counted from the start");
-	for (const mark of [PLAYER, READ_LISTEN, AUDIO_TAGS])
+	for (const mark of [PLAYER, READ_LISTEN, AUDIO_TAGS, SYNC])
 		assert(!toRead.includes(mark), `A book without audio downloads ${mark}`);
 }
 

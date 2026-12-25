@@ -46,6 +46,13 @@ async function add(page: Page, files: Parameters<typeof drop>[1]) {
 	await page.getByRole("status").waitFor({ state: "detached" });
 }
 
+/** To the text that could follow the audio that has just been added. */
+async function notNow(page: Page) {
+	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("button", { name: "Not now" }).click();
+	await dialog.waitFor({ state: "detached" });
+}
+
 async function press(page: Page, name: string) {
 	await showMenu(page);
 	await header(page, name).click();
@@ -82,6 +89,7 @@ export const listening: Check[] = [
 			// With its book in the same go, which is opened to be read.
 			await filePicker(page).setInputFiles([narrated, ...narration]);
 			await waitForBook(page);
+			await notNow(page);
 			assert(!page.url().includes("listening"), "It plays without being asked");
 			await context.setOffline(true);
 			await press(page, "Listen");
@@ -207,6 +215,7 @@ export const listening: Check[] = [
 			await question.waitFor();
 			await kit.picture("listening which book");
 			await question.getByRole("button", { name: "雪国" }).click();
+			await notNow(page);
 			await card(page, "雪国").getByText("With audiobook").waitFor();
 			assert(
 				!(await card(page, "朗読").getByText("With audiobook").count()),

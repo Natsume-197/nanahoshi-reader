@@ -5,6 +5,8 @@ coverage
 packages/reader/src/i18n/paraglide
 packages/reader/src/i18n/project.inlang/*
 !packages/reader/src/i18n/project.inlang/settings.json
+# From Honomiya, see scripts/models.ts
+apps/web/public/models
 *.tsbuildinfo
 *.log
 *.tgz

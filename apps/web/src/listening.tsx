@@ -7,11 +7,18 @@ import {
 import { player, playerAudio } from "@reader/reader/modules/player";
 import { readListen } from "@reader/reader/modules/read-listen";
 import { listeningSessions } from "@reader/reader/modules/sessions";
+import { sync as syncText } from "@reader/reader/modules/sync";
 import { BackCloses, type Go } from "./address";
 import { sessionOptions } from "./sessions";
+import { sync } from "./sync";
 
 export interface Listening {
-	modules(open: boolean, onOpenChange: (open: boolean) => void): ReaderModule[];
+	modules(options: {
+		open: boolean;
+		onOpenChange: (open: boolean) => void;
+		startFromText: boolean;
+		onReadListen: () => void;
+	}): ReaderModule[];
 	close(): void;
 }
 
@@ -28,7 +35,7 @@ export async function prepareListening(
 	const audio = playerAudio(() => audiobook);
 	return {
 		close,
-		modules: (open, onOpenChange) => [
+		modules: ({ open, onOpenChange, startFromText, onReadListen }) => [
 			player({
 				source,
 				audiobook,
@@ -45,12 +52,13 @@ export async function prepareListening(
 							audio,
 							pairUuid: open ? book.id : undefined,
 							readyPairUuid: book.id,
+							startFromText,
 							enterMode: () => onOpenChange(true),
 							leaveMode: () => onOpenChange(false),
 							exitReadListen: () => onOpenChange(false),
 						}),
 					]
-				: []),
+				: [syncText({ source: sync, onReadListen })]),
 		],
 	};
 }

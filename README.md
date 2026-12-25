@@ -14,10 +14,15 @@ bun run dev      # http://localhost:3200
 
 Drop some books on the page: they stay on a shelf, with the page you are on, and
 what you read is counted in the statistics. Drop an audiobook on its book to
-listen to it there; with the `.honomiya.alignment.json` that
-[Honomiya](https://github.com/Natsume-197/Honomiya) makes, the text follows the
-voice. Nothing leaves the device. Built and served over https (or on `localhost`)
+listen to it there, and press **Sync** for the text to follow the voice; the
+`.honomiya.alignment.json` that [Honomiya](https://github.com/Natsume-197/Honomiya)
+makes works too. Nothing leaves the device. Built and served over https (or on `localhost`)
 it can be installed as an app, and it opens without a connection.
+
+Syncing needs the models that understand each language, which the web serves
+itself. `bun run models` downloads them into `apps/web/public/models` (330 MB, or
+`bun run models ja` for a single language); whoever reads only downloads one, the
+first time.
 
 ## Put it in an app
 
@@ -81,6 +86,23 @@ the audio is and where to keep how far it got. There are two ways to have it:
 `@reader/reader/modules/read-listen`, makes the text follow it, and
 `listeningSessions({ source })`, given to the player as its `follower`, counts
 what is listened to in the statistics.
+
+### With text that follows the audio
+
+`sync({ source, onReadListen })`, from `@reader/reader/modules/sync`, is the
+button that makes the text of a book follow its audiobook, for the ones that do
+not have it yet. It asks a `SyncSource` to do it:
+
+- `deviceSync({ place })`, from `@reader/reader/modules/sync/device`, listens to
+  the audiobook in the browser with the engine of Honomiya, one book at a time.
+  It uses the graphics card when it can, goes on where it was if the page is
+  closed, and leaves the text next to the book. The app has to serve the models
+  at `/models/`, or wherever `modelsUrl` says.
+- An app with a server writes its own: `start`, `cancel`, `state` and `watch`.
+
+`useShelfSync(source, onReadListen)`, from `@reader/reader/modules/sync/shelf`,
+gives a `Library` the same thing on its cards, and offers it when an audiobook is
+added. `apps/web/src/app.tsx` does both.
 
 ### Colours
 

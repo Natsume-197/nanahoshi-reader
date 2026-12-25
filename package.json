@@ -21,6 +21,7 @@
 		"build": "bun run generate && bun run --cwd apps/web build",
 		"preview": "bun run --cwd apps/web preview",
 		"generate": "bun run --cwd packages/reader generate:i18n",
+		"models": "bun packages/reader/scripts/models.ts",
 		"check": "biome check --write .",
 		"check-types": "bun run generate && bun run --filter '*' check-types",
 		"test": "bun run generate && bash scripts/test.sh",

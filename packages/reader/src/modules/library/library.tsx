@@ -6,6 +6,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { SharedQueryClient } from "../shared-query-client";
 import { type Adding, addFiles } from "./add-files";
+import type { AudioTools } from "./audio-tools";
 import { ChooseBook } from "./choose-book";
 import type { CopyPart, LibraryBook, LibraryPlace } from "./place";
 import { Shelf, type ShelfView } from "./shelf";
@@ -29,6 +30,7 @@ export interface LibraryProps {
 	actions?: ReactNode;
 	/** What else goes in the copies, such as the reading sessions. */
 	copyParts?: CopyPart[];
+	audioTools?: AudioTools;
 }
 
 const BOOKS = ["reader-library", "books"];
@@ -51,6 +53,7 @@ function LibraryScreen({
 	notice,
 	actions,
 	copyParts,
+	audioTools,
 }: LibraryProps) {
 	const queries = useQueryClient();
 	const [adding, setAdding] = useState<Adding>();
@@ -103,13 +106,18 @@ function LibraryScreen({
 				copyParts,
 			).catch((error) => {
 				console.error(error);
-				return { alone: undefined, problems: [String(error)] };
+				return { alone: undefined, unsynced: [], problems: [String(error)] };
 			});
 			await refresh();
 			setAdding(undefined);
 			setProblems(result.problems);
 			// One alone is to be read now, unless another was opened meanwhile.
 			if (result.alone && shownRef.current === shown) onOpen(result.alone.id);
+			// Several at once are left for later: each one has it in its menu.
+			// And whatever went wrong has to be read first.
+			const [first, second] = result.unsynced;
+			if (first && !second && !result.problems.length)
+				audioTools?.onAdded(first);
 		});
 	};
 
@@ -153,6 +161,7 @@ function LibraryScreen({
 					notice={notice}
 					actions={actions}
 					copyParts={copyParts}
+					audioTools={audioTools}
 					onFiles={add}
 					onOpen={onOpen}
 					onProblem={problem}

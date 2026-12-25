@@ -9,6 +9,9 @@
 		"./modules/read-listen": "./src/modules/read-listen/index.ts",
 		"./modules/sessions": "./src/modules/sessions/index.ts",
 		"./modules/statistics": "./src/modules/statistics/index.ts",
+		"./modules/sync": "./src/modules/sync/index.ts",
+		"./modules/sync/device": "./src/modules/sync/device.ts",
+		"./modules/sync/shelf": "./src/modules/sync/shelf.ts",
 		"./styles.css": "./src/styles.css"
 	},
 	"scripts": {
@@ -42,13 +45,17 @@
 		"@fontsource-variable/geist": "^5.3.0",
 		"@fontsource/noto-sans-jp": "^5.3.0",
 		"@fontsource/noto-serif-jp": "^5.3.0",
+		"@noble/hashes": "^2.5.1",
 		"@phosphor-icons/react": "^2.1.10",
 		"@reader/parser": "workspace:*",
 		"@reader/sessions": "workspace:*",
 		"@reader/ui": "workspace:*",
 		"@tanstack/react-query": "^5.103.1",
 		"dompurify": "^3.4.15",
+		"honomiya": "https://github.com/Natsume-197/Honomiya/releases/download/engine-v0.3.0/honomiya-engine-0.3.0.tgz",
+		"mediabunny": "^1.66.8",
 		"music-metadata": "^13.7.0",
+		"onnxruntime-web": "^1.31.1",
 		"zod": "catalog:"
 	},
 	"peerDependencies": {

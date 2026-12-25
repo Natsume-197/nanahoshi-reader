@@ -31,8 +31,9 @@ Bun workspaces:
 - **New things are optional**, in the host and in the parts: an app that updates must go on working untouched. Only `openFile` is required.
 - **The player asks one source** (`src/modules/player/source.ts`), and it may live in one book or around a whole app: it must work when it is taken away in the middle of a sentence, and also when it never is.
 - **A module that is off is not downloaded.** Each one has its own entry in `exports`; the base never imports it, not even lazily. `apps/web/e2e/checks/modules-apart.ts` looks for them in the build.
+- **Synchronizing asks one source** (`src/modules/sync/source.ts`): the device or the server of an app. The one of the device (`device.ts`) works in pieces of five minutes, each kept as soon as it is heard, so it can be closed at any moment. How a book is aligned belongs to Honomiya (`honomiya/engine`): nothing of it is copied or corrected here.
 - **A tap has one owner**, decided in `src/renderers/shared/reader-tap.ts`: links and furigana, then the modules, then the reading mode.
-- **What is already stored keeps its name** (`reader-library`, `reader-sessions`, `audio-*` and `nanahoshi-*` keys, `NanahoshiReaderCache`): renaming it would lose people's positions and settings.
+- **What is already stored keeps its name** (`reader-library`, `reader-sessions`, `reader-sync`, `audio-*` and `nanahoshi-*` keys, `NanahoshiReaderCache`): renaming it would lose people's positions and settings.
 
 ## Commands
 
@@ -43,6 +44,7 @@ bun run check          # Biome, fixing what it can
 bun run test           # unit tests, each file in its own process
 bun test <file>        # one file
 bun run test:browser   # every browser check; add words to pick some: `bun run test:browser pdf`
+bun run models         # what syncing needs, into apps/web/public/models (330 MB)
 bun run generate       # the reader's texts, after editing packages/reader/src/i18n/messages
 ```
 
@@ -53,6 +55,7 @@ bun run generate       # the reader's texts, after editing packages/reader/src/i
 - Anything about layout, scrolling, selection or real files needs a browser check in `apps/web/e2e/checks`: jsdom draws nothing. `READER_E2E_PICTURES=<folder>` leaves pictures.
 - Reading for minutes takes no time with `page.clock`: `apps/web/e2e/checks/statistics.ts` has `read`.
 - Make books and audio with `@reader/test-utils/books`; never add real ones. `apps/web/e2e/books.ts` has one read aloud, with its synchronized text.
+- `apps/web/e2e/speech.ts` has a book in an invented language with its audio, and the tiny model that understands it: the whole of synchronizing runs for real in a second, without the models.
 
 ## Conventions
 
