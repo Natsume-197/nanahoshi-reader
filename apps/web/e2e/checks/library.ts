@@ -439,11 +439,33 @@ export const library: Check[] = [
 		device: { serviceWorkers: "allow" },
 		async run(kit) {
 			const { page, context } = kit;
+			const installed = () =>
+				page.evaluate(async () => {
+					await navigator.serviceWorker.ready;
+				});
+			// On a slow connection the PDF engine is asked for before the web is
+			// installed, and arrives after it.
+			await page.addInitScript(() => {
+				const workers = navigator.serviceWorker;
+				const register = workers.register.bind(workers);
+				workers.register = async (url) => {
+					await new Promise((resolve) =>
+						window.addEventListener("install-now", resolve, { once: true }),
+					);
+					return register(url);
+				};
+			});
+			await page.route("**/*.wasm", async (route) => {
+				await page.evaluate(() =>
+					window.dispatchEvent(new Event("install-now")),
+				);
+				await installed();
+				await page.waitForTimeout(300);
+				await route.continue();
+			});
 			await page.goto(kit.web);
 			await add(page, [novel, paper, comic]);
-			await page.evaluate(async () => {
-				await navigator.serviceWorker.ready;
-			});
+			await installed();
 			// What a visit leaves kept: the PDF engine came with its cover.
 			await eventually(
 				() =>
@@ -454,6 +476,7 @@ export const library: Check[] = [
 				(urls) => urls.some((url) => url.endsWith(".wasm")),
 				"The PDF engine is not kept",
 			);
+			await page.unroute("**/*.wasm");
 			await context.setOffline(true);
 			for (const [title, renderer] of [
 				["夜の駅", "text-paginated"],
