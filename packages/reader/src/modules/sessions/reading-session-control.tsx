@@ -454,6 +454,7 @@ function SessionHero({
 }
 
 function SessionStatus({ tracker }: { tracker: ReadingTracker }) {
+	const { source } = useSessions();
 	if (tracker.preferencesError)
 		return (
 			<p role="alert" className="text-destructive text-xs">
@@ -481,7 +482,8 @@ function SessionStatus({ tracker }: { tracker: ReadingTracker }) {
 				{m.reading_sync_error()} {retry}
 			</p>
 		);
-	if (tracker.pending)
+	// On this device it takes an instant: nobody has to know.
+	if (tracker.pending && !source.worksOffline)
 		return (
 			<p role="status" className="text-muted-foreground text-xs">
 				{m.reading_local_saved()}

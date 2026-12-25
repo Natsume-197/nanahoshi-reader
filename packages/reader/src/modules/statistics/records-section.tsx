@@ -84,7 +84,9 @@ export function RecordsSection({
 			<dl
 				className={cn(
 					"grid @3xl:grid-cols-3 grid-cols-2 gap-px overflow-hidden rounded-3xl bg-border/50",
+					// The last one fills what is left of its row.
 					"[&>:last-child:nth-child(odd)]:col-span-2",
+					"@3xl:[&>:last-child:nth-child(3n)]:col-span-1 @3xl:[&>:last-child:nth-child(3n+1)]:col-span-3 @3xl:[&>:last-child:nth-child(3n+2)]:col-span-2",
 				)}
 			>
 				{records.map((record) => (
@@ -95,7 +97,7 @@ export function RecordsSection({
 						<dt className="truncate text-muted-foreground text-xs">
 							{record.label}
 						</dt>
-						<dd className="truncate font-semibold text-xl tabular-nums tracking-tight">
+						<dd className="text-balance font-semibold text-xl tabular-nums tracking-tight">
 							{record.value}
 						</dd>
 						{record.detail && (

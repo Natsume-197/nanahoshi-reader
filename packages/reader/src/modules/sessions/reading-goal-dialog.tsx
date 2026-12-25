@@ -5,7 +5,7 @@ import { useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import type { HistoryCopy } from "./history-copy";
 import { addDays } from "./reading-history-model";
-import { useSessions } from "./sessions-context";
+import { networkMode, useSessions } from "./sessions-context";
 
 export function ReadingGoalDialog({
 	bookUuid,
@@ -27,6 +27,7 @@ export function ReadingGoalDialog({
 	const { source } = useSessions();
 	const [value, setValue] = useState(goalDate ?? addDays(today, 14));
 	const mutation = useMutation({
+		networkMode: networkMode(source),
 		mutationFn: (next: string | null) =>
 			source.setGoal({
 				bookUuid,

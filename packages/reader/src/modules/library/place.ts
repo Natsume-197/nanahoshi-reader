@@ -19,6 +19,17 @@ export interface LibraryBook {
 
 export interface LibraryProgress extends ReaderProgress {
 	finished: boolean;
+	/** The first time it was, for as long as it is. */
+	finishedAt?: number;
+}
+
+/** Something else of the app's that goes in the copies of the library. */
+export interface CopyPart {
+	/** Of its file inside the copy, without spaces. */
+	name: string;
+	copy(): Promise<string>;
+	/** Adds what a copy brings to what is here. */
+	restore(copy: string): Promise<void>;
 }
 
 /**

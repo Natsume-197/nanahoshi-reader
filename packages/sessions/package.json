@@ -6,7 +6,8 @@
 		"./model": "./src/model.ts",
 		"./statistics": "./src/statistics.ts",
 		"./overview": "./src/overview.ts",
-		"./source": "./src/source.ts"
+		"./source": "./src/source.ts",
+		"./device": "./src/device.ts"
 	},
 	"scripts": {
 		"check-types": "tsc --noEmit"

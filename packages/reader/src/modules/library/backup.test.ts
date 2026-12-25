@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { openZip } from "@reader/parser/zip";
 import { restoreBackup, writeBackup } from "./backup";
 import { fakeBook, memoryPlace } from "./memory-place";
@@ -37,7 +37,10 @@ describe("a copy of the library", () => {
 		const place = await library();
 		const copy = await writeBackup(place);
 		const other = memoryPlace();
-		expect(await restoreBackup(other, copy, ignore)).toHaveLength(2);
+		expect(await restoreBackup(other, copy, ignore)).toMatchObject({
+			books: [{ id: "a" }, { id: "b" }],
+			complete: true,
+		});
 
 		const [a, b] = await other.list();
 		const [original] = await place.list();
@@ -71,6 +74,34 @@ describe("a copy of the library", () => {
 		await place.save({ id: "a", progress: progress(10) });
 		await restoreBackup(place, copy, ignore);
 		expect((await place.list())[0]?.progress?.exploredCharCount).toBe(20);
+	});
+
+	test("takes along what else the app keeps, and says if that is broken", async () => {
+		const place = await library();
+		const restored: string[] = [];
+		const part = {
+			name: "sessions",
+			copy: async () => "what was read",
+			restore: async (copy: string) => void restored.push(copy),
+		};
+		const copy = await writeBackup(place, [part]);
+		expect(await restoreBackup(place, copy, ignore, [part])).toMatchObject({
+			complete: true,
+		});
+		expect(restored).toEqual(["what was read"]);
+		// An app without it, and a copy from before it.
+		await restoreBackup(place, copy, ignore);
+		await restoreBackup(place, await writeBackup(place), ignore, [part]);
+		expect(restored).toHaveLength(1);
+
+		const silent = spyOn(console, "error").mockImplementation(() => {});
+		const broken = { ...part, restore: () => Promise.reject(new Error("No")) };
+		const { books, complete } = await restoreBackup(place, copy, ignore, [
+			broken,
+		]);
+		silent.mockRestore();
+		expect(books).toHaveLength(2);
+		expect(complete).toBe(false);
 	});
 
 	test("any other ZIP is refused, and nothing is added", async () => {

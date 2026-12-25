@@ -23,16 +23,16 @@ export function sessions(options: SessionsOptions): ReaderModule {
 function useSessionsModule(open: OpenBook): ReaderModuleParts {
 	const { book, contents, getVisiblePosition } = open;
 	const { bookCharCountRef } = open.runtime;
-	// Pages are not characters: a PDF only tells time and how far one got.
-	const isPdf = open.format === "pdf";
+	// Pages are not characters: these only tell time and how far one got.
+	const byPages = open.renderer === "pdf" || open.renderer === "visual";
 	const tracker = useReadingTracker({
 		getLocator: () => JSON.stringify(getVisiblePosition()) ?? null,
 		getChapters: () =>
-			isPdf ? null : readerChapters(contents, bookCharCountRef.current),
+			byPages ? null : readerChapters(contents, bookCharCountRef.current),
 		userId: open.owner,
 		bookUuid: book.id,
 		contentVersion: book.hash ?? book.id,
-		bookCharCount: isPdf ? undefined : bookCharCountRef.current,
+		bookCharCount: byPages ? undefined : bookCharCountRef.current,
 		enabled: open.reading,
 		getPosition: () => {
 			const position = getVisiblePosition();

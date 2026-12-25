@@ -55,12 +55,32 @@ export function nextProgress(
 	// Leaving a book just marked as finished also says "reading", but no place.
 	if (exploredCharCount === undefined || modifiedAt === undefined) return;
 	if (before && modifiedAt < before.modifiedAt) return;
+	const finished = status === "completed";
 	return {
 		exploredCharCount,
 		bookCharCount,
 		modifiedAt,
-		finished: status === "completed",
+		finished,
+		...(finished && { finishedAt: finishedAt(before) ?? modifiedAt }),
 	};
+}
+
+const finishedAt = (progress: LibraryProgress | undefined) =>
+	progress?.finished ? (progress.finishedAt ?? progress.modifiedAt) : undefined;
+
+/** The books as the statistics name them. Each cover keeps one address. */
+export function libraryBooks(place: LibraryPlace) {
+	const covers = new Map<string, string>();
+	return async () =>
+		(await place.list()).map(({ id, title, cover, progress }) => {
+			if (cover && !covers.has(id)) covers.set(id, URL.createObjectURL(cover));
+			return {
+				id,
+				title,
+				cover: covers.get(id),
+				finishedAt: finishedAt(progress),
+			};
+		});
 }
 
 /** From 0 to 1; nothing for a book nobody has begun. */

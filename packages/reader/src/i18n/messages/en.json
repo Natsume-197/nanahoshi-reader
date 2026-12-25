@@ -38,7 +38,8 @@
 		"backup_failed": "The copy could not be made.",
 		"unsupported": "“{name}” cannot be added. It has to be {formats}.",
 		"unreadable": "“{name}” could not be read. Check that the file is still there.",
-		"broken": "“{name}” was not added. {reason}"
+		"broken": "“{name}” was not added. {reason}",
+		"incomplete": "“{name}” was damaged in part: not everything in it could be brought back."
 	},
 	"read_listen": {
 		"disable_reader": "Stop Read & Listen",
@@ -539,7 +540,7 @@
 	"reading_summary_sessions": "Sessions",
 	"reading_summary_title": "Book finished!",
 	"reading_sync_error": "Some pending records could not be synced.",
-	"reading_synced": "Session synced to your history.",
+	"reading_synced": "Session saved to your history.",
 	"reading_this_book": "This book",
 	"reading_this_session": "This session",
 	"reading_time": "Time",
@@ -610,7 +611,7 @@
 			}
 		}
 	],
-	"stats_empty_action": "Go to the catalog",
+	"stats_empty_action": "Choose a book",
 	"stats_empty_hint": "Read or listen for a few minutes and you'll see your streak, your pace and where your time goes.",
 	"stats_empty_title": "Your statistics start here",
 	"stats_error": "Your statistics couldn't be loaded.",

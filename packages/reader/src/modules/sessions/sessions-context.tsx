@@ -1,4 +1,6 @@
 import type { ReadingSessionsSource } from "@reader/sessions/source";
+import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
+import { type NetworkMode, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext } from "react";
 import { SharedQueryClient } from "../shared-query-client";
 
@@ -42,13 +44,32 @@ export function SessionsProvider({
 }: SessionsOptions & { children: ReactNode }) {
 	return (
 		<SharedQueryClient>
-			<SessionsContext value={options}>{children}</SessionsContext>
+			<SessionsContext value={options}>
+				<FollowSource source={options.source} />
+				{children}
+			</SessionsContext>
 		</SharedQueryClient>
 	);
 }
 
+/** What another window or a reader still closing writes shows up by itself. */
+function FollowSource({ source }: { source: ReadingSessionsSource }) {
+	const queries = useQueryClient();
+	useMountEffect(() =>
+		source.watch?.(
+			() => void queries.invalidateQueries({ queryKey: sessionsKey() }),
+		),
+	);
+	return null;
+}
+
+/** One on this device never has to wait for a connection. */
+export const networkMode = ({
+	worksOffline,
+}: ReadingSessionsSource): NetworkMode => (worksOffline ? "always" : "online");
+
 const KEY = "reading-sessions";
-type Input<K extends keyof ReadingSessionsSource> = NonNullable<
+type Input<K extends "history" | "today" | "overview"> = NonNullable<
 	Parameters<ReadingSessionsSource[K]>[0]
 >;
 
@@ -60,6 +81,7 @@ export const historyQuery = (
 	source: ReadingSessionsSource,
 	input: Input<"history">,
 ) => ({
+	networkMode: networkMode(source),
 	queryKey: [KEY, "history", input],
 	queryFn: ({ signal }: { signal: AbortSignal }) =>
 		source.history(input, { signal }),
@@ -69,6 +91,7 @@ export const todayQuery = (
 	source: ReadingSessionsSource,
 	input: Input<"today">,
 ) => ({
+	networkMode: networkMode(source),
 	queryKey: [KEY, "today", input],
 	queryFn: ({ signal }: { signal: AbortSignal }) =>
 		source.today(input, { signal }),
@@ -78,6 +101,7 @@ export const overviewQuery = (
 	source: ReadingSessionsSource,
 	input: Input<"overview">,
 ) => ({
+	networkMode: networkMode(source),
 	queryKey: [KEY, "overview", input],
 	queryFn: ({ signal }: { signal: AbortSignal }) =>
 		source.overview(input, { signal }),

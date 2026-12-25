@@ -31,7 +31,8 @@ export function StatsPage({
 	showTitle = true,
 }: {
 	view: StatsView;
-	onViewChange: (view: StatsView) => void;
+	/** Left out, there is nothing to choose: an app without audio only reads. */
+	onViewChange?: (view: StatsView) => void;
 	/** The app's page gutter. */
 	className?: string;
 	/** Off where the host's own header already names the page. */
@@ -53,12 +54,14 @@ export function StatsPage({
 						{m.stats_title()}
 					</h1>
 				) : null}
-				<Segmented
-					label={m.stats_view_label()}
-					value={view}
-					options={VIEWS}
-					onChange={onViewChange}
-				/>
+				{onViewChange && (
+					<Segmented
+						label={m.stats_view_label()}
+						value={view}
+						options={VIEWS}
+						onChange={onViewChange}
+					/>
+				)}
 			</header>
 			{query.isPending ? (
 				<StatsSkeleton />

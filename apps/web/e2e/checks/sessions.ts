@@ -223,7 +223,7 @@ export const sessions: Check[] = [
 		await button(page, "Reanudar").click();
 		await page.clock.runFor(3000);
 		await button(page, "Terminar sesión").click();
-		await page.getByText("Sesión sincronizada con tu historial.").waitFor();
+		await page.getByText("Sesión guardada en tu historial.").waitFor();
 		const finished = await seconds(page);
 		await page.clock.runFor(5000);
 		assert.equal(await seconds(page), finished, "It counted once finished");

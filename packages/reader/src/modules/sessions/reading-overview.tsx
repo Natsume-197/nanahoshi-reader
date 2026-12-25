@@ -91,7 +91,7 @@ export function FigureGrid({
 					<dt className="truncate text-muted-foreground text-xs">
 						{figure.label}
 					</dt>
-					<dd className="truncate font-semibold text-xl tabular-nums tracking-tight">
+					<dd className="text-balance font-semibold text-xl tabular-nums tracking-tight">
 						{figure.value}
 					</dd>
 					{figure.detail && (

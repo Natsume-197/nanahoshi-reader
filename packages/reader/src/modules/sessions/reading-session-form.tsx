@@ -6,7 +6,7 @@ import { m } from "../../i18n/paraglide/messages";
 import type { HistoryCopy } from "./history-copy";
 import type { ReadingHistoryData } from "./reading-history";
 import { formatClock, parseClock } from "./reading-history-model";
-import { useSessions } from "./sessions-context";
+import { networkMode, useSessions } from "./sessions-context";
 
 function localDate(iso: string) {
 	const date = new Date(iso);
@@ -74,6 +74,7 @@ export function ReadingSessionForm({
 			: Math.min(1, Math.max(0, seconds / audioDuration));
 	};
 	const mutation = useMutation({
+		networkMode: networkMode(source),
 		mutationFn: async () => {
 			const start = new Date(date);
 			const end = new Date(start.getTime() + Number(minutes) * 60000);

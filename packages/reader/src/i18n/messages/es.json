@@ -38,7 +38,8 @@
 		"backup_failed": "No se ha podido hacer la copia.",
 		"unsupported": "«{name}» no se puede añadir. Tiene que ser {formats}.",
 		"unreadable": "No se ha podido leer «{name}». Comprueba que el archivo siga en su sitio.",
-		"broken": "«{name}» no se ha añadido. {reason}"
+		"broken": "«{name}» no se ha añadido. {reason}",
+		"incomplete": "«{name}» estaba dañada en parte: no se ha recuperado todo lo que llevaba."
 	},
 	"read_listen": {
 		"disable_reader": "Detener Leer y escuchar",
@@ -539,7 +540,7 @@
 	"reading_summary_sessions": "Sesiones",
 	"reading_summary_title": "¡Libro terminado!",
 	"reading_sync_error": "Hay registros pendientes que no se pudieron sincronizar.",
-	"reading_synced": "Sesión sincronizada con tu historial.",
+	"reading_synced": "Sesión guardada en tu historial.",
 	"reading_this_book": "Este libro",
 	"reading_this_session": "Esta sesión",
 	"reading_time": "Tiempo",
@@ -610,7 +611,7 @@
 			}
 		}
 	],
-	"stats_empty_action": "Ir al catálogo",
+	"stats_empty_action": "Elegir un libro",
 	"stats_empty_hint": "Lee o escucha unos minutos y aquí verás tu racha, tu ritmo y a dónde se va tu tiempo.",
 	"stats_empty_title": "Tus estadísticas empiezan aquí",
 	"stats_error": "No se pudieron cargar tus estadísticas.",

@@ -18,16 +18,20 @@ export function readerMix(theme: ReaderTheme, pct: number): string {
 /**
  * App design tokens re-pointed at the reading theme, so shared components
  * (buttons, selects, popovers) sit on the page instead of the app chrome.
- * The accent is the app primary pulled toward the ink for contrast.
+ * The accent is the app's colour (`--app-primary`) pulled toward the ink for
+ * contrast. An app without one gets the ink: its black or white buttons belong
+ * to its own light or dark, and the page may be the other.
  */
 export function readerSurface(theme: ReaderTheme): CSSProperties {
 	const mix = (pct: number) => readerMix(theme, pct);
-	const accent = `color-mix(in oklab, var(--app-primary) 72%, ${theme.fontColor})`;
+	const accent = `color-mix(in oklab, var(--app-primary, ${theme.fontColor}) 72%, ${theme.fontColor})`;
 	return {
 		"--background": theme.backgroundColor,
 		"--foreground": theme.fontColor,
 		"--popover": mix(4),
 		"--popover-foreground": theme.fontColor,
+		"--secondary": mix(8),
+		"--secondary-foreground": theme.fontColor,
 		"--muted": mix(8),
 		"--muted-foreground": mix(62),
 		"--border": mix(14),

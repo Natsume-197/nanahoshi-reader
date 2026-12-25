@@ -63,7 +63,12 @@ import { type Figure, FigureGrid, ProgressRing } from "./reading-overview";
 import { ReadingPaceChart } from "./reading-pace-chart";
 import { ReadingSessionForm } from "./reading-session-form";
 import { Segmented } from "./segmented";
-import { historyQuery, sessionsKey, useSessions } from "./sessions-context";
+import {
+	historyQuery,
+	networkMode,
+	sessionsKey,
+	useSessions,
+} from "./sessions-context";
 
 export type { ReadingHistoryData };
 export function percentage(value: number | null) {
@@ -220,6 +225,7 @@ function BookReadingHistory({
 			queryKey: sessionsKey(),
 		});
 	const mutation = useMutation({
+		networkMode: networkMode(source),
 		mutationFn: async (action: {
 			type: "reread" | "finish" | "leave" | "discard" | "discardRun";
 			id: string;

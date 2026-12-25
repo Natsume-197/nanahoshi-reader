@@ -1,5 +1,7 @@
 /** The web's own words; those of the library and the reader come with them. */
 const en = {
+	library: "Library",
+	statistics: "Statistics",
 	installTitle: "Install it as an app",
 	installHint: "It opens on its own, also without a connection.",
 	installApple:
@@ -9,6 +11,8 @@ const en = {
 };
 
 const es: typeof en = {
+	library: "Biblioteca",
+	statistics: "Estadísticas",
 	installTitle: "Instálalo como una app",
 	installHint: "Se abre aparte, también sin conexión.",
 	installApple:
@@ -18,6 +22,8 @@ const es: typeof en = {
 };
 
 const ja: typeof en = {
+	library: "ライブラリ",
+	statistics: "統計",
 	installTitle: "アプリとしてインストール",
 	installHint: "単独のアプリとして開き、オフラインでも使えます。",
 	installApple:

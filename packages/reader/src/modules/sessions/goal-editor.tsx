@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { Segmented } from "./segmented";
-import { sessionsKey, useSessions } from "./sessions-context";
+import { networkMode, sessionsKey, useSessions } from "./sessions-context";
 import type { StatsGoals } from "./stats-model";
 
 const PRESETS = {
@@ -105,19 +105,23 @@ export function GoalEditor({
 	const queryClient = useQueryClient();
 	const { source } = useSessions();
 	const [readingUnit, setReadingUnit] = useState(goals.readingUnit);
-	// A first visit opens with every goal on, since setting one is why they came.
+	// A first visit opens with every goal on, since setting one is why they came;
+	// only those in sight, or one nobody chose would be saved along.
 	const unset = goals.reading === null && goals.listeningMinutes === null;
-	const [readingOn, setReadingOn] = useState(unset || goals.reading !== null);
+	const [readingOn, setReadingOn] = useState(
+		unset ? media.includes("reading") : goals.reading !== null,
+	);
 	const [reading, setReading] = useState(
 		goals.reading ?? DEFAULTS[goals.readingUnit],
 	);
 	const [listeningOn, setListeningOn] = useState(
-		unset || goals.listeningMinutes !== null,
+		unset ? media.includes("listening") : goals.listeningMinutes !== null,
 	);
 	const [listening, setListening] = useState(
 		goals.listeningMinutes ?? DEFAULTS.listening,
 	);
 	const mutation = useMutation({
+		networkMode: networkMode(source),
 		mutationFn: () =>
 			source.setGoals({
 				readingUnit,

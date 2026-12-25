@@ -2,7 +2,12 @@ import type { SessionUpload } from "@reader/sessions/model";
 import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
-import { preferencesKey, sessionsKey, useSessions } from "../sessions-context";
+import {
+	networkMode,
+	preferencesKey,
+	sessionsKey,
+	useSessions,
+} from "../sessions-context";
 import type { BookChapter } from "./chapters";
 import {
 	type ClockSnapshot,
@@ -50,6 +55,7 @@ export function useReadingTracker(options: Options) {
 	const queryClient = useQueryClient();
 	const { source } = useSessions();
 	const preferences = useQuery({
+		networkMode: networkMode(source),
 		queryKey: preferencesKey(),
 		queryFn: async () => {
 			const value = await source.preferences();
@@ -93,6 +99,7 @@ export function useReadingTracker(options: Options) {
 	// Read once per visit: the clock tracks this visit's pages itself, and a
 	// readingSessions key would refetch the whole history on every sync.
 	const history = useQuery({
+		networkMode: networkMode(source),
 		queryKey: ["reading-coverage", options.bookUuid],
 		queryFn: () =>
 			source.history({

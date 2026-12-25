@@ -15,7 +15,7 @@ Bun workspaces:
 - `apps/web`: the reader's own web (Vite, port 3200). Its browser tests are in `e2e/`; `e2e/pages/app.tsx` uses the reader as any app would.
 - `packages/reader`: the reader. `src/index.ts` is all an app can import, plus one entry per module.
 - `packages/parser`: opens each format; its callers only see `EbookDocument`.
-- `packages/sessions`: reading sessions and their sums, without any screen.
+- `packages/sessions`: reading sessions and their sums, without any screen. `src/keep-sessions.ts` does on the device what a server does for an app, with the same rules.
 - `packages/ui`: shadcn components, `cn`, React hooks and design tokens. Add shadcn components from this folder.
 - `packages/test-utils`: `setup-dom`, `renderBindingHook` and `books` (EPUB, comic and PDF files made on the spot).
 
@@ -27,10 +27,11 @@ Bun workspaces:
 - **Nothing comes from an app.** What the reader needs from outside is asked through `ReaderHost` (`src/host/reader-host.ts`).
 - **A module fills places** of `ReaderModuleParts` (`src/reader-module.ts`). When one does not fit, add a place anybody could use, never a special case for that module.
 - **A place for books knows four things**: list, read, save and remove (`src/modules/library/place.ts`). What only one place needs is optional there.
+- **The sessions ask one source** (`packages/sessions/src/source.ts`) and do not know where it keeps them. The rules (what counts, what is a jump, what a correction does) are the same in every source.
 - **New things are optional**, in the host and in the parts: an app that updates must go on working untouched. Only `openFile` is required.
 - **A module that is off is not downloaded.** Each one has its own entry in `exports`; the base never imports it, not even lazily.
 - **A tap has one owner**, decided in `src/renderers/shared/reader-tap.ts`: links and furigana, then the modules, then the reading mode.
-- **What is already stored keeps its name** (`reader-library`, `nanahoshi-*` keys, `NanahoshiReaderCache`): renaming it would lose people's positions and settings.
+- **What is already stored keeps its name** (`reader-library`, `reader-sessions`, `nanahoshi-*` keys, `NanahoshiReaderCache`): renaming it would lose people's positions and settings.
 
 ## Commands
 
@@ -49,6 +50,7 @@ bun run generate       # the reader's texts, after editing packages/reader/src/i
 - `bun:test`, next to the code. `scripts/test.sh` runs each file in its own process because `mock.module()` leaks between files.
 - The web without a connection is `apps/web/service-worker.js`, filled in by the build: it is not there with `bun run dev`. Browser checks run without it unless their `device` says `serviceWorkers: "allow"`.
 - Anything about layout, scrolling, selection or real files needs a browser check in `apps/web/e2e/checks`: jsdom draws nothing. `READER_E2E_PICTURES=<folder>` leaves pictures.
+- Reading for minutes takes no time with `page.clock`: `apps/web/e2e/checks/statistics.ts` has `read`.
 - Make books with `@reader/test-utils/books`; never add real ones.
 
 ## Conventions

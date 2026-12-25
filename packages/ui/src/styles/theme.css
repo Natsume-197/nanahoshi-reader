@@ -29,8 +29,8 @@
 		var(--popover-foreground)
 	);
 	--primary: #141414;
-	/* Resolved on the root, so surfaces that re-point --primary (the reader panel) can still read the app accent. */
-	--app-primary: var(--primary);
+	/* An app with a colour of its own also says it here, on the root, for what
+	   sits on the page of a book: --app-primary: var(--primary); */
 	--primary-foreground: #fbf8f5;
 	--floating-action: #141414;
 	--floating-action-foreground: #fbf8f5;

@@ -2,7 +2,7 @@ import { ebookSourceFormatForFilename } from "@reader/parser/formats";
 import { openErrorMessage } from "../../document/open-error";
 import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";
-import type { LibraryBook, LibraryPlace } from "./place";
+import type { CopyPart, LibraryBook, LibraryPlace } from "./place";
 import { readFile } from "./read-file";
 
 /** The formats people know by name; the rarer ones are added too. */
@@ -22,6 +22,7 @@ export async function addFiles(
 	place: LibraryPlace,
 	files: File[],
 	onProgress: (progress: Adding) => void,
+	parts?: CopyPart[],
 ): Promise<{ added: LibraryBook[]; problems: string[] }> {
 	const added: LibraryBook[] = [];
 	const problems: string[] = [];
@@ -43,11 +44,14 @@ export async function addFiles(
 		try {
 			if (copy) {
 				const { restoreBackup } = await import("./backup");
-				added.push(
-					...(await restoreBackup(place, file, (current, total) =>
-						onProgress({ current, total }),
-					)),
+				const { books, complete } = await restoreBackup(
+					place,
+					file,
+					(current, total) => onProgress({ current, total }),
+					parts,
 				);
+				added.push(...books);
+				if (!complete) problems.push(m["library.incomplete"]({ name }));
 				continue;
 			}
 			const read = await readFile(file, now);

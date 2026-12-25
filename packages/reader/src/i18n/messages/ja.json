@@ -38,7 +38,8 @@
 		"backup_failed": "コピーを作成できませんでした。",
 		"unsupported": "「{name}」は追加できません。対応形式は{formats}です。",
 		"unreadable": "「{name}」を読み込めませんでした。ファイルがまだあるか確認してください。",
-		"broken": "「{name}」は追加されませんでした。{reason}"
+		"broken": "「{name}」は追加されませんでした。{reason}",
+		"incomplete": "「{name}」は一部が壊れていたため、すべては復元できませんでした。"
 	},
 	"read_listen": {
 		"disable_reader": "読みながら聴くを終了",
@@ -536,7 +537,7 @@
 	"reading_summary_sessions": "セッション",
 	"reading_summary_title": "読了しました！",
 	"reading_sync_error": "同期できなかった記録があります。",
-	"reading_synced": "履歴に同期しました。",
+	"reading_synced": "セッションを履歴に保存しました。",
 	"reading_this_book": "この本",
 	"reading_this_session": "このセッション",
 	"reading_time": "時間",
@@ -607,7 +608,7 @@
 			}
 		}
 	],
-	"stats_empty_action": "カタログへ",
+	"stats_empty_action": "本を選ぶ",
 	"stats_empty_hint": "数分読むか聴くと、連続記録やペース、時間の使い方がここに表示されます。",
 	"stats_empty_title": "統計はここから始まります",
 	"stats_error": "統計を読み込めませんでした。",

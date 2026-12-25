@@ -1,49 +1,61 @@
-import { devicePlace, Library } from "@reader/reader/modules/library";
+import { ChartBar } from "@phosphor-icons/react";
+import { Library } from "@reader/reader/modules/library";
 import { useMountEffect } from "@reader/ui/hooks/use-mount-effect";
-import { useWindowEvent } from "@reader/ui/hooks/use-window-event";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
+import { bookAddress, SHELF, STATISTICS, useAddress } from "./address";
 import { InstallNotice } from "./install-notice";
+import { text } from "./messages";
+import { PageLink } from "./page-link";
+import { place } from "./place";
 
 const loadReader = () => import("./reading");
 const Reading = lazy(loadReader);
+const Statistics = lazy(() => import("./statistics"));
 
-const place = devicePlace();
-
-/** The address says which book is open, so reloading and Back do the expected. */
-const bookInAddress = () =>
-	new URLSearchParams(window.location.search).get("book");
+// The shelf opens without them: they come with the reader, or for a copy.
+const loadSessions = async () => (await import("./sessions")).readingSessions;
+const copyParts = [
+	{
+		name: "sessions",
+		copy: async () => (await loadSessions()).copy(),
+		restore: async (copy: string) => (await loadSessions()).restore(copy),
+	},
+];
 
 export function App() {
-	const [openId, setOpenId] = useState(bookInAddress);
-
-	const close = () => {
-		// Back to the entry of the shelf, not a second one after the book.
-		if (window.history.state?.fromShelf) window.history.back();
-		else {
-			window.history.replaceState(null, "", window.location.pathname);
-			setOpenId(null);
-		}
-	};
-	const open = (id: string) => {
-		const address = `?${new URLSearchParams({ book: id })}`;
-		if (openId) window.history.replaceState(window.history.state, "", address);
-		else window.history.pushState({ fromShelf: true }, "", address);
-		setOpenId(id);
-	};
+	const { address, go, replace } = useAddress();
 
 	// Fetched once the shelf is up, so the first book opens at once.
 	useMountEffect(() => void loadReader().catch(() => {}));
-	useWindowEvent("popstate", () => setOpenId(bookInAddress()));
 
+	if (address.statistics)
+		return (
+			<Suspense>
+				<title>{text.statistics}</title>
+				<Statistics go={go} />
+			</Suspense>
+		);
 	return (
 		<>
-			{!openId && <title>Reader</title>}
+			{!address.book && <title>Reader</title>}
 			<Library
 				place={place}
-				openId={openId}
-				onOpen={open}
-				onMissing={close}
+				openId={address.book}
+				onOpen={(id) => (address.book ? replace : go)(bookAddress(id))}
+				onMissing={() => go(SHELF)}
 				notice={<InstallNotice />}
+				actions={
+					<PageLink
+						href={STATISTICS}
+						go={go}
+						aria-label={text.statistics}
+						title={text.statistics}
+						className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-card hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+					>
+						<ChartBar aria-hidden="true" className="size-4.5" />
+					</PageLink>
+				}
+				copyParts={copyParts}
 			>
 				{(book, { onError }) => (
 					<>
@@ -53,7 +65,7 @@ export function App() {
 								key={book.id}
 								book={book}
 								place={place}
-								onExit={close}
+								go={go}
 								onError={onError}
 							/>
 						</Suspense>

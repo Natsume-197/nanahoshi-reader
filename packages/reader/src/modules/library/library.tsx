@@ -6,7 +6,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import { SharedQueryClient } from "../shared-query-client";
 import { type Adding, addFiles, isBackup } from "./add-files";
-import type { LibraryBook, LibraryPlace } from "./place";
+import type { CopyPart, LibraryBook, LibraryPlace } from "./place";
 import { Shelf, type ShelfView } from "./shelf";
 import { loadSort, saveSort } from "./sort-books";
 
@@ -24,6 +24,10 @@ export interface LibraryProps {
 	) => ReactNode;
 	/** What the app has to say, above the books. */
 	notice?: ReactNode;
+	/** The app's own buttons, next to the one that adds books. */
+	actions?: ReactNode;
+	/** What else goes in the copies, such as the reading sessions. */
+	copyParts?: CopyPart[];
 }
 
 const BOOKS = ["reader-library", "books"];
@@ -44,6 +48,8 @@ function LibraryScreen({
 	onMissing,
 	children,
 	notice,
+	actions,
+	copyParts,
 }: LibraryProps) {
 	const queries = useQueryClient();
 	const [adding, setAdding] = useState<Adding>();
@@ -73,10 +79,12 @@ function LibraryScreen({
 		setAdding((before) => before ?? { current: 1, total: files.length });
 		queue.current = queue.current.then(async () => {
 			setProblems([]);
-			const result = await addFiles(place, files, setAdding).catch((error) => {
-				console.error(error);
-				return { added: [], problems: [String(error)] };
-			});
+			const result = await addFiles(place, files, setAdding, copyParts).catch(
+				(error) => {
+					console.error(error);
+					return { added: [], problems: [String(error)] };
+				},
+			);
 			await refresh();
 			setAdding(undefined);
 			setProblems(result.problems);
@@ -130,6 +138,8 @@ function LibraryScreen({
 						if (next.sort !== view.sort) saveSort(next.sort);
 					}}
 					notice={notice}
+					actions={actions}
+					copyParts={copyParts}
 					onFiles={add}
 					onOpen={onOpen}
 					onProblem={problem}

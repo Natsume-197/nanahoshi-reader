@@ -111,6 +111,10 @@ interface CallOptions {
  * Nanahoshi's API client already has, so it can be passed as it is.
  */
 export interface ReadingSessionsSource {
+	/** It answers without a connection: it is on this device. */
+	worksOffline?: boolean;
+	/** Tells when something changes, also from another window. */
+	watch?(changed: () => void): () => void;
 	preferences(
 		input?: undefined,
 		options?: CallOptions,

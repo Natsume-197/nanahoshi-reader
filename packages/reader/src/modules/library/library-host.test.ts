@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { libraryHost, libraryProgress, readShare } from "./library-host";
+import {
+	libraryBooks,
+	libraryHost,
+	libraryProgress,
+	readShare,
+} from "./library-host";
 import { fakeBook, memoryPlace } from "./memory-place";
 
 const at = (exploredCharCount: number, modifiedAt: number) => ({
@@ -43,6 +48,23 @@ describe("the page of each book", () => {
 		expect(await kept(place)).toMatchObject({ finished: false });
 	});
 
+	test("remembers when it was finished, while it is", async () => {
+		const place = await placeWithBook();
+		const store = libraryProgress(place);
+		const finishedAt = async () => (await libraryBooks(place)())[0]?.finishedAt;
+		await store.save("book", at(40, 10), now);
+		expect(await finishedAt()).toBeUndefined();
+		await store.save("book", { ...at(95, 20), status: "completed" }, now);
+		await store.save("book", { ...at(99, 30), status: "completed" }, now);
+		expect(await finishedAt()).toBe(20);
+		await store.save("book", at(5, 40), now);
+		expect(await finishedAt()).toBeUndefined();
+		// Kept before the date was: the last time it was read will do.
+		const progress = { ...at(99, 50), finished: true };
+		await place.save({ id: "book", progress });
+		expect(await finishedAt()).toBe(50);
+	});
+
 	test("saving late does not bring back a removed book", async () => {
 		const place = await placeWithBook();
 		await place.remove("book");
@@ -67,4 +89,13 @@ test("opening a book moves it to the front of the shelf", async () => {
 	);
 	expect(await file.blob?.text()).toBe("text");
 	expect((await place.list())[0]?.openedAt).toBeGreaterThan(0);
+});
+
+test("a book has the same cover each time it is asked for", async () => {
+	const place = memoryPlace();
+	await place.save(fakeBook({ cover: new Blob(["a"]) }), new Blob(["text"]));
+	const books = libraryBooks(place);
+	const [first] = await books();
+	expect(first?.cover).toStartWith("blob:");
+	expect(await books()).toEqual([first as never]);
 });

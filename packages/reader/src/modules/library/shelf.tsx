@@ -22,6 +22,7 @@ import { forgetBook } from "../../session/forget-book";
 import { BookCard } from "./book-card";
 import { FilePicker } from "./file-picker";
 import {
+	type CopyPart,
 	type LibraryBook,
 	type LibraryPlace,
 	LibraryTooBigError,
@@ -46,6 +47,8 @@ interface ShelfProps {
 	view: ShelfView;
 	onView: (view: ShelfView) => void;
 	notice?: ReactNode;
+	actions?: ReactNode;
+	copyParts?: CopyPart[];
 	onFiles: (files: File[]) => void;
 	onOpen: (id: string) => void;
 	onProblem: (message: string) => void;
@@ -92,6 +95,8 @@ function Books({
 	view,
 	onView,
 	notice,
+	actions,
+	copyParts,
 	onFiles,
 	onOpen,
 	onProblem,
@@ -152,6 +157,7 @@ function Books({
 						/>
 					</div>
 				)}
+				{actions}
 				<FilePicker
 					label={m["library.add"]()}
 					onFiles={onFiles}
@@ -180,7 +186,12 @@ function Books({
 					{m["library.no_matches"]({ query })}
 				</p>
 			)}
-			<Storage place={place} books={books} onProblem={onProblem} />
+			<Storage
+				place={place}
+				books={books}
+				copyParts={copyParts}
+				onProblem={onProblem}
+			/>
 			<Modal
 				open={Boolean(removing)}
 				onOpenChange={(open) => !open && setRemoving(undefined)}
@@ -250,10 +261,12 @@ function SortMenu({
 function Storage({
 	place,
 	books,
+	copyParts,
 	onProblem,
 }: {
 	place: LibraryPlace;
 	books: LibraryBook[];
+	copyParts?: CopyPart[];
 	onProblem: (message: string) => void;
 }) {
 	const [copying, setCopying] = useState(false);
@@ -266,7 +279,7 @@ function Storage({
 		setCopying(true);
 		try {
 			const { backupName, writeBackup } = await import("./backup");
-			saveFile(await writeBackup(place), backupName());
+			saveFile(await writeBackup(place, copyParts), backupName());
 		} catch (error) {
 			console.error(error);
 			onProblem(
