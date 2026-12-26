@@ -341,9 +341,13 @@ async function yearOfReading(books: BookFile[], days: number) {
 	const ids = books.map(({ buffer }) =>
 		createHash("sha256").update(buffer).digest("hex"),
 	);
+	// Counted from noon in Bogotá: a session that crosses midnight is of two days,
+	// and which ones do must not depend on when this runs.
+	const date = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10);
+	const noon = Date.parse(`${date}T12:00:00-05:00`);
 	for (let day = days; day > 0; day--) {
 		const minutes = 10 + ((day * 37) % 70);
-		const start = Date.now() - day * 24 * 3600_000 - (day % 9) * 3600_000;
+		const start = noon - day * 24 * 3600_000 - (day % 9) * 3600_000;
 		const at = (minute: number) =>
 			new Date(start + minute * 60_000).toISOString();
 		const book = day % books.length;
