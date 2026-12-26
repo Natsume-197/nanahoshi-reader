@@ -3,6 +3,7 @@ import { memo } from "react";
 import { useAudioPlayerState } from "./audio-player-context";
 import { getActiveChapterIndex } from "./chapters";
 import { formatTime } from "./format";
+import "./player.css";
 
 export type Chapter = {
 	index: number;

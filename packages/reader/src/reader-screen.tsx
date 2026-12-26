@@ -1133,6 +1133,7 @@ export function ReaderScreen({
 
 /** The system bars hide once the book shows, not while it loads. */
 function EnterImmersive() {
-	useMountEffect(() => readerHost().setImmersive?.(true));
+	// Its answer is dropped: an app may well give a promise back.
+	useMountEffect(() => void readerHost().setImmersive?.(true));
 	return null;
 }

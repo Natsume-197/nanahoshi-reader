@@ -65,15 +65,16 @@ export interface ReaderProgressStore {
 }
 
 type Revision = string | number | Date;
+type SettingsKey = "reader-profiles" | "reader-custom-themes";
 
 /** Keeps reading profiles and custom themes outside this device too. */
 export interface ReaderSettingsStore {
 	get(input: {
-		key: string;
+		key: SettingsKey;
 	}): Promise<{ value: unknown; updatedAt: Revision } | null | undefined>;
 	/** Rejects with `status: 409` when the stored copy is not `expectedUpdatedAt`. */
 	set(input: {
-		key: string;
+		key: SettingsKey;
 		value: unknown;
 		expectedUpdatedAt: string | null;
 	}): Promise<{ updatedAt: Revision }>;

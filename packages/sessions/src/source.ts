@@ -107,8 +107,8 @@ interface CallOptions {
 }
 
 /**
- * Where reading sessions live: a server or this device. The calls are the ones
- * Nanahoshi's API client already has, so it can be passed as it is.
+ * Where reading sessions live: a server or this device. Give the calls one by
+ * one: some API clients answer to any name, also to the optional ones here.
  */
 export interface ReadingSessionsSource {
 	/** It answers without a connection: it is on this device. */

@@ -133,6 +133,13 @@ files on its disk with `nanahoshi-reader/parser/node`: that one also needs
 also sets `--app-primary` on the root, and the buttons over a book will take it.
 `--app-listening` is the colour of what is listened to in the statistics.
 
+On sign-out, `forgetReaderData()`, from `nanahoshi-reader/device`, clears the books, the
+reading points and the settings that the reader kept on the device. The place in each book
+and the sessions still to be sent stay.
+
+An app that renders on its server has to let its bundler read the package there too, since
+the modules import their own styles. With Vite: `ssr: { noExternal: ["nanahoshi-reader"] }`.
+
 ## Write a module
 
 A module fills the places it needs and leaves the rest: a button in the bar, a

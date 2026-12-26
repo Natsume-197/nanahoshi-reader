@@ -76,6 +76,8 @@ type Input<K extends "history" | "today" | "overview"> = NonNullable<
 /** What each screen asks for. Everything under `sessionsKey` refreshes together. */
 export const sessionsKey = () => [KEY] as const;
 export const preferencesKey = () => [KEY, "preferences"] as const;
+/** The statistics alone: finishing a book changes them without a session. */
+export const overviewKey = () => [KEY, "overview"] as const;
 
 export const historyQuery = (
 	source: ReadingSessionsSource,
@@ -102,7 +104,7 @@ export const overviewQuery = (
 	input: Input<"overview">,
 ) => ({
 	networkMode: networkMode(source),
-	queryKey: [KEY, "overview", input],
+	queryKey: [...overviewKey(), input],
 	queryFn: ({ signal }: { signal: AbortSignal }) =>
 		source.overview(input, { signal }),
 });

@@ -4,6 +4,7 @@ import { m } from "../../i18n/paraglide/messages";
 import { getLocale } from "../../i18n/paraglide/runtime";
 import { readingDuration } from "./reading-duration";
 import type { ReadingGoalProgress, TodayTotals } from "./session-panel-model";
+import "./goal.css";
 
 /** A full ring that fills with a ratio; past 1 it stays closed. */
 export function ProgressRing({

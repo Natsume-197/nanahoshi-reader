@@ -200,3 +200,34 @@ html.expanded-player-open body {
 		opacity: 0;
 	}
 }
+
+@keyframes now-playing-bar {
+	0%,
+	100% {
+		transform: scaleY(0.3);
+	}
+	50% {
+		transform: scaleY(1);
+	}
+}
+
+/* One bar of the equalizer of the chapter that plays; siblings stagger via
+   animation-delay. */
+.now-playing-bar {
+	width: 0.1875rem;
+	height: 100%;
+	transform-origin: bottom;
+	border-radius: 9999px;
+	background: currentColor;
+	transform: scaleY(0.55);
+}
+
+.now-playing-bar[data-playing] {
+	animation: now-playing-bar 900ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.now-playing-bar[data-playing] {
+		animation: none;
+	}
+}

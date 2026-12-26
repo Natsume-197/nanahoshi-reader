@@ -215,6 +215,8 @@ writeFileSync(
 			},
 			keywords: ["reader", "ebook", "epub", "pdf", "cbz", "audiobook", "react"],
 			type: "module",
+			// An app that only takes a button must not carry the whole reader.
+			sideEffects: ["**/*.css", "**/*.worker.js"],
 			exports: Object.fromEntries(
 				Object.entries(entries).map(([name, file]) => [
 					name,

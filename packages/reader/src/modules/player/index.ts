@@ -9,6 +9,7 @@ export {
 	useAudioPlayerState,
 	useIsAudiobookLoading,
 } from "./audio-player-context";
+export { type Chapter, ChapterList } from "./chapter-list";
 export { formatChapterLabel, getActiveChapterIndex } from "./chapters";
 export type { MiniPlayerProps, MoreActions } from "./mini-player";
 export {
