@@ -816,5 +816,10 @@
 	"stats_view_reading": "読書",
 	"stats_week_clock_label": "曜日と時間帯別の時間",
 	"stats_week_clock_peak": "最も多い曜日：{weekday}",
-	"stats_week_clock_title": "1週間"
+	"stats_week_clock_title": "1週間",
+	"words": {
+		"panel": "辞書",
+		"setting": "タップした単語を調べる",
+		"unavailable": "辞書を開けませんでした。接続を確認して、もう一度単語をタップしてください。"
+	}
 }

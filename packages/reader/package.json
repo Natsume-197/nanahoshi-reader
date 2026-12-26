@@ -15,6 +15,7 @@
 		"./modules/sync": "./src/modules/sync/index.ts",
 		"./modules/sync/device": "./src/modules/sync/device.ts",
 		"./modules/sync/shelf": "./src/modules/sync/shelf.ts",
+		"./modules/words": "./src/modules/words/index.ts",
 		"./styles.css": "./src/styles.css"
 	},
 	"scripts": {

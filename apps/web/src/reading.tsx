@@ -5,6 +5,7 @@ import {
 	libraryHost,
 } from "@nanahoshi/reader/modules/library";
 import { sessions } from "@nanahoshi/reader/modules/sessions";
+import { words } from "@nanahoshi/reader/modules/words";
 import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
 import { Suspense, use, useState } from "react";
 import { type Go, SHELF } from "./address";
@@ -26,6 +27,12 @@ interface ReadingProps {
 	go: Go;
 	onError: (message: string) => void;
 }
+
+/** The page of a dictionary, for whoever publishes the web with one. */
+const DICTIONARY: string | undefined = import.meta.env.VITE_DICTIONARY;
+const dictionary = DICTIONARY
+	? [words({ panel: DICTIONARY.replace("{language}", language) })]
+	: [];
 
 /** Loaded apart from the shelf: the reader is most of the download. */
 export default function Reading(props: ReadingProps) {
@@ -79,6 +86,7 @@ function OpenBook({
 					startFromText,
 					onReadListen,
 				}) ?? []),
+				...dictionary,
 				counted,
 			]}
 			onExit={exit}

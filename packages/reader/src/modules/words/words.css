@@ -1,0 +1,3 @@
+::highlight(reader-word) {
+	background-color: color-mix(in srgb, currentcolor 22%, transparent);
+}

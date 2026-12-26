@@ -9,6 +9,7 @@ import {
 	type ReaderHost,
 	type ReaderProgress,
 } from "@nanahoshi/reader";
+import { words as dictionary } from "@nanahoshi/reader/modules/words";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { words } from "./words";
@@ -34,7 +35,12 @@ const host: ReaderHost = {
 	},
 	locale: () => "en",
 };
-const modules = query.has("words") ? [words] : [];
+const modules = [
+	...(query.has("words") ? [words] : []),
+	...(query.has("dictionary")
+		? [dictionary({ panel: query.get("dictionary") as string })]
+		: []),
+];
 
 function App() {
 	const [open, setOpen] = useState(true);

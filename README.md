@@ -120,6 +120,17 @@ not have it yet. It asks a `SyncSource` to do it:
 gives a `Library` the same thing on its cards, and offers it when an audiobook is
 added. [`app.tsx`](apps/web/src/app.tsx) does both.
 
+### With a dictionary
+
+`words({ panel })`, from `nanahoshi-reader/modules/words`, opens the page `panel` when a
+Japanese word is tapped. Any web can be that page: it says `{ type: "reader:ready" }` to
+its parent with `postMessage`, and gets every tapped word as
+`{ type: "reader:sentence", id, sentence, offset, background }`. It may answer
+`{ type: "reader:word", id, start, end }`, to mark the whole word in the book, and
+`{ type: "reader:close" }`. The sentence leaves the reader for that page, and nothing
+else of the book does. This repo's own web uses it when it is built with
+`VITE_DICTIONARY`, the address of the page; `{language}` in it becomes the reader's.
+
 ### Without a screen
 
 `nanahoshi-reader/sessions/*` has the data and the sums of the reading sessions, and
