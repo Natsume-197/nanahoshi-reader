@@ -49,6 +49,7 @@ bun run test:browser   # every browser check; add words to pick some: `bun run t
 bun run pack 1.2.0     # what is published, into dist/npm
 bun run test:package   # every browser check with that package installed in a web elsewhere
 bun run models         # what syncing needs, into apps/web/public/models (330 MB)
+sh scripts/try-image.sh <image>  # the web's container, after `docker build -t <image> .`
 bun run generate       # the reader's texts, after editing packages/reader/src/i18n/messages
 ```
 

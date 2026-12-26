@@ -1,0 +1,38 @@
+name: Image
+
+# The reader's own web as a container, for whoever serves it. Along with every
+# release, or by hand to try what is on main.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/nanahoshi-reader-web
+      # The page of a dictionary, from this repository's variables. None: without it.
+      DICTIONARY: ${{ vars.DICTIONARY }}
+      TAG: ${{ github.event.release.tag_name || github.sha }}
+      TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          name="${IMAGE,,}:${TAG#v}"
+          docker build -t "$name" --build-arg "VITE_DICTIONARY=$DICTIONARY" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" .
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - name: Try it as a server would run it
+        run: sh scripts/try-image.sh "$NAME"
+      - run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$NAME"
