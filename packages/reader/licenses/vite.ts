@@ -146,14 +146,14 @@ interface Piece {
 const byName = (one: Piece, other: Piece) => one.name.localeCompare(other.name);
 
 /** The folder of the package a file is from. */
-function folderOf(path: string): string {
+function folderOf(file: string, path = file): string {
 	const folder = dirname(path);
-	if (folder === path) throw new Error("A file of no package");
+	if (folder === path) throw new Error(`${file} is of no package`);
 	const about = join(folder, "package.json");
 	// Some have others inside, which only say how to read their files.
 	if (existsSync(about) && JSON.parse(readFileSync(about, "utf8")).version)
 		return folder;
-	return folderOf(folder);
+	return folderOf(file, folder);
 }
 
 function installed(name: string, from: string): string {

@@ -27,9 +27,23 @@ first time.
 
 ## Put it in an app
 
+```bash
+npm install nanahoshi-reader
+```
+
+The app needs React 19, Vite and Tailwind 4, with this in its stylesheet:
+
+```css
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "nanahoshi-reader/theme.css"; /* or your own, with the same names */
+@import "nanahoshi-reader/styles.css";
+```
+
 ```tsx
-import { Reader, type ReaderHost } from "@nanahoshi/reader";
-import { sessions } from "@nanahoshi/reader/modules/sessions";
+import { Reader, type ReaderHost } from "nanahoshi-reader";
+import { sessions } from "nanahoshi-reader/modules/sessions";
 
 const host: ReaderHost = {
 	openFile: async (book) => ({
@@ -55,9 +69,9 @@ const modules = [sessions({ source })];
 
 ### With a library
 
-`Library`, in `@nanahoshi/reader/modules/library`, is the shelf for an app that has
-none: it adds files, shows them and opens them. `apps/web/src/app.tsx` is all it
-takes. The books live in a `LibraryPlace`; `devicePlace()` keeps them in the
+`Library`, in `nanahoshi-reader/modules/library`, is the shelf for an app that has
+none: it adds files, shows them and opens them. [`app.tsx`](apps/web/src/app.tsx) is
+all it takes. The books live in a `LibraryPlace`; `devicePlace()` keeps them in the
 browser. Another place only has to list, read, save and remove, and to keep files
 next to a book (`extras`) if its books are to have audio. "Save a copy" downloads
 all of it in one file; what else should go in there is a `copyParts`.
@@ -65,50 +79,57 @@ all of it in one file; what else should go in there is a `copyParts`.
 ### With sessions and statistics
 
 `sessions({ source })` counts what is read, and `StatsPage`, in
-`@nanahoshi/reader/modules/statistics`, shows it. They ask a `source` for everything:
+`nanahoshi-reader/modules/statistics`, shows it. They ask a `source` for everything:
 
 - An app with a server writes its own, with the twelve calls of
   [`ReadingSessionsSource`](packages/sessions/src/source.ts).
-- `deviceSessions({ books })`, from `@nanahoshi/sessions/device`, keeps them in the
-  browser. `apps/web/src/sessions.ts` is all it takes.
+- `deviceSessions({ books })`, from `nanahoshi-reader/sessions/device`, keeps them in the
+  browser. [`sessions.ts`](apps/web/src/sessions.ts) is all it takes.
 
 ### With audiobooks
 
-The player is in `@nanahoshi/reader/modules/player`, and asks a `PlayerSource` where
+The player is in `nanahoshi-reader/modules/player`, and asks a `PlayerSource` where
 the audio is and where to keep how far it got. There are two ways to have it:
 
 - `player({ source, audiobook, open, onOpenChange })` is a module: it plays under
-  the open book. `apps/web/src/listening.tsx` does it with the audio of a library,
+  the open book. [`listening.tsx`](apps/web/src/listening.tsx) does it with the audio of a library,
   which `openAudiobook(place, book)` gets ready.
 - `AudioPlayerProvider` and `PlayerHostProvider`, around a whole app, keep it
   playing from one page to the next.
 
 `readListen({ source, audio: playerAudio(…) })`, from
-`@nanahoshi/reader/modules/read-listen`, makes the text follow it, and
+`nanahoshi-reader/modules/read-listen`, makes the text follow it, and
 `listeningSessions({ source })`, given to the player as its `follower`, counts
 what is listened to in the statistics.
 
 ### With text that follows the audio
 
-`sync({ source, onReadListen })`, from `@nanahoshi/reader/modules/sync`, is the
+`sync({ source, onReadListen })`, from `nanahoshi-reader/modules/sync`, is the
 button that makes the text of a book follow its audiobook, for the ones that do
 not have it yet. It asks a `SyncSource` to do it:
 
-- `deviceSync({ place })`, from `@nanahoshi/reader/modules/sync/device`, listens to
+- `deviceSync({ place })`, from `nanahoshi-reader/modules/sync/device`, listens to
   the audiobook in the browser with the engine of Honomiya, one book at a time.
   It uses the graphics card when it can, goes on where it was if the page is
   closed, and leaves the text next to the book. The app has to serve the models
-  at `/models/`, or wherever `modelsUrl` says.
+  at `/models/`, or wherever `modelsUrl` says: they are the files of
+  [this release](https://github.com/Natsume-197/Honomiya/releases/tag/models-v1).
 - An app with a server writes its own: `start`, `cancel`, `state` and `watch`.
 
-`useShelfSync(source, onReadListen)`, from `@nanahoshi/reader/modules/sync/shelf`,
+`useShelfSync(source, onReadListen)`, from `nanahoshi-reader/modules/sync/shelf`,
 gives a `Library` the same thing on its cards, and offers it when an audiobook is
-added. `apps/web/src/app.tsx` does both.
+added. [`app.tsx`](apps/web/src/app.tsx) does both.
+
+### Without a screen
+
+`nanahoshi-reader/sessions/*` has the data and the sums of the reading sessions, and
+`nanahoshi-reader/parser` opens the files. A server can do the same sums, and open the
+files on its disk with `nanahoshi-reader/parser/node`: that one also needs
+`node-stream-zip` and `@napi-rs/canvas`.
 
 ### Colours
 
-After Tailwind and the design tokens, import `@nanahoshi/reader/styles.css`;
-`apps/web/src/styles.css` is a complete example. An app with a colour of its own
+[`styles.css`](apps/web/src/styles.css) is a complete example. An app with a colour of its own
 also sets `--app-primary` on the root, and the buttons over a book will take it.
 `--app-listening` is the colour of what is listened to in the statistics.
 
@@ -136,7 +157,16 @@ words somebody knows and answers when one is tapped.
 ```bash
 bun run validate       # types, style and unit tests
 bun run test:browser   # uses the reader in a real Chrome
+
+bun run pack           # leaves in dist/npm what would be published
+bun run test:package   # the same checks, with that installed in another app
 ```
+
+## Publish a version
+
+Create a release on GitHub with the version as its tag, such as `v1.2.0`. When every
+check passes, that version is published on npm. The number is written nowhere else.
+A release marked as "pre-release" is only for who asks for `nanahoshi-reader@next`.
 
 ## License
 
@@ -153,7 +183,7 @@ foot of the shelf. If you publish a changed copy, say where your code is in
 made from what its build really has inside:
 
 ```ts
-import { licenses } from "@nanahoshi/reader/licenses";
+import { licenses } from "nanahoshi-reader/licenses";
 
 plugins: [licenses({ own: { name, license, url, files } })]; // leaves /licenses.json
 ```

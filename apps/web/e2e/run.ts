@@ -7,6 +7,7 @@
  * READER_E2E_BROWSER  the browser to use, if it is not the usual Chrome
  * READER_E2E_JOBS     how many checks at once (4)
  * READER_E2E_PICTURES a folder to leave pictures in
+ * READER_E2E_PACKAGE  if there is one, the reader is the package in dist/npm
  */
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
@@ -24,6 +25,7 @@ import { reading } from "./checks/reading";
 import { sessions } from "./checks/sessions";
 import { statistics } from "./checks/statistics";
 import { syncing } from "./checks/syncing";
+import { webFromPackage } from "./from-package";
 import type { Check } from "./kit";
 
 const wanted = process.argv.slice(2);
@@ -49,10 +51,10 @@ const executablePath =
 	["/usr/bin/google-chrome-stable", "/usr/bin/google-chrome"].find(existsSync);
 
 const folder = mkdtempSync(join(tmpdir(), "reader-e2e-"));
-const site = (config: string, name: string) =>
+const site = (source: string, config: string, name: string) =>
 	build({
-		configFile: resolve(import.meta.dirname, config),
-		root: name === "web" ? resolve(import.meta.dirname, "..") : undefined,
+		configFile: join(source, config),
+		root: name === "web" ? source : undefined,
 		logLevel: "error",
 		build: { outDir: join(folder, name), emptyOutDir: true },
 	});
@@ -105,9 +107,12 @@ const report = (name: string, startedAt: number, error?: unknown) => {
 const servers: ReturnType<typeof serve>[] = [];
 const browsers: Browser[] = [];
 try {
+	const source = process.env.READER_E2E_PACKAGE
+		? await webFromPackage(folder)
+		: resolve(import.meta.dirname, "..");
 	await Promise.all([
-		site("../vite.config.ts", "web"),
-		site("vite.config.ts", "pages"),
+		site(source, "vite.config.ts", "web"),
+		site(source, "e2e/vite.config.ts", "pages"),
 	]);
 	if (!wanted.length) {
 		for (const [name, check] of [

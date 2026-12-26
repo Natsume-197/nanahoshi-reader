@@ -27,6 +27,8 @@
 		"check-types": "bun run generate && bun run --filter '*' check-types",
 		"test": "bun run generate && bash scripts/test.sh",
 		"test:browser": "bun run generate && bun run --cwd apps/web test:browser",
+		"test:package": "READER_E2E_PACKAGE=1 bun run test:browser",
+		"pack": "bun scripts/pack.ts",
 		"validate": "bun run check-types && biome check . && bash scripts/test.sh"
 	},
 	"devDependencies": {

@@ -17,6 +17,7 @@ Bun workspaces:
 - `packages/parser`: opens each format; its callers only see `EbookDocument`.
 - `packages/sessions`: reading sessions and their sums, without any screen. `src/keep-sessions.ts` does on the device what a server does for an app, with the same rules.
 - `packages/ui`: shadcn components, `cn`, React hooks and design tokens. Add shadcn components from this folder.
+- `scripts/pack.ts`: makes the one package that is published, `nanahoshi-reader`, out of the others. What an app can import is what their `exports` say; the dependencies are the ones the code really imports. `@nanahoshi/*` are only names inside this repository.
 - `packages/test-utils`: `setup-dom`, `renderBindingHook` and `books` (EPUB, comic, PDF and WAV files made on the spot).
 
 ## The rules that keep it modular
@@ -45,6 +46,8 @@ bun run check          # Biome, fixing what it can
 bun run test           # unit tests, each file in its own process
 bun test <file>        # one file
 bun run test:browser   # every browser check; add words to pick some: `bun run test:browser pdf`
+bun run pack 1.2.0     # what is published, into dist/npm
+bun run test:package   # every browser check with that package installed in a web elsewhere
 bun run models         # what syncing needs, into apps/web/public/models (330 MB)
 bun run generate       # the reader's texts, after editing packages/reader/src/i18n/messages
 ```

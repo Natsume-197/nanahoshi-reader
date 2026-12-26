@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The same, before publishing.
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -45,4 +51,37 @@ jobs:
         with:
           name: pictures
           path: ${{ runner.temp }}/pictures
+          retention-days: 7
+
+  package:
+    name: The package, in another app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile
+      - run: bun run pack "$VERSION"
+        env:
+          VERSION: ${{ inputs.version || '0.0.0' }}
+      - run: bun run test:package
+        env:
+          READER_E2E_JOBS: 2
+          READER_E2E_PICTURES: ${{ runner.temp }}/pictures
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: pictures of the package
+          path: ${{ runner.temp }}/pictures
+          retention-days: 7
+      - run: npm pack ./dist/npm
+        if: inputs.version
+      - uses: actions/upload-artifact@v4
+        if: inputs.version
+        with:
+          name: package
+          path: nanahoshi-reader-*.tgz
+          if-no-files-found: error
           retention-days: 7

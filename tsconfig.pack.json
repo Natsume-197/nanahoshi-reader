@@ -1,0 +1,18 @@
+{
+	"extends": "./packages/reader/tsconfig.json",
+	"include": [
+		"packages/reader/src",
+		"packages/reader/licenses",
+		"packages/parser/src",
+		"packages/sessions/src",
+		"packages/ui/src"
+	],
+	"exclude": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__"],
+	"compilerOptions": {
+		"noEmit": false,
+		"rewriteRelativeImportExtensions": true,
+		"declaration": true,
+		"rootDir": "packages",
+		"outDir": "dist/npm"
+	}
+}
