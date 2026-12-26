@@ -52,7 +52,110 @@ const markedWords = (page: Page) =>
 		};
 	});
 
+/** Says what it was asked, and which word it is: the character and the next. */
+const DICTIONARY = `<!doctype html><body><p id="asked"></p><script>
+	addEventListener("message", ({ data, source, origin }) => {
+		if (data.type !== "reader:sentence") return;
+		const { id, sentence, offset } = data;
+		asked.textContent = sentence + "|" + sentence[offset];
+		source.postMessage({ type: "reader:word", id, start: offset, end: offset + 1 }, origin);
+	});
+	parent.postMessage({ type: "reader:ready" }, "*");
+</script>`;
+
 export const insideAnApp: Check[] = [
+	...[
+		{ screen: "computer", device: undefined },
+		{
+			screen: "phone",
+			device: { viewport: { width: 390, height: 844 }, hasTouch: true },
+		},
+	].map(
+		({ screen, device }): Check => ({
+			name: `app: a tapped word opens in the page of a dictionary (${screen})`,
+			device,
+			async run(kit) {
+				const { page, pages, picture } = kit;
+				await page.route("**/dictionary.html", (route) =>
+					route.fulfill({ contentType: "text/html", body: DICTIONARY }),
+				);
+				await openApp(kit, {
+					id: `dictionary-${screen}`,
+					// Another origin, as it is in real life.
+					dictionary: `${pages.replace("127.0.0.1", "localhost")}/dictionary.html`,
+				});
+				await setFlow(page, "Pages");
+				await closeSettings(page);
+				const panel = page.getByRole("region", { name: "Dictionary" });
+				const asked = page.frameLocator("iframe").locator("#asked");
+				/** A character of the text that nothing covers. */
+				const character = (last: boolean) =>
+					page.evaluate((last) => {
+						const book = document.querySelector("[data-reader-renderer]");
+						const walker = document.createTreeWalker(
+							book as Element,
+							NodeFilter.SHOW_TEXT,
+						);
+						const found = [];
+						while (walker.nextNode()) {
+							const node = walker.currentNode as Text;
+							if (node.parentElement?.closest("rt, rp")) continue;
+							const at = node.data.search(/\p{Script=Han}/u);
+							if (at < 0) continue;
+							const range = document.createRange();
+							range.setStart(node, at);
+							range.setEnd(node, at + 1);
+							const box = range.getBoundingClientRect();
+							const x = box.left + box.width / 2;
+							const y = box.top + box.height / 2;
+							if (!box.width || !node.parentElement) continue;
+							const top = document.elementFromPoint(x, y);
+							if (top && node.parentElement.contains(top))
+								found.push({ x, y, text: node.data[at] as string });
+						}
+						return last ? found.at(-1) : found[0];
+					}, last);
+
+				await panel.waitFor({ state: "detached" });
+				for (const last of [true, false]) {
+					const target = await character(last);
+					assert(target, "There is no character to tap");
+					const before = await readProgress(page);
+					await page.mouse.click(target.x, target.y);
+					await asked.getByText(`|${target.text}`).waitFor();
+					const sentence = (await asked.textContent())?.split("|")[0] ?? "";
+					assert(
+						sentence.includes(target.text) && !/。./.test(sentence),
+						`It is not one sentence: ${sentence}`,
+					);
+					const marked = await page.evaluate(() =>
+						[...(CSS.highlights.get("reader-word") ?? [])].map(String).join(),
+					);
+					assert(marked === target.text, `It marked "${marked}"`);
+					const box = await panel.boundingBox();
+					assert(box, "There is no panel");
+					assert(
+						target.x < box.x ||
+							target.x > box.x + box.width ||
+							target.y < box.y ||
+							target.y > box.y + box.height,
+						"The panel covers the word",
+					);
+					assert(
+						(await readProgress(page)).current === before.current,
+						"The same tap also moved the book",
+					);
+					await picture(`dictionary-${screen}-${last ? "last" : "first"}`);
+					await panel.getByRole("button", { name: "Close" }).click();
+					await panel.waitFor({ state: "hidden" });
+				}
+				assert(
+					!(await page.evaluate(() => CSS.highlights.has("reader-word"))),
+					"The word is still marked",
+				);
+			},
+		}),
+	),
 	...(["Continuous", "Pages", "Focus"] as const).map(
 		(flow): Check => ({
 			name: `app: a module from outside reads and marks the text (${flow})`,

@@ -819,5 +819,10 @@
 	"stats_view_reading": "Reading",
 	"stats_week_clock_label": "Time by weekday and hour",
 	"stats_week_clock_peak": "Your strongest day: {weekday}",
-	"stats_week_clock_title": "Your week"
+	"stats_week_clock_title": "Your week",
+	"words": {
+		"panel": "Dictionary",
+		"setting": "Look words up by touching them",
+		"unavailable": "The dictionary could not be opened. Check the connection and touch the word again."
+	}
 }

@@ -819,5 +819,10 @@
 	"stats_view_reading": "Lectura",
 	"stats_week_clock_label": "Tiempo por día de la semana y hora",
 	"stats_week_clock_peak": "Tu día más fuerte: {weekday}",
-	"stats_week_clock_title": "Tu semana"
+	"stats_week_clock_title": "Tu semana",
+	"words": {
+		"panel": "Diccionario",
+		"setting": "Buscar palabras al tocarlas",
+		"unavailable": "No se ha podido abrir el diccionario. Comprueba la conexión y toca otra vez la palabra."
+	}
 }
