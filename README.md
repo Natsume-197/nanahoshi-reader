@@ -127,9 +127,22 @@ Japanese word is tapped. Any web can be that page: it says `{ type: "reader:read
 its parent with `postMessage`, and gets every tapped word as
 `{ type: "reader:sentence", id, sentence, offset, background }`. It may answer
 `{ type: "reader:word", id, start, end }`, to mark the whole word in the book, and
-`{ type: "reader:close" }`. The sentence leaves the reader for that page, and nothing
-else of the book does. This repo's own web uses it when it is built with
+`{ type: "reader:close" }`. This repo's own web uses it when it is built with
 `VITE_DICTIONARY`, the address of the page; `{language}` in it becomes the reader's.
+
+That page can also colour the words of the book, such as the ones somebody does not know:
+
+1. It says `{ type: "reader:colors" }`, and the reader offers it, once, to whoever reads.
+2. After a yes it gets the text in pieces, `{ type: "reader:text", id, sentences }`: what is
+   on screen first, and then the rest of the book. It answers
+   `{ type: "reader:words", id, words }`: for each sentence, the start, the end and a
+   number of its own for every word, in a row.
+3. It is told which numbers the book has, `{ type: "reader:keys", keys }`, and says how they
+   are painted, whenever that changes: `{ type: "reader:marks", marks: [{ color, keys }] }`.
+
+Where the words are is kept in the browser for a month, without the text, so a book is asked
+about once. What leaves the reader is the tapped sentence and, only after that yes, the text
+of the books that are opened.
 
 ### Without a screen
 

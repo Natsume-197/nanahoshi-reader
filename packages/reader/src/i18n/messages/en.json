@@ -823,6 +823,10 @@
 	"words": {
 		"panel": "Dictionary",
 		"setting": "Look words up by touching them",
-		"unavailable": "The dictionary could not be opened. Check the connection and touch the word again."
+		"unavailable": "The dictionary could not be opened. Check the connection and touch the word again.",
+		"colors": "Colour new words",
+		"colors_ask": "Colour the words you don't know yet? The text of your books is sent to the dictionary.",
+		"colors_yes": "Colour them",
+		"colors_no": "No, thanks"
 	}
 }

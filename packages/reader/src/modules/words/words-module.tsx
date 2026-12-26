@@ -1,16 +1,19 @@
+import { Button } from "@nanahoshi/ui/components/button";
+import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
 import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { cn } from "@nanahoshi/ui/lib/utils";
 import { X } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
-import type { OpenBook, ReaderModule } from "../../reader-module";
+import type { OpenBook, PageText, ReaderModule } from "../../reader-module";
 import {
 	QuickSettingsRow,
 	readerSurface,
 	Toggle,
 } from "../../ui/controls/reader-controls";
 import { sentenceAtPoint, type TappedSentence } from "./sentence";
+import { type WordColors, wordColors } from "./word-colors";
 import "./words.css";
 
 export interface WordsOptions {
@@ -20,12 +23,21 @@ export interface WordsOptions {
 	 * `sentence`, the `offset` of the tap and the `background` colour of the panel,
 	 * so that the page can look like the book. It may answer `reader:word` with
 	 * that `id` and where the word starts and ends, and ask for `reader:close`.
+	 *
+	 * It may also colour the words of the book, once whoever reads wants to. It
+	 * offers it with `reader:colors`, and then it gets `reader:text`: an `id` and
+	 * `sentences`. It answers `reader:words`, with that `id` and `words`: for each
+	 * sentence, the start, the end and a key (a number) of every word, all in a
+	 * row; without `words` it failed. After that, `reader:keys` tells it the `keys`
+	 * the book has, and it says with `reader:marks` how all of them so far are
+	 * painted, at any time: `marks`, each one a `color` and its `keys`.
 	 */
 	panel: string;
 }
 
 const HIGHLIGHT = "reader-word";
 const OFF = "reader-words-off";
+const COLORS = "reader-words-colors";
 const TOO_LONG = 10_000;
 
 /** A tap on a Japanese word opens the page of a dictionary about it. */
@@ -33,10 +45,19 @@ export function words({ panel }: WordsOptions): ReaderModule {
 	return { id: "words", useBook: (open) => useWords(open, panel) };
 }
 
-function useWords({ theme, format }: OpenBook, panel: string) {
+function useWords(
+	{ book, theme, format, reading, runtime }: OpenBook,
+	panel: string,
+) {
 	const [on, setOn] = useState(() => localStorage.getItem(OFF) === null);
-	// Loaded with the first word, and kept for the next ones.
-	const [loaded, setLoaded] = useState(false);
+	/** Whoever reads decides it, the first time that the dictionary offers it. */
+	const [colored, setColored] = useState(() => localStorage.getItem(COLORS));
+	const [offered, setOffered] = useState(false);
+	// Loaded with the first word, and kept for the next ones. Colours need it
+	// from the beginning, and only then is it known whether there are any.
+	const [tapped, setTapped] = useState(false);
+	const loaded = tapped || colored !== "off";
+	const [attempt, setAttempt] = useState(0);
 	const [failed, setFailed] = useState(false);
 	const [place, setPlace] = useState<string>();
 	const frame = useRef<HTMLIFrameElement>(null);
@@ -45,20 +66,26 @@ function useWords({ theme, format }: OpenBook, panel: string) {
 	const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const origin = new URL(panel, window.location.href).origin;
 
+	const tell = (message: Record<string, unknown>) => {
+		const around = frame.current?.parentElement;
+		const background = around && getComputedStyle(around).backgroundColor;
+		frame.current?.contentWindow?.postMessage(
+			{ ...message, background },
+			origin,
+		);
+	};
+	const [colors] = useState(() => wordColors(`${origin} ${book.id}`, tell));
 	const ask = () => {
 		if (!asked.current || !ready.current) return;
 		const { id, sentence } = asked.current;
-		const around = frame.current?.parentElement;
-		frame.current?.contentWindow?.postMessage(
-			{
-				type: "reader:sentence",
-				id,
-				sentence: sentence.text,
-				offset: sentence.offset,
-				background: around && getComputedStyle(around).backgroundColor,
-			},
-			origin,
-		);
+		const { text, offset } = sentence;
+		tell({ type: "reader:sentence", id, sentence: text, offset });
+	};
+	const chooseColors = (next: boolean) => {
+		localStorage.setItem(COLORS, next ? "on" : "off");
+		setColored(next ? "on" : "off");
+		// It is known again when the page is loaded again.
+		if (!next && !tapped) setOffered(false);
 	};
 	const mark = (range?: Range) => {
 		if (!("highlights" in CSS)) return;
@@ -71,8 +98,11 @@ function useWords({ theme, format }: OpenBook, panel: string) {
 		clearTimeout(waiting.current);
 		mark();
 		setPlace(undefined);
-		// One that did not load is asked for again with the next word.
-		if (!ready.current) setLoaded(false);
+		// One that did not load is loaded again, for the next word.
+		if (failed) {
+			setFailed(false);
+			setAttempt(attempt + 1);
+		}
 	};
 	useOnUnmount(() => {
 		clearTimeout(waiting.current);
@@ -93,26 +123,42 @@ function useWords({ theme, format }: OpenBook, panel: string) {
 			const { start, end } = data;
 			if (Number.isInteger(start) && Number.isInteger(end) && start < end)
 				mark(asked.current?.sentence.range(start, end));
-		}
+		} else if (data?.type === "reader:colors") {
+			setOffered(true);
+			colors.again();
+		} else if (data?.type === "reader:words") colors.words(data.id, data.words);
+		else if (data?.type === "reader:marks") colors.marks(data.marks);
 	});
 
 	if (format === "pdf") return {};
 	return {
 		settings: {
 			layout: (
-				<QuickSettingsRow label={m["words.setting"]()}>
-					<Toggle
-						theme={theme}
-						ariaLabel={m["words.setting"]()}
-						value={on}
-						onChange={(next) => {
-							if (next) localStorage.removeItem(OFF);
-							else localStorage.setItem(OFF, "1");
-							setOn(next);
-							close();
-						}}
-					/>
-				</QuickSettingsRow>
+				<>
+					<QuickSettingsRow label={m["words.setting"]()}>
+						<Toggle
+							theme={theme}
+							ariaLabel={m["words.setting"]()}
+							value={on}
+							onChange={(next) => {
+								if (next) localStorage.removeItem(OFF);
+								else localStorage.setItem(OFF, "1");
+								setOn(next);
+								close();
+							}}
+						/>
+					</QuickSettingsRow>
+					{(offered || colored) && (
+						<QuickSettingsRow label={m["words.colors"]()}>
+							<Toggle
+								theme={theme}
+								ariaLabel={m["words.colors"]()}
+								value={colored === "on"}
+								onChange={chooseColors}
+							/>
+						</QuickSettingsRow>
+					)}
+				</>
 			),
 		},
 		onPosition: close,
@@ -128,50 +174,92 @@ function useWords({ theme, format }: OpenBook, panel: string) {
 			asked.current = { id: (asked.current?.id ?? 0) + 1, sentence };
 			mark(sentence.range(sentence.offset, sentence.offset + 1));
 			setPlace(awayFrom(x, y));
-			if (!loaded) {
-				ready.current = false;
-				setFailed(false);
-				setLoaded(true);
+			if (!loaded) ready.current = false;
+			setTapped(true);
+			clearTimeout(waiting.current);
+			if (!ready.current)
 				waiting.current = setTimeout(() => setFailed(true), TOO_LONG);
-			}
 			ask();
 			return true;
 		},
-		layer: () =>
-			loaded && (
-				<section
-					aria-label={m["words.panel"]()}
-					style={readerSurface(theme)}
-					className={cn(
-						"fixed z-40 flex flex-col overflow-hidden border border-border bg-popover text-popover-foreground shadow-xl",
-						"inset-x-0 h-[56dvh] sm:inset-x-auto sm:h-[min(34rem,calc(100dvh-7rem))] sm:w-[32rem] sm:rounded-xl",
-						place ?? "invisible",
-					)}
-				>
-					<button
-						type="button"
-						aria-label={m["common.close"]()}
-						title={m["common.close"]()}
-						onClick={close}
-						className="grid h-9 w-11 shrink-0 cursor-pointer place-items-center self-end text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
-					>
-						<X aria-hidden="true" className="size-4" />
-					</button>
-					{failed && (
-						<p role="alert" className="px-5 text-sm">
-							{m["words.unavailable"]()}
-						</p>
-					)}
-					<iframe
-						ref={frame}
-						src={panel}
-						title={m["words.panel"]()}
-						allow="autoplay; clipboard-write"
-						className={cn("min-h-0 flex-1 border-0", failed && "hidden")}
+		layer: (text: PageText) => (
+			<>
+				{offered && colored === "on" && (
+					<Colors
+						key={`${text.domRevision} ${theme.backgroundColor}`}
+						colors={colors}
+						surface={runtime.surfaceRef.current}
+						text={text}
 					/>
-				</section>
-			),
+				)}
+				{offered && !colored && reading && !place && (
+					<section
+						aria-label={m["words.colors"]()}
+						style={readerSurface(theme)}
+						className="fixed inset-x-4 bottom-[calc(var(--reader-player-reserve-current,0px)+1rem)] z-20 mx-auto flex max-w-md flex-col gap-3 rounded-xl border border-border bg-popover p-4 text-popover-foreground text-sm shadow-xl"
+					>
+						<p>{m["words.colors_ask"]()}</p>
+						<div className="flex justify-end gap-2">
+							<Button variant="ghost" onClick={() => chooseColors(false)}>
+								{m["words.colors_no"]()}
+							</Button>
+							<Button onClick={() => chooseColors(true)}>
+								{m["words.colors_yes"]()}
+							</Button>
+						</div>
+					</section>
+				)}
+				{loaded && (
+					<section
+						aria-label={m["words.panel"]()}
+						style={readerSurface(theme)}
+						className={cn(
+							"fixed z-40 flex flex-col overflow-hidden border border-border bg-popover text-popover-foreground shadow-xl",
+							"inset-x-0 h-[56dvh] sm:inset-x-auto sm:h-[min(34rem,calc(100dvh-7rem))] sm:w-[32rem] sm:rounded-xl",
+							place ?? "invisible",
+						)}
+					>
+						<button
+							type="button"
+							aria-label={m["common.close"]()}
+							title={m["common.close"]()}
+							onClick={close}
+							className="grid h-9 w-11 shrink-0 cursor-pointer place-items-center self-end text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
+						>
+							<X aria-hidden="true" className="size-4" />
+						</button>
+						{failed && (
+							<p role="alert" className="px-5 text-sm">
+								{m["words.unavailable"]()}
+							</p>
+						)}
+						<iframe
+							key={attempt}
+							ref={frame}
+							src={panel}
+							title={m["words.panel"]()}
+							allow="autoplay; clipboard-write"
+							className={cn("min-h-0 flex-1 border-0", failed && "hidden")}
+						/>
+					</section>
+				)}
+			</>
+		),
 	};
+}
+
+/** Paints while it is there, over the text that the reader has then. */
+function Colors({
+	colors,
+	surface,
+	text,
+}: {
+	colors: WordColors;
+	surface: HTMLElement | null;
+	text: PageText;
+}) {
+	useMountEffect(() => (surface ? colors.show(surface, text) : undefined));
+	return null;
 }
 
 /** The half of the screen where the word is not: over or under it on a phone. */

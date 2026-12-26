@@ -7,6 +7,7 @@ import {
 	closeSettings,
 	eventually,
 	type Kit,
+	openSettings,
 	readProgress,
 	scrollTo,
 	setFlow,
@@ -63,7 +64,195 @@ const DICTIONARY = `<!doctype html><body><p id="asked"></p><script>
 	parent.postMessage({ type: "reader:ready" }, "*");
 </script>`;
 
+/** It knows three words, and learns one when it is told. */
+const COLOURS = `<!doctype html><body><script>
+	const KEYS = { 雨: 1, 傘: 2, 駅: 3 };
+	const asked = [], keys = new Set();
+	let learnt = false, reader;
+	const paint = () => reader.source.postMessage({ type: "reader:marks", marks: [
+		{ color: "#5eead4", keys: learnt ? [2] : [1, 2] }, { color: "#f87171", keys: [3] },
+		{ color: "red; } body { display: none", keys: [1] },
+	] }, reader.origin);
+	addEventListener("message", (event) => {
+		reader = event;
+		const { type, id, sentences } = event.data;
+		if (type === "reader:keys") { for (const key of event.data.keys) keys.add(key); paint(); }
+		if (type !== "reader:text") return;
+		asked.push(sentences);
+		// The first time it fails.
+		const words = asked.length > 1 && sentences.map((text) =>
+			[...text.matchAll(/[雨傘駅]/gu)].flatMap(({ index, 0: word }) => [index, index + 1, KEYS[word]]));
+		setTimeout(() => event.source.postMessage({ type: "reader:words", id, words: words || undefined }, event.origin), 30);
+	});
+	parent.postMessage({ type: "reader:ready" }, "*");
+	parent.postMessage({ type: "reader:colors" }, "*");
+</script>`;
+
+/** The coloured words that can be seen, by colour, and the seen ones without. */
+const colours = (page: Page) =>
+	page.evaluate(() => {
+		const seen = (range: AbstractRange) => {
+			const live = document.createRange();
+			live.setStart(range.startContainer, range.startOffset);
+			live.setEnd(range.endContainer, range.endOffset);
+			const box = live.getBoundingClientRect();
+			return (
+				range.startContainer.isConnected &&
+				box.width > 0 &&
+				box.right > 0 &&
+				box.left < innerWidth &&
+				box.bottom > 0 &&
+				box.top < innerHeight &&
+				live.toString()
+			);
+		};
+		const of = (name: string) =>
+			[...(CSS.highlights.get(name) ?? [])].flatMap((r) => seen(r) || []);
+		let words = 0;
+		const book = document.querySelector("[data-reader-renderer]") as Element;
+		const walker = document.createTreeWalker(book, NodeFilter.SHOW_TEXT);
+		while (walker.nextNode()) {
+			const node = walker.currentNode as Text;
+			for (const { index } of node.data.matchAll(/[雨傘駅]/gu))
+				if (
+					seen(
+						new StaticRange({
+							startContainer: node,
+							startOffset: index,
+							endContainer: node,
+							endOffset: index + 1,
+						}),
+					)
+				)
+					words++;
+		}
+		const [fresh, learning] = [of("reader-mark-0"), of("reader-mark-1")];
+		return {
+			fresh: [...new Set(fresh)].sort().join(""),
+			learning: [...new Set(learning)].join(""),
+			missing: words - fresh.length - learning.length,
+		};
+	});
+
 export const insideAnApp: Check[] = [
+	...(["Continuous", "Pages", "Focus"] as const).map(
+		(flow): Check => ({
+			name: `app: a dictionary colours the words of the book (${flow})`,
+			async run(kit) {
+				const { page, pages } = kit;
+				await page.route("**/dictionary.html", (route) =>
+					route.fulfill({
+						contentType: "text/html; charset=utf-8",
+						body: COLOURS,
+					}),
+				);
+				const open = () =>
+					openApp(kit, {
+						id: `colours-${flow}`,
+						dictionary: `${pages.replace("127.0.0.1", "localhost")}/dictionary.html`,
+					});
+				const asked = () => {
+					const frame = page.frames().find((one) => one !== page.mainFrame());
+					assert(frame, "There is no dictionary");
+					return frame.evaluate<string[][]>("asked");
+				};
+				const painted = () =>
+					eventually(
+						() => colours(page),
+						({ fresh, learning, missing }) =>
+							fresh + learning !== "" && missing === 0,
+						"Not every word on screen has its colour",
+					);
+				await open();
+				await setFlow(page, flow);
+				await closeSettings(page);
+				const offer = page.getByRole("region", { name: "Colour new words" });
+				await offer.waitFor();
+				await page.waitForTimeout(300);
+				assert((await asked()).length === 0, "It sent the text before a yes");
+				await offer.getByRole("button", { name: "Colour them" }).click();
+				// One sentence at a time: past the chapter's title and number.
+				const pastTheTitle = async () => {
+					for (let tap = 0; tap < 2 && flow === "Focus"; tap++) {
+						await page.mouse.click(1000, 840);
+						await page.waitForTimeout(400);
+					}
+				};
+				await pastTheTitle();
+				await painted();
+				await kit.picture(`colours-${flow}`);
+
+				// The rest of the book is asked for without going there, once.
+				const all = await eventually(
+					async () => (await asked()).slice(1).flat(),
+					(all) => all.some((text) => text.includes("8章の40番目")),
+					"It did not ask for the whole book",
+				);
+				assert(
+					new Set(all).size === all.length,
+					"It asked twice for the same sentence",
+				);
+				await page.waitForTimeout(700);
+				const before = (await asked()).length;
+				if (flow === "Continuous") await scrollTo(page, 0.7);
+				else {
+					await showMenu(page);
+					await page.getByRole("button", { name: "Contents" }).click();
+					await page.getByText("第6章").last().click();
+					await page.waitForTimeout(400);
+					await pastTheTitle();
+				}
+				await painted();
+				assert(
+					(await asked()).length === before,
+					"The next chapter had to be asked for",
+				);
+				if (flow === "Continuous") {
+					await setOrientation(page, "Vertical");
+					await closeSettings(page);
+					await scrollTo(page, 0.3);
+					await painted();
+					await kit.picture("colours-vertical");
+				}
+
+				// The dictionary changes its mind: a word was learnt.
+				const frame = page.frames().find((one) => one !== page.mainFrame());
+				await frame?.evaluate("learnt = true, paint()");
+				await eventually(
+					() => colours(page),
+					({ fresh }) => !fresh.includes("雨"),
+					"The learnt word still has its colour",
+				);
+
+				// The next time it is all there, and nothing is asked.
+				await open();
+				await eventually(
+					() => colours(page),
+					({ fresh, learning }) => fresh + learning !== "",
+					"The colours did not come back",
+				);
+				await page.waitForTimeout(500);
+				assert((await asked()).length === 0, "It asked for the book again");
+				assert(!(await offer.isVisible()), "It asked again for permission");
+
+				await openSettings(page, "Layout");
+				await page
+					.getByRole("group", { name: "Colour new words" })
+					.getByRole("button", { name: "Off" })
+					.click();
+				await closeSettings(page);
+				assert(
+					await page.evaluate(
+						() =>
+							![...CSS.highlights.keys()].some((name) =>
+								name.startsWith("reader-mark"),
+							),
+					),
+					"Without colours, there are colours",
+				);
+			},
+		}),
+	),
 	...[
 		{ screen: "computer", device: undefined },
 		{
