@@ -270,6 +270,7 @@ export function AudioPlayerProvider({
 	const advanceRef = useRef<() => Promise<void>>(async () => {});
 	// seekTo is defined below replayBook; the ref keeps the closure fresh.
 	const seekToRef = useRef<(time: number) => void>(() => {});
+	const replayRef = useRef<() => void>(() => {});
 
 	// Position (within the active file) to seek to once the media can accept it.
 	// Setting currentTime before metadata loads only records a "default start
@@ -674,11 +675,14 @@ export function AudioPlayerProvider({
 			if (!audio) return;
 
 			if (audiobookRef.current?.uuid === ab.uuid) {
-				// Same book already active. If it's in an error state, a fresh play
-				// request means "retry"; otherwise there's nothing to load, so just drop
-				// any pending spinner.
+				// Same book already active: there's nothing to load, so drop any pending
+				// spinner. In an error state, a fresh play request means "retry"; one
+				// that is paused (as a reload leaves it) goes on from where it is, and
+				// one that had finished starts again.
 				setLoadingUuid(null);
 				if (playbackErrorRef.current) retry();
+				else if (autoplay && audio.ended) replayRef.current();
+				else if (autoplay && audio.paused) audio.play().catch(() => {});
 				return;
 			}
 			persistActiveBook(ab.uuid);
@@ -782,6 +786,9 @@ export function AudioPlayerProvider({
 					.then((progress) => {
 						// The book may have changed while the fetch was in flight.
 						if (audiobookRef.current?.uuid !== ab.uuid) return;
+						// Somebody may have pressed play meanwhile, and another file
+						// stops the one that plays.
+						const playing = !audio.paused;
 						const saved = progress?.currentTimeSeconds;
 						if (
 							shouldApplyRestoredPosition({
@@ -790,6 +797,7 @@ export function AudioPlayerProvider({
 							})
 						) {
 							applyStartPosition(saved as number);
+							if (playing && audio.paused) audio.play().catch(() => {});
 						}
 						// Server override (set on another device) wins over local.
 						const serverRate = progress?.playbackRate;
@@ -874,6 +882,8 @@ export function AudioPlayerProvider({
 		seekToRef.current(0);
 		audioRef.current?.play().catch(() => {});
 	}, []);
+
+	replayRef.current = replayBook;
 
 	const dismissBookEnded = useCallback(() => {
 		setBookEnded(false);
