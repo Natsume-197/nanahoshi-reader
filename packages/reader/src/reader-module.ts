@@ -44,6 +44,8 @@ export interface OpenBook {
 export interface PageText {
 	sections: Section[];
 	lazyBook: LazyHtmlBook | undefined;
+	/** All of the text, already clean, when there is no `lazyBook`. */
+	html: string;
 	/**
 	 * Changes when the whole text is laid out again. Pages and focus also swap
 	 * it chapter by chapter: to follow that, observe `runtime.surfaceRef`.

@@ -997,6 +997,7 @@ export function ReaderScreen({
 			{moduleParts.layers({
 				sections: data.sections,
 				lazyBook: loadState.lazyBook,
+				html,
 				domRevision: `${readerKey}:${readerApiRevision}`,
 			})}
 			{!isPdf && showHeader && (

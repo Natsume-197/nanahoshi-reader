@@ -1,8 +1,9 @@
 import "@nanahoshi/test-utils/setup-dom";
 import { afterEach, expect, test } from "bun:test";
-import { sentenceAround } from "./sentence";
+import { sentenceAround, sentencesIn } from "./sentence";
 
 Object.assign(globalThis, {
+	DOMParser: document.defaultView?.DOMParser,
 	NodeFilter: document.defaultView?.NodeFilter,
 	Text: document.defaultView?.Text,
 });
@@ -57,4 +58,27 @@ test("a word that is no longer on the page has no place", () => {
 	const sentence = around("<p>雨が降る。</p>", "雨");
 	document.body.replaceChildren();
 	expect(sentence?.range(0, 1)).toBeUndefined();
+});
+
+test("lists the sentences of a chapter that is not on the page", () => {
+	const chapter = new DOMParser().parseFromString(
+		"<div><h1>第一章</h1><p>夜の<ruby>駅<rt>えき</rt></ruby>。「雨だ！」</p><p>123</p>帰ろう</div>",
+		"text/html",
+	).body;
+	expect(sentencesIn(chapter).map(({ text }) => text)).toEqual([
+		"第一章",
+		"夜の駅。",
+		"「雨だ！」",
+		"帰ろう",
+	]);
+});
+
+test("a sentence is the same in the list and under a tap", () => {
+	const html = `<p>雨だった。　「傘を忘れた！」と彼は言った。</p><p>${"あ".repeat(500)}</p>`;
+	expect(around(html, "傘")?.text).toBe(
+		sentencesIn(document.body)[1]?.text as string,
+	);
+	expect(sentencesIn(document.body).map(({ text }) => text.length)).toEqual([
+		5, 8, 7, 400, 100,
+	]);
 });

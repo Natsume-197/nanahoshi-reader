@@ -823,6 +823,10 @@
 	"words": {
 		"panel": "Diccionario",
 		"setting": "Buscar palabras al tocarlas",
-		"unavailable": "No se ha podido abrir el diccionario. Comprueba la conexión y toca otra vez la palabra."
+		"unavailable": "No se ha podido abrir el diccionario. Comprueba la conexión y toca otra vez la palabra.",
+		"colors": "Colorear palabras",
+		"colors_ask": "¿Colorear las palabras que aún no sabes? El texto de tus libros se envía al diccionario.",
+		"colors_yes": "Colorear",
+		"colors_no": "No, gracias"
 	}
 }
