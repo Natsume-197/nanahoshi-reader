@@ -1,0 +1,38 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	root * /web
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Content-Security-Policy "frame-ancestors 'self'"
+		-Server
+	}
+
+	# The page and the service worker say which version there is: always asked for.
+	header ?Cache-Control no-cache
+	# These change name with what they hold.
+	@assets {
+		path /assets/*
+		file
+	}
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@models {
+		path /models/*
+		file
+	}
+	header @models Cache-Control "public, max-age=2592000"
+
+	file_server
+
+	# Something missing now may be there after an update: nobody should remember it.
+	handle_errors {
+		header Cache-Control no-cache
+		respond {err.status_code}
+	}
+}

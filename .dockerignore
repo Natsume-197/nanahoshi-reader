@@ -1,0 +1,5 @@
+**/node_modules
+**/dist
+.git
+apps/web/e2e
+apps/web/public/models
