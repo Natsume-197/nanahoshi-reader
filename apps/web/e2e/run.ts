@@ -14,6 +14,7 @@ import { join, resolve } from "node:path";
 import { type Browser, chromium } from "playwright-core";
 import { build } from "vite";
 import { comic, novel, paper } from "./books";
+import { allCredited } from "./checks/all-credited";
 import { insideAnApp } from "./checks/inside-an-app";
 import { library } from "./checks/library";
 import { listening } from "./checks/listening";
@@ -109,12 +110,17 @@ try {
 		site("vite.config.ts", "pages"),
 	]);
 	if (!wanted.length) {
-		const startedAt = performance.now();
-		const error = await modulesApart(join(folder, "web")).then(
-			() => undefined,
-			(reason) => reason,
-		);
-		report("build: a module that is off is not downloaded", startedAt, error);
+		for (const [name, check] of [
+			["build: a module that is off is not downloaded", modulesApart],
+			["build: whoever made a part of it is credited", allCredited],
+		] as const) {
+			const startedAt = performance.now();
+			const error = await check(join(folder, "web")).then(
+				() => undefined,
+				(reason) => reason,
+			);
+			report(name, startedAt, error);
+		}
 	}
 	servers.push(serve("web"), serve("pages"));
 	const [web, pages] = servers.map(({ port }) => `http://127.0.0.1:${port}`);

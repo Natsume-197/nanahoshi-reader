@@ -54,6 +54,7 @@ interface ShelfProps {
 	onView: (view: ShelfView) => void;
 	notice?: ReactNode;
 	actions?: ReactNode;
+	footer?: ReactNode;
 	copyParts?: CopyPart[];
 	audioTools?: AudioTools;
 	/** With a book, the audio among them is of that one. */
@@ -66,7 +67,7 @@ export function Shelf(props: ShelfProps) {
 	return props.books.length ? <Books {...props} /> : <Empty {...props} />;
 }
 
-function Empty({ notice, onFiles }: ShelfProps) {
+function Empty({ notice, footer, onFiles }: ShelfProps) {
 	return (
 		<main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-4 px-5 py-[max(2rem,var(--safe-area-top))] font-reader-sans">
 			<FilePicker
@@ -92,6 +93,7 @@ function Empty({ notice, onFiles }: ShelfProps) {
 				</span>
 			</FilePicker>
 			{notice}
+			{footer}
 		</main>
 	);
 }
@@ -104,6 +106,7 @@ function Books({
 	onView,
 	notice,
 	actions,
+	footer,
 	copyParts,
 	audioTools,
 	onFiles,
@@ -218,6 +221,7 @@ function Books({
 				copyParts={copyParts}
 				onProblem={onProblem}
 			/>
+			{footer}
 			<Modal
 				open={Boolean(removing)}
 				onOpenChange={(open) => !open && setRemoving(undefined)}

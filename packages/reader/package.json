@@ -5,6 +5,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./licenses": "./licenses/vite.ts",
 		"./modules/library": "./src/modules/library/index.ts",
 		"./modules/player": "./src/modules/player/index.ts",
 		"./modules/read-listen": "./src/modules/read-listen/index.ts",

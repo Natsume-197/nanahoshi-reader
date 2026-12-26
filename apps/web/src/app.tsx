@@ -8,6 +8,8 @@ import { ChartBar } from "@phosphor-icons/react";
 import { type ComponentProps, lazy, Suspense, useRef } from "react";
 import {
 	bookAddress,
+	type Go,
+	LICENSES,
 	listeningAddress,
 	SHELF,
 	STATISTICS,
@@ -17,11 +19,13 @@ import { InstallNotice } from "./install-notice";
 import { text } from "./messages";
 import { PageLink } from "./page-link";
 import { place } from "./place";
+import { SOURCE } from "./source";
 import { sync } from "./sync";
 
 const loadReader = () => import("./reading");
 const Reading = lazy(loadReader);
 const Statistics = lazy(() => import("./statistics"));
+const Licenses = lazy(() => import("./licenses"));
 
 // The shelf opens without them: they come with the reader, or for a copy.
 const loadSessions = async () => (await import("./sessions")).readingSessions;
@@ -54,6 +58,13 @@ export function App() {
 				<Statistics view={address.statistics} go={go} replace={replace} />
 			</Suspense>
 		);
+	if (address.licenses)
+		return (
+			<Suspense>
+				<title>{text.licenses}</title>
+				<Licenses go={go} />
+			</Suspense>
+		);
 	return (
 		<>
 			{!address.book && <title>Reader</title>}
@@ -79,6 +90,7 @@ export function App() {
 						<ChartBar aria-hidden="true" className="size-4.5" />
 					</PageLink>
 				}
+				footer={<Footer go={go} />}
 				copyParts={copyParts}
 				audioTools={audioTools}
 			>
@@ -107,6 +119,22 @@ export function App() {
 			</Library>
 			{dialog}
 		</>
+	);
+}
+
+/** The AGPL asks for both to be at hand of whoever uses the web. */
+function Footer({ go }: { go: Go }) {
+	const link =
+		"-my-2 py-2 underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring";
+	return (
+		<footer className="flex justify-center gap-6 text-muted-foreground text-xs">
+			<a href={SOURCE} target="_blank" rel="noreferrer" className={link}>
+				{text.sourceCode}
+			</a>
+			<PageLink href={LICENSES} go={go} className={link}>
+				{text.licenses}
+			</PageLink>
+		</footer>
 	);
 }
 

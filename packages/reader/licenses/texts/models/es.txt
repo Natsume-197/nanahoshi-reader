@@ -1,0 +1,8 @@
+QuartzNet 15x5 Spanish (ONNX) for Honomiya
+
+Converted from nvidia/stt_es_quartznet15x5 by NVIDIA,
+https://catalog.ngc.nvidia.com/orgs/nvidia/teams/nemo/models/stt_es_quartznet15x5, licensed under the Creative Commons Attribution 4.0 International.
+
+Changes: the NeMo checkpoint was rebuilt in PyTorch and exported to ONNX with the mel frontend
+inside the graph (scripts/convert-nemo-quartznet.py in Honomiya). model.int8.onnx is a static
+int8 quantization of model.onnx (scripts/quantize-ctc-model.py). The weights were not retrained.

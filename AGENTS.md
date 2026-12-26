@@ -33,6 +33,7 @@ Bun workspaces:
 - **A module that is off is not downloaded.** Each one has its own entry in `exports`; the base never imports it, not even lazily. `apps/web/e2e/checks/modules-apart.ts` looks for them in the build.
 - **Synchronizing asks one source** (`src/modules/sync/source.ts`): the device or the server of an app. The one of the device (`device.ts`) works in pieces of five minutes, each kept as soon as it is heard, so it can be closed at any moment. How a book is aligned belongs to Honomiya (`honomiya/engine`): nothing of it is copied or corrected here.
 - **A tap has one owner**, decided in `src/renderers/shared/reader-tap.ts`: links and furigana, then the modules, then the reading mode.
+- **Whoever made a part of it is credited**: the build lists by itself the license of every package (`packages/reader/licenses`). Only what is inside a package, such as an engine or a model, is written by hand there.
 - **What is already stored keeps its name** (`reader-library`, `reader-sessions`, `reader-sync`, `audio-*` and `nanahoshi-*` keys, `NanahoshiReaderCache`): renaming it would lose people's positions and settings.
 
 ## Commands

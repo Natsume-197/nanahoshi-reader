@@ -28,6 +28,8 @@ export interface LibraryProps {
 	notice?: ReactNode;
 	/** The app's own buttons, next to the one that adds books. */
 	actions?: ReactNode;
+	/** The last thing on the page, with books or without them. */
+	footer?: ReactNode;
 	/** What else goes in the copies, such as the reading sessions. */
 	copyParts?: CopyPart[];
 	audioTools?: AudioTools;
@@ -52,6 +54,7 @@ function LibraryScreen({
 	children,
 	notice,
 	actions,
+	footer,
 	copyParts,
 	audioTools,
 }: LibraryProps) {
@@ -160,6 +163,7 @@ function LibraryScreen({
 					}}
 					notice={notice}
 					actions={actions}
+					footer={footer}
 					copyParts={copyParts}
 					audioTools={audioTools}
 					onFiles={add}

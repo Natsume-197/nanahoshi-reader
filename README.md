@@ -146,3 +146,14 @@ Nanahoshi Reader is free software under the [GNU Affero General Public License, 
 with an [additional permission](LICENSE-EXCEPTION.md) for the library that opens CBR and
 CB7 comics. If you change it, or put it in your own app, and let others use the result,
 also over a network, you have to offer them its source code.
+
+The web links to its code and to the license of everything it carries, from the
+foot of the shelf. If you publish a changed copy, say where your code is in
+[`source.ts`](apps/web/src/source.ts). An app built with Vite can have the same list,
+made from what its build really has inside:
+
+```ts
+import { licenses } from "@nanahoshi/reader/licenses";
+
+plugins: [licenses({ own: { name, license, url, files } })]; // leaves /licenses.json
+```

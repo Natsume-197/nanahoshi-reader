@@ -1,8 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { licenses } from "@nanahoshi/reader/licenses";
 import tailwindcss from "@tailwindcss/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { SOURCE } from "./src/source.ts";
 
 // Every browser that can run the reader reads woff2: the woff copies are dead weight.
 function dropWoffFallbacks(): Plugin {
@@ -78,6 +81,17 @@ export default defineConfig({
 		tailwindcss(),
 		viteReact(),
 		offline(),
+		licenses({
+			own: {
+				name: "Nanahoshi Reader",
+				license: "AGPL-3.0-only",
+				url: SOURCE,
+				files: ["LICENSE", "LICENSE-EXCEPTION.md"].map((name) =>
+					resolve(import.meta.dirname, "../..", name),
+				),
+			},
+			also: ["tailwindcss", "tw-animate-css", "shadcn"],
+		}),
 	],
 	resolve: {
 		dedupe: ["react", "react-dom", "use-sync-external-store"],

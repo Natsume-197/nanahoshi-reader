@@ -1,0 +1,8 @@
+QuartzNet 15x5 Japanese (ONNX) for Honomiya
+
+Converted from kinouchi/japanese-quartznet-large by kinouchi,
+https://huggingface.co/kinouchi/japanese-quartznet-large, licensed under the Apache License 2.0.
+
+Changes: the NeMo checkpoint was rebuilt in PyTorch and exported to ONNX with the mel frontend
+inside the graph (scripts/convert-nemo-quartznet.py in Honomiya). model.int8.onnx is a static
+int8 quantization of model.onnx (scripts/quantize-ctc-model.py). The weights were not retrained.

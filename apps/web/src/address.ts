@@ -12,10 +12,13 @@ export interface Address {
 	listening: boolean;
 	/** Of what, while they are open. */
 	statistics: StatsView | "" | null;
+	/** Whose work the web is made of. */
+	licenses: boolean;
 }
 
 export const SHELF = "./";
 export const STATISTICS = "?statistics";
+export const LICENSES = "?licenses";
 const LISTENING = "listening";
 
 /** Of a book, or of its audiobook: the book, ready to be listened to. */
@@ -35,6 +38,7 @@ function readAddress(): Address {
 		book: search.get("book"),
 		listening: search.has(LISTENING),
 		statistics: search.get("statistics") as Address["statistics"],
+		licenses: search.has("licenses"),
 	};
 }
 

@@ -51,6 +51,38 @@ async function options(page: Page, title: string, option: string) {
 
 export const library: Check[] = [
 	{
+		name: "library: the code and the licenses are at hand, with books or without",
+		async run({ page, web, picture }) {
+			await page.goto(web);
+			await emptyShelf(page).waitFor();
+			const code = page.getByRole("link", { name: "Source code" });
+			assert(
+				(await code.getAttribute("href"))?.startsWith("https://"),
+				"The source code is nowhere",
+			);
+			await add(page, [novel, comic]);
+			await shelf(page).waitFor();
+			await picture("shelf with licenses");
+			await page.getByRole("link", { name: "Licenses" }).click();
+			await page.getByRole("heading", { name: "Licenses" }).waitFor();
+			await code.waitFor();
+			const entry = page.getByRole("listitem").filter({ hasText: "7z-wasm" });
+			assert(
+				!(await page.getByText("unRAR sources").count()),
+				"Every license is drawn before anybody opens it",
+			);
+			await entry.locator("summary").click();
+			await entry.getByText("unRAR sources").first().waitFor();
+			await entry
+				.getByRole("link", { name: /7z-wasm/ })
+				.and(page.locator('[href="https://github.com/use-strict/7z-wasm"]'))
+				.waitFor();
+			await picture("licenses");
+			await page.goBack();
+			await shelf(page).waitFor();
+		},
+	},
+	{
 		name: "library: each kind of file opens in its own way",
 		async run(kit) {
 			for (const [file, renderer] of [
