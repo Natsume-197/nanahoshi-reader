@@ -72,11 +72,17 @@ export const card: OwnDictionary = (tell) => {
 			known: [4, 5],
 		});
 	};
-	tell({ type: "reader:colors", known: true });
+	const isStranger =
+		new URLSearchParams(location.search).get("card") === "stranger";
+	if (isStranger)
+		tell({ type: "reader:colors-need", text: "Sign in to colour them" });
+	else tell({ type: "reader:colors", known: true });
 	tell({ type: "reader:settings", settings });
 	return {
 		hear(message) {
 			if (message.type === "reader:close") box.remove();
+			else if (message.type === "reader:colors-need")
+				tell({ type: "reader:colors", known: true });
 			else if (message.type === "reader:setting") {
 				const { id, value } = message;
 				settings = settings.map((setting) =>
@@ -87,7 +93,8 @@ export const card: OwnDictionary = (tell) => {
 			} else if (message.type === "reader:sentence") {
 				const { id, sentence, offset, range, background } = message;
 				// The word is two letters long, and may take its time.
-				const isSlow = new URLSearchParams(location.search).get("card");
+				const isSlow =
+					new URLSearchParams(location.search).get("card") === "slow";
 				const answer = () =>
 					tell({
 						type: "reader:word",

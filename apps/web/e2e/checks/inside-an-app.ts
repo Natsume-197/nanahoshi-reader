@@ -464,6 +464,34 @@ export const insideAnApp: Check[] = [
 		},
 	},
 	{
+		name: "app: the settings say what is missing for the colours",
+		async run(kit) {
+			const { page, picture } = kit;
+			await openApp(kit, { id: "need", card: "stranger" });
+			await setFlow(page, "Pages");
+			await closeSettings(page);
+			const offer = page.getByRole("button", { name: "Colour them" });
+			assert(!(await offer.isVisible()), "It offers colours it cannot give");
+			const panel = await openSettings(page, "Our words");
+			const need = panel.getByRole("button", { name: "Sign in to colour" });
+			await need.waitFor();
+			const toggle = panel.getByRole("group", { name: "Colour new words" });
+			assert(!(await toggle.isVisible()), "There is something to turn on");
+			await picture("colours-need");
+
+			await need.click();
+			await toggle.waitFor();
+			assert(!(await need.isVisible()), "It still says what is missing");
+			await closeSettings(page);
+			await offer.click();
+			await eventually(
+				() => colours(page),
+				({ fresh, missing }) => fresh !== "" && missing === 0,
+				"Not every word on screen has its colour",
+			);
+		},
+	},
+	{
 		name: "app: a dictionary of the app shows its own card next to the word",
 		device: { viewport: { width: 390, height: 844 }, hasTouch: true },
 		async run(kit) {

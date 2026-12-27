@@ -12,6 +12,12 @@ export type DictionaryMessage =
 	 */
 	| { type: "reader:colors"; known?: boolean }
 	/**
+	 * It could colour them, but something is missing, such as an account: `text`
+	 * says what to do, and is where the colours would be in the settings. When it
+	 * is pressed, the dictionary is told so with the same name.
+	 */
+	| { type: "reader:colors-need"; text: string }
+	/**
 	 * The words of a `reader:text`: for each sentence, the start, the end and a key
 	 * (a number) of every word, all in a row. Without `words`, it failed.
 	 * `readings` is how each of them is usually read there, in kana, or "" for one
@@ -74,6 +80,8 @@ export type ReaderMessage =
 	| { type: "reader:text"; id: number; sentences: string[] }
 	/** The words the book has, by their keys, to know how to paint them. */
 	| { type: "reader:keys"; keys: number[] }
+	/** Whoever reads wants to do what is missing for the colours. */
+	| { type: "reader:colors-need" }
 	/** Another value for one of its settings: it answers with `reader:settings`. */
 	| { type: "reader:setting"; id: string; value: string | boolean };
 
