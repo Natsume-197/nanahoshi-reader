@@ -1,5 +1,6 @@
 export type {
 	DictionaryMessage,
+	DictionarySetting,
 	OwnDictionary,
 	ReaderMessage,
 	Told,

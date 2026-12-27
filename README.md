@@ -206,9 +206,20 @@ It can also colour the words of the book, such as the ones somebody does not kno
    A colour that also has a `name` and an `id` is explained in the settings, and can be turned
    off there.
 
+If it knows which words somebody knows, they can also take the furigana off those. It says so
+with `{ type: "reader:colors", known: true }`, and gives their numbers in `known`, next to the
+`marks`. With `readings` next to the `words`, how each one is usually read there, in kana, the
+furigana that says something else stays, as in 今日《こんにち》.
+
+And it can have **settings of its own** in its section. It lists them all, each time that one
+changes, in `{ type: "reader:settings", settings: [{ id, name, about, value, choices }] }`:
+`about` is what it goes with, a tapped `"word"` or the `"colors"`, and without `choices`,
+`[{ value, name }]`, it is on or off. The reader says what is chosen,
+`{ type: "reader:setting", id, value }`, and the dictionary keeps it.
+
 Where the words are is kept in the browser for a month, without the text, so a book is asked
-about once. What leaves the reader is the tapped sentence and, only after that yes, the text
-of the books that are opened.
+about once. What leaves the reader is the tapped sentence and, only after that yes or to take
+the furigana off, the text of the books that are opened.
 
 This repo's own web has a dictionary when it is built with `VITE_DICTIONARY`, the address of a
 page; `{language}` in it becomes the reader's.

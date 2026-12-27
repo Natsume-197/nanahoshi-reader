@@ -7,30 +7,32 @@ import { BookOpenText, X } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import type { OpenBook, PageText, ReaderModule } from "../../reader-module";
-import {
-	QuickSettingsRow,
-	readerSurface,
-	Toggle,
-} from "../../ui/controls/reader-controls";
+import { readerSurface } from "../../ui/controls/reader-controls";
 import type {
 	DictionaryMessage,
+	DictionarySetting,
 	OwnDictionary,
 	ReaderMessage,
 	WordsOptions,
 } from "./messages";
 import { sentenceAtPoint, type TappedSentence } from "./sentence";
 import {
-	behind,
+	COLOR_STYLES,
+	type ColorStyle,
 	type Meaning,
+	type Wanted,
 	type WordColors,
 	wordColors,
 } from "./word-colors";
+import { WordsSettings } from "./words-settings";
 import "./words.css";
 
 const HIGHLIGHT = "reader-word";
 const OFF = "reader-words-off";
 const COLORS = "reader-words-colors";
 const HIDDEN = "reader-words-colors-hidden";
+const STYLE = "reader-words-colors-style";
+const FURIGANA = "reader-words-known-furigana";
 const TOO_LONG = 10_000;
 
 /** A tap on a Japanese word asks a dictionary about it. */
@@ -39,7 +41,7 @@ export function words(options: WordsOptions): ReaderModule {
 }
 
 function useWords(
-	{ book, theme, format, renderer, reading, runtime }: OpenBook,
+	{ book, theme, format, renderer, reading, runtime, settings }: OpenBook,
 	{ panel, name, icon }: WordsOptions,
 ) {
 	/** Of the page to show, unless the dictionary draws itself. */
@@ -51,10 +53,19 @@ function useWords(
 	const [offered, setOffered] = useState(false);
 	const [meanings, setMeanings] = useState<Meaning[]>([]);
 	const [hidden, setHidden] = useState(readHidden);
+	const [style, setStyle] = useState(readStyle);
+	/** The one over the words they know. */
+	const [furigana, setFurigana] = useState(() =>
+		localStorage.getItem(FURIGANA),
+	);
+	const hides = furigana === "off";
+	/** Whether the dictionary says which ones they are. */
+	const [saysKnown, setSaysKnown] = useState(false);
+	const [ownSettings, setOwnSettings] = useState<DictionarySetting[]>([]);
 	// Loaded with the first word, and kept for the next ones. Colours need it
 	// from the beginning, and only then is it known whether there are any.
 	const [tapped, setTapped] = useState(false);
-	const loaded = tapped || colored !== "off";
+	const loaded = tapped || colored !== "off" || hides;
 	const [attempt, setAttempt] = useState(0);
 	const [failed, setFailed] = useState(false);
 	const [place, setPlace] = useState<string>();
@@ -76,9 +87,14 @@ function useWords(
 			origin,
 		);
 	};
-	const [colors] = useState(() =>
-		wordColors(`${origin} ${book.id}`, tell, hidden),
-	);
+	const [colors] = useState(() => wordColors(`${origin} ${book.id}`, tell));
+	const wanted: Wanted = {
+		colors: colored === "on",
+		hidden,
+		style,
+		// With the reader's own way of hiding it, a tap has to show it.
+		furigana: hides && !settings.hideFurigana,
+	};
 	const ask = () => {
 		if (!asked.current || !ready.current) return;
 		const { id, sentence } = asked.current;
@@ -95,15 +111,32 @@ function useWords(
 	const chooseColors = (next: boolean) => {
 		localStorage.setItem(COLORS, next ? "on" : "off");
 		setColored(next ? "on" : "off");
-		// The page is taken away, and offers them again when it is loaded again.
-		if (address && !next && !tapped) setOffered(false);
+		colors.want({ ...wanted, colors: next });
+		if (!next && !hides) leave();
 	};
 	const showColor = (id: string, isShown: boolean) => {
 		const next = hidden.filter((one) => one !== id);
 		if (!isShown) next.push(id);
 		localStorage.setItem(HIDDEN, JSON.stringify(next));
 		setHidden(next);
-		colors.hide(next);
+		colors.want({ ...wanted, hidden: next });
+	};
+	const chooseStyle = (next: ColorStyle) => {
+		localStorage.setItem(STYLE, next);
+		setStyle(next);
+		colors.want({ ...wanted, style: next });
+	};
+	const hideFurigana = (next: boolean) => {
+		localStorage.setItem(FURIGANA, next ? "off" : "on");
+		setFurigana(next ? "off" : "on");
+		colors.want({ ...wanted, furigana: next });
+		if (!next && colored === "off") leave();
+	};
+	/** The page is taken away, and says it all again when it is loaded again. */
+	const leave = () => {
+		if (!address || tapped) return;
+		setOffered(false);
+		setOwnSettings([]);
 	};
 	const mark = (range?: Range) => {
 		if (!("highlights" in CSS)) return;
@@ -154,11 +187,14 @@ function useWords(
 				mark(asked.current?.sentence.range(start, end));
 		} else if (message?.type === "reader:colors") {
 			setOffered(true);
+			setSaysKnown(message.known === true);
 			colors.again();
 		} else if (message?.type === "reader:words")
-			colors.words(message.id, message.words);
+			colors.words(message.id, message.words, message.readings);
+		else if (message?.type === "reader:settings")
+			setOwnSettings(settingsFrom(message.settings));
 		else if (message?.type === "reader:marks") {
-			const next = colors.marks(message.marks);
+			const next = colors.marks(message.marks, message.known);
 			// It comes often, with other words but the same colours.
 			if (next && JSON.stringify(next) !== JSON.stringify(meanings))
 				setMeanings(next);
@@ -180,53 +216,37 @@ function useWords(
 	});
 
 	if (format === "pdf") return {};
-	const settings = (
-		<>
-			<QuickSettingsRow label={m["words.setting"]()}>
-				<Toggle
-					theme={theme}
-					ariaLabel={m["words.setting"]()}
-					value={on}
-					onChange={(next) => {
-						if (next) localStorage.removeItem(OFF);
-						else localStorage.setItem(OFF, "1");
-						setOn(next);
-						close();
-					}}
-				/>
-			</QuickSettingsRow>
-			{(offered || colored) && (
-				<QuickSettingsRow label={m["words.colors"]()}>
-					<Toggle
-						theme={theme}
-						ariaLabel={m["words.colors"]()}
-						value={colored === "on"}
-						onChange={chooseColors}
-					/>
-				</QuickSettingsRow>
-			)}
-			{colored === "on" &&
-				meanings.map(({ id, name, color }) => (
-					<QuickSettingsRow
-						key={id}
-						label={
-							<span
-								className="rounded px-1.5 py-0.5"
-								style={{ color, backgroundColor: behind(color) }}
-							>
-								{name}
-							</span>
+	const rows = (
+		<WordsSettings
+			theme={theme}
+			on={on}
+			onToggle={(next) => {
+				if (next) localStorage.removeItem(OFF);
+				else localStorage.setItem(OFF, "1");
+				setOn(next);
+				close();
+			}}
+			colors={
+				offered || colored
+					? {
+							on: colored === "on",
+							onToggle: chooseColors,
+							style,
+							onStyle: chooseStyle,
+							meanings,
+							hidden,
+							onColor: showColor,
 						}
-					>
-						<Toggle
-							theme={theme}
-							ariaLabel={name}
-							value={!hidden.includes(id)}
-							onChange={(next) => showColor(id, next)}
-						/>
-					</QuickSettingsRow>
-				))}
-		</>
+					: undefined
+			}
+			furigana={
+				(saysKnown || furigana) && !settings.hideFurigana
+					? { on: hides, onToggle: hideFurigana }
+					: undefined
+			}
+			own={ownSettings}
+			onOwn={(id, value) => tell({ type: "reader:setting", id, value })}
+		/>
 	);
 	return {
 		// Pictures have no words.
@@ -241,7 +261,7 @@ function useWords(
 							) : (
 								<BookOpenText className="size-full opacity-75" />
 							),
-							rows: settings,
+							rows,
 						},
 					},
 		onPosition: close,
@@ -266,12 +286,13 @@ function useWords(
 		},
 		layer: (text: PageText) => (
 			<>
-				{offered && colored === "on" && (
+				{offered && (wanted.colors || wanted.furigana) && (
 					<Colors
-						key={`${text.domRevision} ${theme.backgroundColor}`}
+						key={`${text.domRevision} ${theme.backgroundColor} ${settings.hideFurigana}`}
 						colors={colors}
 						surface={runtime.surfaceRef.current}
 						text={text}
+						wanted={wanted}
 					/>
 				)}
 				{offered && !colored && reading && !place && (
@@ -339,17 +360,43 @@ function readHidden(): string[] {
 	}
 }
 
+const readStyle = () =>
+	COLOR_STYLES.find((style) => style === localStorage.getItem(STYLE)) ??
+	"background";
+
+/** What a page of somebody else's says is not always what it should be. */
+function settingsFrom(given: unknown): DictionarySetting[] {
+	if (!Array.isArray(given)) return [];
+	return given.filter(
+		(one) =>
+			typeof one?.id === "string" &&
+			typeof one.name === "string" &&
+			["string", "boolean"].includes(typeof one.value) &&
+			(one.choices === undefined ||
+				(Array.isArray(one.choices) &&
+					one.choices.every(
+						(choice: unknown) =>
+							typeof (choice as { value: unknown })?.value === "string" &&
+							typeof (choice as { name: unknown }).name === "string",
+					))),
+	);
+}
+
 /** Paints while it is there, over the text that the reader has then. */
 function Colors({
 	colors,
 	surface,
 	text,
+	wanted,
 }: {
 	colors: WordColors;
 	surface: HTMLElement | null;
 	text: PageText;
+	wanted: Wanted;
 }) {
-	useMountEffect(() => (surface ? colors.show(surface, text) : undefined));
+	useMountEffect(() =>
+		surface ? colors.show(surface, text, wanted) : undefined,
+	);
 	return null;
 }
 

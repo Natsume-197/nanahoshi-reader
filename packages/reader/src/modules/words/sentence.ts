@@ -52,16 +52,16 @@ export function sentenceAround(
 	node: Text,
 	offset: number,
 ): TappedSentence | undefined {
-	const pieces = piecesOf(blockOf(node));
-	const own = pieces.find((piece) => piece.node === node);
+	const read = readText(blockOf(node));
+	const own = read.pieces.find((piece) => piece.node === node);
 	if (!own) return;
 	const at = own.start + offset;
-	const whole = textOf(pieces);
 	const [first, last] =
-		stretchesOf(whole).find(([start, end]) => at >= start && at < end) ?? [];
+		stretchesOf(read.whole).find(([start, end]) => at >= start && at < end) ??
+		[];
 	if (first === undefined || last === undefined) return;
 	const start = Math.max(first, at - LONGEST / 2);
-	const cut = sentenceBetween(pieces, whole, start, last);
+	const cut = sentenceBetween(read, start, last);
 	return cut && { ...cut, offset: at - cut.start };
 }
 
@@ -69,16 +69,26 @@ export function sentenceAround(
 export interface Sentence extends Omit<TappedSentence, "offset"> {
 	/** Where it is in all of the text. */
 	start: number;
+	/** What is written small over its words. */
+	furigana(): Furigana[];
+}
+
+export interface Furigana {
+	/** The stretch of the sentence that it is over. */
+	start: number;
+	end: number;
+	says: string;
+	/** Where it is on the page. */
+	parts(): StaticRange[];
 }
 
 /** Every Japanese sentence there is under `root`, in order. */
 export function sentencesIn(root: Element): Sentence[] {
-	const pieces = piecesOf(root);
-	const whole = textOf(pieces);
+	const read = readText(root);
 	const found: Sentence[] = [];
-	for (const [start, end] of stretchesOf(whole))
+	for (const [start, end] of stretchesOf(read.whole))
 		for (let from = start; from < end; from += LONGEST) {
-			const sentence = sentenceBetween(pieces, whole, from, end);
+			const sentence = sentenceBetween(read, from, end);
 			if (sentence && JAPANESE.test(sentence.text)) found.push(sentence);
 		}
 	return found;
@@ -97,8 +107,7 @@ function stretchesOf(whole: string) {
 }
 
 function sentenceBetween(
-	pieces: Piece[],
-	whole: string,
+	{ pieces, whole, small }: ReadText,
 	from: number,
 	to: number,
 ): Sentence | undefined {
@@ -138,6 +147,32 @@ function sentenceBetween(
 			}
 			return parts;
 		},
+		furigana() {
+			const found: Furigana[] = [];
+			for (let index = indexAt(small, start); ; index++) {
+				const one = small[index];
+				if (!one || one.start >= start + text.length) return found;
+				const says = one.over.map(({ textContent }) => textContent).join("");
+				if (one.start < start || !says.trim()) continue;
+				found.push({
+					start: one.start - start,
+					end: one.end - start,
+					says,
+					parts: () =>
+						one.over
+							.filter(({ isConnected }) => isConnected)
+							.map(
+								(over) =>
+									new StaticRange({
+										startContainer: over,
+										startOffset: 0,
+										endContainer: over,
+										endOffset: over.childNodes.length,
+									}),
+							),
+				});
+			}
+		},
 	};
 }
 
@@ -148,19 +183,27 @@ interface Piece {
 	start: number;
 }
 
-const textOf = (pieces: Piece[]) => pieces.map((piece) => piece.text).join("");
+interface ReadText {
+	pieces: Piece[];
+	/** All of the pieces together. */
+	whole: string;
+	/** The furigana, and the stretch of the text that each one is over. */
+	small: { start: number; end: number; over: Element[] }[];
+}
 
-/** The pieces are in order, and a whole book has thousands. */
-function pieceAt(pieces: Piece[], offset: number) {
+/** The last one that starts there or before: a whole book has thousands. */
+function indexAt(inOrder: { start: number }[], offset: number) {
 	let low = 0;
-	let high = pieces.length - 1;
+	let high = inOrder.length - 1;
 	while (low < high) {
 		const middle = (low + high + 1) >> 1;
-		if ((pieces[middle]?.start ?? 0) <= offset) low = middle;
+		if ((inOrder[middle]?.start ?? 0) <= offset) low = middle;
 		else high = middle - 1;
 	}
-	return pieces[low];
+	return low;
 }
+const pieceAt = (pieces: Piece[], offset: number) =>
+	pieces[indexAt(pieces, offset)];
 
 function blockOf(node: Text) {
 	let block = node.parentElement as Element;
@@ -177,10 +220,13 @@ const HIDDEN = "rt, rp, script, style";
 const BLOCK =
 	"p, div, h1, h2, h3, h4, h5, h6, li, dt, dd, td, th, blockquote, section, article, figcaption, pre, hr";
 
-/** The text that is read: without the furigana, and with its line breaks. */
-function piecesOf(root: Element) {
+/** The text that is read, with its line breaks and the furigana apart. */
+function readText(root: Element): ReadText {
 	const pieces: Piece[] = [];
+	const small: ReadText["small"] = [];
 	let start = 0;
+	/** Where what the next furigana is over begins. */
+	let under = 0;
 	const add = (text: string, node?: Text) => {
 		if (!text) return;
 		pieces.push({ node, text, start });
@@ -191,6 +237,13 @@ function piecesOf(root: Element) {
 			if (child.nodeType === 3) add((child as Text).data, child as Text);
 			if (child.nodeType !== 1) continue;
 			const element = child as Element;
+			if (element.matches("ruby")) under = start;
+			else if (element.matches("rt")) {
+				// Several in a row are over the same.
+				if (under === start) small.at(-1)?.over.push(element);
+				else small.push({ start: under, end: start, over: [element] });
+				under = start;
+			}
 			if (element.matches(HIDDEN)) continue;
 			const breaks = element.matches(BLOCK) || element.matches("br");
 			if (breaks) add("\n");
@@ -199,5 +252,6 @@ function piecesOf(root: Element) {
 		}
 	};
 	read(root);
-	return pieces;
+	const whole = pieces.map(({ text }) => text).join("");
+	return { pieces, whole, small };
 }

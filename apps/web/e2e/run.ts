@@ -15,7 +15,7 @@ import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { type Browser, chromium } from "playwright-core";
 import { build } from "vite";
-import { comic, novel, paper } from "./books";
+import { annotated, comic, novel, paper } from "./books";
 import { allCredited, allCreditedInside } from "./checks/all-credited";
 import { badBooks } from "./checks/bad-books";
 import { insideAPage } from "./checks/inside-a-page";
@@ -72,7 +72,7 @@ const site = (source: string, config: string, name: string) =>
 	});
 
 const books = new Map(
-	[novel, comic, paper].map((book) => [book.name, book.buffer]),
+	[novel, annotated, comic, paper].map((book) => [book.name, book.buffer]),
 );
 const positions = new Map<string, object>();
 

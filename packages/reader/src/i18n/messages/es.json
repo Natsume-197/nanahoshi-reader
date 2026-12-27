@@ -827,6 +827,15 @@
 		"colors": "Colorear palabras",
 		"colors_ask": "¿Colorear las palabras que aún no sabes? El texto de tus libros se envía al diccionario.",
 		"colors_yes": "Colorear",
-		"colors_no": "No, gracias"
+		"colors_no": "No, gracias",
+		"touching": "Al tocar una palabra",
+		"colors_heading": "Colores",
+		"colors_style": "Estilo",
+		"style_background": "Fondo",
+		"style_underline": "Subrayado",
+		"style_text": "Letra",
+		"furigana": "Furigana",
+		"furigana_known": "Ocultarlo en las que ya conoces",
+		"furigana_note": "Para eso, el texto de tus libros se envía al diccionario."
 	}
 }

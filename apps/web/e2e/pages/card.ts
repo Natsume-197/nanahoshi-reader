@@ -1,4 +1,7 @@
-import type { OwnDictionary } from "@nanahoshi/reader/modules/words";
+import type {
+	DictionarySetting,
+	OwnDictionary,
+} from "@nanahoshi/reader/modules/words";
 
 declare global {
 	interface Window {
@@ -7,7 +10,14 @@ declare global {
 	}
 }
 
-const KEYS: Record<string, number> = { 雨: 1, 傘: 2, 駅: 3 };
+/** Its key, and how it is usually read. */
+const WORDS: Record<string, [number, string]> = {
+	雨: [1, "あめ"],
+	傘: [2, "かさ"],
+	駅: [3, "えき"],
+	彼: [4, "かれ"],
+	家: [5, "いえ"],
+};
 
 /**
  * The dictionary of an app, that draws its card on the page and next to the
@@ -26,11 +36,55 @@ export const card: OwnDictionary = (tell) => {
 	};
 	document.addEventListener("pointerdown", press);
 	window.sentences = [];
-	tell({ type: "reader:colors" });
+	let settings: DictionarySetting[] = [
+		{ id: "sound", name: "Say it aloud", about: "word", value: false },
+		{
+			id: "deck",
+			name: "Save it in",
+			about: "word",
+			value: "2",
+			choices: ["1", "2", "3", "4"].map((value) => ({
+				value,
+				name: `Deck ${value}`,
+			})),
+		},
+		{
+			id: "common",
+			name: "Only common words",
+			about: "colors",
+			value: "all",
+			choices: [
+				{ value: "all", name: "No" },
+				{ value: "few", name: "5,000" },
+			],
+		},
+	];
+	const paint = () => {
+		const isAll = settings.some(({ value }) => value === "all");
+		const New = { color: "#5eead4", name: "New", id: "new" };
+		const Learning = { color: "#f87171", name: "Learning", id: "learning" };
+		tell({
+			type: "reader:marks",
+			marks: [
+				{ ...New, keys: isAll ? [1, 2] : [1] },
+				{ ...Learning, keys: [3] },
+			],
+			known: [4, 5],
+		});
+	};
+	tell({ type: "reader:colors", known: true });
+	tell({ type: "reader:settings", settings });
 	return {
 		hear(message) {
 			if (message.type === "reader:close") box.remove();
-			else if (message.type === "reader:sentence") {
+			else if (message.type === "reader:setting") {
+				const { id, value } = message;
+				settings = settings.map((setting) =>
+					setting.id === id ? { ...setting, value } : setting,
+				);
+				tell({ type: "reader:settings", settings });
+				paint();
+			} else if (message.type === "reader:sentence") {
 				const { id, sentence, offset, range, background } = message;
 				tell({ type: "reader:word", id, start: offset, end: offset + 1 });
 				const word = range?.(offset, offset + 1)?.getBoundingClientRect();
@@ -44,22 +98,21 @@ export const card: OwnDictionary = (tell) => {
 			} else if (message.type === "reader:text") {
 				const { id, sentences } = message;
 				window.sentences?.push(sentences);
-				const words = sentences.map((text) =>
-					[...text.matchAll(/[雨傘駅]/gu)].flatMap(({ index, 0: word }) => [
-						index,
-						index + 1,
-						KEYS[word] as number,
-					]),
+				const found = sentences.map((text) =>
+					[...text.matchAll(/[雨傘駅彼家]/gu)].map(
+						({ index, 0: word }) =>
+							[index, ...(WORDS[word] as [number, string])] as const,
+					),
 				);
-				tell({ type: "reader:words", id, words });
-			} else
 				tell({
-					type: "reader:marks",
-					marks: [
-						{ color: "#5eead4", keys: [1, 2], name: "New", id: "new" },
-						{ color: "#f87171", keys: [3], name: "Learning", id: "learning" },
-					],
+					type: "reader:words",
+					id,
+					words: found.map((words) =>
+						words.flatMap(([start, key]) => [start, start + 1, key]),
+					),
+					readings: found.map((words) => words.map(([, , reading]) => reading)),
 				});
+			} else paint();
 		},
 		remove() {
 			box.remove();

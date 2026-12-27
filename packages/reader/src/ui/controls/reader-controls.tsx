@@ -303,12 +303,14 @@ export function SliderRow({
 
 export function ThemedSelect({
 	id,
+	ariaLabel,
 	theme,
 	value,
 	onChange,
 	children,
 }: {
 	id?: string;
+	ariaLabel?: string;
 	theme: ReaderTheme;
 	value: string;
 	onChange: (value: string) => void;
@@ -317,6 +319,7 @@ export function ThemedSelect({
 	return (
 		<select
 			id={id}
+			aria-label={ariaLabel}
 			className="h-11 w-full cursor-pointer rounded-xl border-0 px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-1 sm:h-8 sm:text-sm"
 			style={{
 				backgroundColor: readerMix(theme, 8),

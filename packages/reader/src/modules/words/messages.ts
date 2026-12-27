@@ -6,15 +6,30 @@ export type DictionaryMessage =
 	| { type: "reader:word"; id: number; start: number; end: number }
 	/** It is done with the word, or whoever reads is. */
 	| { type: "reader:close" }
-	/** It can colour the words of the book, if whoever reads wants to. */
-	| { type: "reader:colors" }
+	/**
+	 * It can colour the words of the book, if whoever reads wants to. With
+	 * `known`, it also says in `reader:marks` which ones they know already.
+	 */
+	| { type: "reader:colors"; known?: boolean }
 	/**
 	 * The words of a `reader:text`: for each sentence, the start, the end and a key
 	 * (a number) of every word, all in a row. Without `words`, it failed.
+	 * `readings` is how each of them is usually read there, in kana, or "" for one
+	 * without kanji: a furigana that says something else is never hidden.
 	 */
-	| { type: "reader:words"; id: number; words?: number[][] }
-	/** How the words are painted, all of them each time, whenever it changes. */
-	| { type: "reader:marks"; marks: WordMark[] };
+	| {
+			type: "reader:words";
+			id: number;
+			words?: number[][];
+			readings?: string[][];
+	  }
+	/**
+	 * How the words are painted, and the keys of the ones that whoever reads
+	 * knows: all of them each time, whenever it changes.
+	 */
+	| { type: "reader:marks"; marks: WordMark[]; known?: number[] }
+	/** Its own settings, all of them each time, whenever one changes. */
+	| { type: "reader:settings"; settings: DictionarySetting[] };
 
 /** The words of one colour. */
 export interface WordMark {
@@ -26,6 +41,20 @@ export interface WordMark {
 	 */
 	name?: string;
 	id?: string;
+}
+
+/**
+ * A setting that only the dictionary understands. The reader shows it among its
+ * own and says what is chosen; to keep it is the dictionary's business.
+ */
+export interface DictionarySetting {
+	id: string;
+	name: string;
+	/** Which ones it goes with: those of a tapped word, or those of the colours. */
+	about: "word" | "colors";
+	/** One of the `choices`; without them, on or off. */
+	value: string | boolean;
+	choices?: { value: string; name: string }[];
 }
 
 /** What the reader says to a dictionary. */
@@ -44,7 +73,9 @@ export type ReaderMessage =
 	/** Sentences of the book, to find their words. */
 	| { type: "reader:text"; id: number; sentences: string[] }
 	/** The words the book has, by their keys, to know how to paint them. */
-	| { type: "reader:keys"; keys: number[] };
+	| { type: "reader:keys"; keys: number[] }
+	/** Another value for one of its settings: it answers with `reader:settings`. */
+	| { type: "reader:setting"; id: string; value: string | boolean };
 
 /** The colour around the words, so that a dictionary can look like the book. */
 export type Told<Message = ReaderMessage> = Message & { background: string };
@@ -59,7 +90,8 @@ export interface WordsOptions {
 	 * `reader:close`. It may also colour the words of the book, once whoever reads
 	 * wants to: it offers it with `reader:colors`, gets the text in `reader:text`,
 	 * answers `reader:words`, and says with `reader:marks` how to paint the
-	 * `reader:keys` it is told.
+	 * `reader:keys` it is told. It may have settings of its own: it lists them in
+	 * `reader:settings` and is told of a change with `reader:setting`.
 	 */
 	panel: string | OwnDictionary;
 	/** Its section of the settings is called like this. */

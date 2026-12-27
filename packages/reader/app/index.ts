@@ -2,6 +2,7 @@ import type { WordsOptions } from "../src/modules/words/messages";
 
 export type {
 	DictionaryMessage,
+	DictionarySetting,
 	OwnDictionary,
 	ReaderMessage,
 	Told,

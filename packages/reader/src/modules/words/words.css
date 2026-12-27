@@ -1,3 +1,8 @@
 ::highlight(reader-word) {
 	background-color: color-mix(in srgb, currentcolor 22%, transparent);
 }
+
+/* It keeps its place, so that nothing on the page moves. */
+::highlight(reader-mark-furigana) {
+	color: transparent;
+}
