@@ -14,7 +14,19 @@ export type DictionaryMessage =
 	 */
 	| { type: "reader:words"; id: number; words?: number[][] }
 	/** How the words are painted, all of them each time, whenever it changes. */
-	| { type: "reader:marks"; marks: { color: string; keys: number[] }[] };
+	| { type: "reader:marks"; marks: WordMark[] };
+
+/** The words of one colour. */
+export interface WordMark {
+	color: string;
+	keys: number[];
+	/**
+	 * What it means, for whoever reads: with a name, it is in the settings and can
+	 * be turned off, which is remembered by its `id`.
+	 */
+	name?: string;
+	id?: string;
+}
 
 /** What the reader says to a dictionary. */
 export type ReaderMessage =
@@ -36,6 +48,25 @@ export type ReaderMessage =
 
 /** The colour around the words, so that a dictionary can look like the book. */
 export type Told<Message = ReaderMessage> = Message & { background: string };
+
+export interface WordsOptions {
+	/**
+	 * Who explains a tapped word: the address of a page, which the reader shows in
+	 * a panel and talks to with `postMessage`, or a dictionary that draws its own
+	 * card. Both say the same things, the messages of this file.
+	 *
+	 * A tapped word is a `reader:sentence`. It may answer `reader:word` and ask for
+	 * `reader:close`. It may also colour the words of the book, once whoever reads
+	 * wants to: it offers it with `reader:colors`, gets the text in `reader:text`,
+	 * answers `reader:words`, and says with `reader:marks` how to paint the
+	 * `reader:keys` it is told.
+	 */
+	panel: string | OwnDictionary;
+	/** Its section of the settings is called like this. */
+	name?: string;
+	/** The address of a small square picture, next to that name. */
+	icon?: string;
+}
 
 /**
  * A dictionary that draws its own card on the page where the reader is. It is

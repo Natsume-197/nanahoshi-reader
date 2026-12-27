@@ -1099,6 +1099,7 @@ export function ReaderScreen({
 				activeProfileId={activeProfileId}
 				isMobile={isMobile}
 				layoutExtras={moduleParts.layoutSettings}
+				modules={moduleParts.ownSettings}
 				onProfileSwitch={handleQuickProfileSwitch}
 				onProfileCreate={handleProfileCreate}
 				onProfileRename={handleProfileRename}

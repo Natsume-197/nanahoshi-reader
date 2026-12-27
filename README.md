@@ -64,7 +64,8 @@ Serve its folder `app` with the rest of your files, at any address, and tell it 
 - **What is open is in the address** of the page, as `?book=…`. If a router looks after it,
   give it a `navigate(search, { replace, state })` that goes there and keeps `state` in
   `history.state`.
-- **`dictionary`** is who explains the words: the `panel` of [a dictionary](#with-a-dictionary).
+- **`dictionary`** is who explains the words: `{ panel, name, icon }`, the options of
+  [a dictionary](#with-a-dictionary).
 - The books are kept in the browser, for the address of the page: another one has other books.
 - **A page with a policy** (`Content-Security-Policy`) has to let it use `'wasm-unsafe-eval'`
   in its scripts, `'unsafe-inline'` in its styles, and `blob:` in images, media, workers and
@@ -175,8 +176,10 @@ added. [`app.tsx`](apps/web/src/app.tsx) does both.
 
 ### With a dictionary
 
-`words({ panel })`, from `nanahoshi-reader/modules/words`, asks a dictionary about every
-Japanese word that is tapped. It can be one of two:
+`words({ panel, name, icon })`, from `nanahoshi-reader/modules/words`, asks a dictionary about
+every Japanese word that is tapped. `name` and `icon`, the address of a small square picture,
+are for its section of the settings, where whoever reads can turn it off. The `panel` can be
+one of two:
 
 - **A page of any web**: `panel` is its address, and the reader shows it over the book. They
   talk with `postMessage`: it says `{ type: "reader:ready" }` to its parent when it is ready.
@@ -200,6 +203,8 @@ It can also colour the words of the book, such as the ones somebody does not kno
    number of its own for every word, in a row.
 3. It is told which numbers the book has, `{ type: "reader:keys", keys }`, and says how they
    are painted, whenever that changes: `{ type: "reader:marks", marks: [{ color, keys }] }`.
+   A colour that also has a `name` and an `id` is explained in the settings, and can be turned
+   off there.
 
 Where the words are is kept in the browser for a month, without the text, so a book is asked
 about once. What leaves the reader is the tapped sentence and, only after that yes, the text
@@ -240,7 +245,7 @@ the modules import their own styles. With Vite: `ssr: { noExternal: ["nanahoshi-
 ## Write a module
 
 A module fills the places it needs and leaves the rest: a button in the bar, a
-layer over the text, a tap on a word, reading progress… `ReaderModuleParts` in
+layer over the text, a tap on a word, a section in the settings… `ReaderModuleParts` in
 [`reader-module.ts`](packages/reader/src/reader-module.ts) lists them all.
 [`words.tsx`](apps/web/e2e/pages/words.tsx) is a small dictionary: it colours the
 words somebody knows and answers when one is tapped.

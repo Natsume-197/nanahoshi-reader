@@ -176,7 +176,8 @@ const settingsPanel = (page: Page) =>
 		'[aria-labelledby="reader-quick-settings-title"],[aria-labelledby="reader-quick-settings-window-title"]',
 	);
 
-export async function openSettings(page: Page, section: "Text" | "Layout") {
+/** The panel, with the list of its sections. */
+export async function listSettings(page: Page) {
 	const panel = settingsPanel(page);
 	if (!(await panel.isVisible())) {
 		await showMenu(page);
@@ -187,6 +188,12 @@ export async function openSettings(page: Page, section: "Text" | "Layout") {
 		name: "Back to settings categories",
 	});
 	if (await back.isVisible()) await back.click();
+	return panel;
+}
+
+/** One of the reader's sections, or the one of a module. */
+export async function openSettings(page: Page, section: string) {
+	const panel = await listSettings(page);
 	await panel.getByRole("button", { name: section, exact: true }).click();
 	return panel;
 }

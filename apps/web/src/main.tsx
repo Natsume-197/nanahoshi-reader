@@ -18,7 +18,11 @@ followDeviceTheme();
 window.history.scrollRestoration = "manual";
 createRoot(document.getElementById("root") as HTMLElement).render(
 	<App
-		dictionary={DICTIONARY?.replace("{language}", language)}
+		dictionary={
+			DICTIONARY
+				? { panel: DICTIONARY.replace("{language}", language) }
+				: undefined
+		}
 		sync={sync}
 		notice={<InstallNotice />}
 		licenses="/licenses.json"

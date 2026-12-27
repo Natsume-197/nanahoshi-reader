@@ -430,22 +430,25 @@ export const insideAPage: Check[] = [
 			await page.evaluate(() => {
 				window.heard = [];
 				window.start({
-					dictionary: () => ({
-						hear({ type, sentence, offset, range, background }: never) {
-							if (type !== "reader:sentence") return;
-							const word = (range as (a: number, b: number) => Range)(
-								offset,
-								(offset as number) + 1,
-							);
-							const { x, y, width, height } = word.getBoundingClientRect();
-							window.heard.push([
-								(sentence as string)[offset],
-								`${word}`,
-								{ x, y, width, height },
-								background,
-							]);
-						},
-					}),
+					dictionary: {
+						name: "Somebody's words",
+						panel: () => ({
+							hear({ type, sentence, offset, range, background }: never) {
+								if (type !== "reader:sentence") return;
+								const word = (range as (a: number, b: number) => Range)(
+									offset,
+									(offset as number) + 1,
+								);
+								const { x, y, width, height } = word.getBoundingClientRect();
+								window.heard.push([
+									(sentence as string)[offset],
+									`${word}`,
+									{ x, y, width, height },
+									background,
+								]);
+							},
+						}),
+					},
 				});
 			});
 			await add(page, [novel]);
@@ -485,6 +488,8 @@ export const insideAPage: Check[] = [
 				`The word is somewhere else: ${JSON.stringify(box)}`,
 			);
 			assert(CSS_COLOR.test(background), `The colour is ${background}`);
+			await page.keyboard.press("Escape");
+			await openSettings(page, "Somebody's words");
 		},
 	},
 ];

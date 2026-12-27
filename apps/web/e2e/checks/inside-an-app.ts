@@ -1,5 +1,5 @@
 import type { Page } from "playwright-core";
-import { novel } from "../books";
+import { comic, novel, paper } from "../books";
 import {
 	assert,
 	assertNear,
@@ -7,6 +7,7 @@ import {
 	closeSettings,
 	eventually,
 	type Kit,
+	listSettings,
 	openSettings,
 	readProgress,
 	scrollTo,
@@ -263,7 +264,7 @@ export const insideAnApp: Check[] = [
 				assert((await asked()).length === 0, "It asked for the book again");
 				assert(!(await offer.isVisible()), "It asked again for permission");
 
-				await openSettings(page, "Layout");
+				await openSettings(page, "Dictionary");
 				await page
 					.getByRole("group", { name: "Colour new words" })
 					.getByRole("button", { name: "Off" })
@@ -439,6 +440,78 @@ export const insideAnApp: Check[] = [
 			await page.getByRole("button", { name: "Exit reader" }).click();
 			await page.getByRole("heading", { name: "The app's library" }).waitFor();
 			assert(!(await card.isVisible()), "The card stayed without its book");
+		},
+	},
+	{
+		name: "app: a dictionary has its own section in the settings",
+		async run(kit) {
+			const { page, picture } = kit;
+			const open = (book: string) =>
+				page.goto(
+					`${kit.pages}/app.html?${new URLSearchParams({ file: book, id: `section-${book}`, card: "" })}`,
+				);
+			const seen = (fresh: string, learning: string, what: string) =>
+				eventually(
+					() => colours(page),
+					(now) =>
+						Boolean(now.fresh) === Boolean(fresh) &&
+						Boolean(now.learning) === Boolean(learning),
+					what,
+				);
+			const turn = (row: string, to: "On" | "Off") =>
+				page
+					.getByRole("group", { name: row })
+					.getByRole("button", { name: to, exact: true })
+					.click();
+			await open(novel.name);
+			await waitForBook(page);
+			await waitForProgress(page);
+			await setFlow(page, "Pages");
+			const layout = await openSettings(page, "Layout");
+			assert(
+				!(await layout.getByText("Look words up").isVisible()),
+				"Its rows are still among the ones of the layout",
+			);
+			await closeSettings(page);
+			await page.getByRole("button", { name: "Colour them" }).click();
+			await seen("new", "learning", "There are no colours");
+			await listSettings(page);
+			await picture("section-list");
+			const panel = await openSettings(page, "Our words");
+			for (const row of ["Look words up", "Colour new", "New", "Learning"])
+				await panel.getByText(row).first().waitFor();
+			await picture("section");
+
+			await turn("Learning", "Off");
+			await seen("new", "", "A colour cannot be turned off alone");
+			// It is remembered.
+			await open(novel.name);
+			await waitForBook(page);
+			await seen("new", "", "The colour came back by itself");
+			await openSettings(page, "Our words");
+			await turn("Learning", "On");
+			await seen("new", "learning", "The colour did not come back");
+
+			await turn("Colour new words", "Off");
+			await seen("", "", "There are colours when nobody wants them");
+			assert(
+				!(await panel.getByText("Learning").isVisible()),
+				"Without colours, it still explains them",
+			);
+			await turn("Colour new words", "On");
+			await seen("new", "learning", "The colours did not come back");
+
+			// There are no words to touch in pictures or in a PDF.
+			for (const book of [comic, paper]) {
+				await open(book.name);
+				await waitForBook(page);
+				const list = await listSettings(page);
+				await list.getByRole("button", { name: "Visual" }).waitFor();
+				assert(
+					!(await list.getByRole("button", { name: "Our words" }).isVisible()),
+					`${book.name} has a section for its words`,
+				);
+			}
 		},
 	},
 	...(["Continuous", "Pages", "Focus"] as const).map(

@@ -90,7 +90,7 @@ export function QuickSettingsRow({
 	label,
 	children,
 }: {
-	label: string;
+	label: ReactNode;
 	children: ReactNode;
 }) {
 	return (

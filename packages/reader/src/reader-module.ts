@@ -53,12 +53,20 @@ export interface PageText {
 	domRevision: string;
 }
 
+/** A section of the settings panel for one module, after the reader's. */
+export interface ModuleSettings {
+	name: string;
+	/** Next to the name, in the list of sections. */
+	icon: ReactNode;
+	rows: ReactNode;
+}
+
 /** Everything is optional: a module only fills the places it uses. */
 export interface ReaderModuleParts {
 	/** Buttons in the top bar, in the order of the list of modules. */
 	headerControl?: ReactNode;
 	/** Rows of its own in the settings panel, by section. */
-	settings?: { layout?: ReactNode };
+	settings?: { layout?: ReactNode; own?: ModuleSettings };
 	/** Rendered next to the book while its text is on the page. */
 	layer?(text: PageText): ReactNode;
 	/**

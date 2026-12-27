@@ -38,6 +38,9 @@ export function useReaderModules(modules: ReaderModule[], open: OpenBook) {
 		...events,
 		headerControls: each((part) => part.headerControl),
 		layoutSettings: each((part) => part.settings?.layout),
+		ownSettings: parts.flatMap(({ id, settings }) =>
+			settings?.own ? [{ id, ...settings.own }] : [],
+		),
 		layers: (text: PageText) => each((part) => part.layer?.(text)),
 		bottomBar: parts.find((part) => part.bottomBar)?.bottomBar,
 	};

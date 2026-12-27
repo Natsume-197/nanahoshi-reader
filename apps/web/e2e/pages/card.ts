@@ -56,8 +56,8 @@ export const card: OwnDictionary = (tell) => {
 				tell({
 					type: "reader:marks",
 					marks: [
-						{ color: "#5eead4", keys: [1, 2] },
-						{ color: "#f87171", keys: [3] },
+						{ color: "#5eead4", keys: [1, 2], name: "New", id: "new" },
+						{ color: "#f87171", keys: [3], name: "Learning", id: "learning" },
 					],
 				});
 		},

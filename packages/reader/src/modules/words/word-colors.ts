@@ -1,5 +1,5 @@
 import type { PageText } from "../../reader-module";
-import type { ReaderMessage } from "./messages";
+import type { ReaderMessage, WordMark } from "./messages";
 import { type Sentence, sentencesIn } from "./sentence";
 import { fingerprint, keepKnownBook, readKnownBook } from "./words-store";
 
@@ -16,10 +16,12 @@ const MOST_MARKS = 8;
 const SCREENS = 3;
 const NAME = "reader-mark";
 
-interface Mark {
-	color: string;
+interface Mark extends Omit<WordMark, "keys"> {
 	keys: Set<number>;
 }
+
+/** What a colour means, for whoever reads. */
+export type Meaning = Required<Omit<WordMark, "keys">>;
 
 /**
  * Paints the words of a book as a dictionary says. What is on screen is asked
@@ -28,7 +30,10 @@ interface Mark {
 export function wordColors(
 	bookId: string,
 	ask: (message: ReaderMessage) => void,
+	/** The colours that whoever reads does not want, by their `id`. */
+	unwanted: string[],
 ) {
+	let hidden = unwanted;
 	/** Start, end and key of every word, by the fingerprint of its sentence. */
 	const known = new Map<number, number[]>();
 	const sentKeys = new Set<number>();
@@ -186,7 +191,8 @@ export function wordColors(
 					number,
 				];
 				const index = marks.findIndex(({ keys }) => keys.has(key));
-				if (index < 0) continue;
+				const id = marks[index]?.id;
+				if (index < 0 || (id && hidden.includes(id))) continue;
 				// Two together of one colour have to look like two.
 				const alone = `${NAME}-${index}`;
 				const name =
@@ -245,9 +251,17 @@ export function wordColors(
 		words(id: unknown, words: unknown) {
 			if (id === question) answered?.(areWords(words) ? words : undefined);
 		},
-		/** Every colour, with the keys of the words that have it. */
-		marks(given: unknown) {
-			if (!page || !Array.isArray(given)) return;
+		/** Paints without some of them. */
+		hide(ids: string[]) {
+			hidden = ids;
+			paint();
+		},
+		/**
+		 * Every colour, with the keys of the words that have it. Returns what they
+		 * mean, unless nothing is being painted.
+		 */
+		marks(given: unknown): Meaning[] | undefined {
+			if (!page || !Array.isArray(given)) return undefined;
 			marks = given
 				.slice(0, MOST_MARKS)
 				.filter(
@@ -256,22 +270,35 @@ export function wordColors(
 						CSS.supports("color", color) &&
 						Array.isArray(keys),
 				)
-				.map(({ color, keys }) => ({ color, keys: new Set(keys) }));
+				.map(({ color, keys, name, id }) => ({
+					color,
+					keys: new Set(keys),
+					...(typeof name === "string" && typeof id === "string"
+						? { name, id }
+						: {}),
+				}));
 			style ??= document.head.appendChild(document.createElement("style"));
 			style.textContent = marks
 				.flatMap(({ color }, index) =>
 					["", "-next"].map(
 						(next) =>
-							`::highlight(${NAME}-${index}${next}) { color: ${color}; background-color: color-mix(in srgb, ${color} ${next ? 26 : 14}%, transparent); }`,
+							`::highlight(${NAME}-${index}${next}) { color: ${color}; background-color: ${behind(color, Boolean(next))}; }`,
 					),
 				)
 				.join("\n");
 			paint();
+			return marks.flatMap(({ id, name, color }) =>
+				id && name ? [{ id, name, color }] : [],
+			);
 		},
 	};
 }
 
 export type WordColors = ReturnType<typeof wordColors>;
+
+/** What is painted behind a word of that colour. */
+export const behind = (color: string, isSecond = false) =>
+	`color-mix(in srgb, ${color} ${isSecond ? 26 : 14}%, transparent)`;
 
 function clear() {
 	if (!("highlights" in CSS)) return;

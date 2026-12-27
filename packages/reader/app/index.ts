@@ -1,10 +1,12 @@
-import type { OwnDictionary } from "../src/modules/words/messages";
+import type { WordsOptions } from "../src/modules/words/messages";
 
 export type {
 	DictionaryMessage,
 	OwnDictionary,
 	ReaderMessage,
 	Told,
+	WordMark,
+	WordsOptions,
 } from "../src/modules/words/messages";
 
 /**
@@ -17,8 +19,8 @@ export interface ReaderAppOptions {
 	language?: string;
 	/** Whether the page is dark. Like the device by default. */
 	dark?: boolean;
-	/** Who explains the words of the books: the address of a page, or what draws a card. */
-	dictionary?: string | OwnDictionary;
+	/** Who explains the words of the books. */
+	dictionary?: WordsOptions;
 	/**
 	 * What is open is written in the address: `search` is "?book=…", or empty for
 	 * the shelf. A page with a router changes it here, in a new step of the

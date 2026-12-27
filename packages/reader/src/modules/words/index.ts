@@ -3,5 +3,7 @@ export type {
 	OwnDictionary,
 	ReaderMessage,
 	Told,
+	WordMark,
+	WordsOptions,
 } from "./messages";
-export { type WordsOptions, words } from "./words-module";
+export { words } from "./words-module";

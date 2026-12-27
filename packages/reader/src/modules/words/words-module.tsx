@@ -3,7 +3,7 @@ import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
 import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { cn } from "@nanahoshi/ui/lib/utils";
-import { X } from "@phosphor-icons/react";
+import { BookOpenText, X } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import type { OpenBook, PageText, ReaderModule } from "../../reader-module";
@@ -16,39 +16,31 @@ import type {
 	DictionaryMessage,
 	OwnDictionary,
 	ReaderMessage,
+	WordsOptions,
 } from "./messages";
 import { sentenceAtPoint, type TappedSentence } from "./sentence";
-import { type WordColors, wordColors } from "./word-colors";
+import {
+	behind,
+	type Meaning,
+	type WordColors,
+	wordColors,
+} from "./word-colors";
 import "./words.css";
-
-export interface WordsOptions {
-	/**
-	 * Who explains a tapped word: the address of a page, which the reader shows in
-	 * a panel and talks to with `postMessage`, or a dictionary that draws its own
-	 * card. Both say the same things (`messages.ts`).
-	 *
-	 * A tapped word is a `reader:sentence`. It may answer `reader:word` and ask for
-	 * `reader:close`. It may also colour the words of the book, once whoever reads
-	 * wants to: it offers it with `reader:colors`, gets the text in `reader:text`,
-	 * answers `reader:words`, and says with `reader:marks` how to paint the
-	 * `reader:keys` it is told.
-	 */
-	panel: string | OwnDictionary;
-}
 
 const HIGHLIGHT = "reader-word";
 const OFF = "reader-words-off";
 const COLORS = "reader-words-colors";
+const HIDDEN = "reader-words-colors-hidden";
 const TOO_LONG = 10_000;
 
 /** A tap on a Japanese word asks a dictionary about it. */
-export function words({ panel }: WordsOptions): ReaderModule {
-	return { id: "words", useBook: (open) => useWords(open, panel) };
+export function words(options: WordsOptions): ReaderModule {
+	return { id: "words", useBook: (open) => useWords(open, options) };
 }
 
 function useWords(
-	{ book, theme, format, reading, runtime }: OpenBook,
-	panel: WordsOptions["panel"],
+	{ book, theme, format, renderer, reading, runtime }: OpenBook,
+	{ panel, name, icon }: WordsOptions,
 ) {
 	/** Of the page to show, unless the dictionary draws itself. */
 	const address = typeof panel === "string" ? panel : undefined;
@@ -57,6 +49,8 @@ function useWords(
 	/** Whoever reads decides it, the first time that the dictionary offers it. */
 	const [colored, setColored] = useState(() => localStorage.getItem(COLORS));
 	const [offered, setOffered] = useState(false);
+	const [meanings, setMeanings] = useState<Meaning[]>([]);
+	const [hidden, setHidden] = useState(readHidden);
 	// Loaded with the first word, and kept for the next ones. Colours need it
 	// from the beginning, and only then is it known whether there are any.
 	const [tapped, setTapped] = useState(false);
@@ -82,7 +76,9 @@ function useWords(
 			origin,
 		);
 	};
-	const [colors] = useState(() => wordColors(`${origin} ${book.id}`, tell));
+	const [colors] = useState(() =>
+		wordColors(`${origin} ${book.id}`, tell, hidden),
+	);
 	const ask = () => {
 		if (!asked.current || !ready.current) return;
 		const { id, sentence } = asked.current;
@@ -99,8 +95,15 @@ function useWords(
 	const chooseColors = (next: boolean) => {
 		localStorage.setItem(COLORS, next ? "on" : "off");
 		setColored(next ? "on" : "off");
-		// It is known again when the page is loaded again.
-		if (!next && !tapped) setOffered(false);
+		// The page is taken away, and offers them again when it is loaded again.
+		if (address && !next && !tapped) setOffered(false);
+	};
+	const showColor = (id: string, isShown: boolean) => {
+		const next = hidden.filter((one) => one !== id);
+		if (!isShown) next.push(id);
+		localStorage.setItem(HIDDEN, JSON.stringify(next));
+		setHidden(next);
+		colors.hide(next);
 	};
 	const mark = (range?: Range) => {
 		if (!("highlights" in CSS)) return;
@@ -154,7 +157,12 @@ function useWords(
 			colors.again();
 		} else if (message?.type === "reader:words")
 			colors.words(message.id, message.words);
-		else if (message?.type === "reader:marks") colors.marks(message.marks);
+		else if (message?.type === "reader:marks") {
+			const next = colors.marks(message.marks);
+			// It comes often, with other words but the same colours.
+			if (next && JSON.stringify(next) !== JSON.stringify(meanings))
+				setMeanings(next);
+		}
 	};
 	useWindowEvent("message", ({ source, origin: from, data }) => {
 		if (from === origin && source && source === frame.current?.contentWindow)
@@ -172,36 +180,70 @@ function useWords(
 	});
 
 	if (format === "pdf") return {};
-	return {
-		settings: {
-			layout: (
-				<>
-					<QuickSettingsRow label={m["words.setting"]()}>
+	const settings = (
+		<>
+			<QuickSettingsRow label={m["words.setting"]()}>
+				<Toggle
+					theme={theme}
+					ariaLabel={m["words.setting"]()}
+					value={on}
+					onChange={(next) => {
+						if (next) localStorage.removeItem(OFF);
+						else localStorage.setItem(OFF, "1");
+						setOn(next);
+						close();
+					}}
+				/>
+			</QuickSettingsRow>
+			{(offered || colored) && (
+				<QuickSettingsRow label={m["words.colors"]()}>
+					<Toggle
+						theme={theme}
+						ariaLabel={m["words.colors"]()}
+						value={colored === "on"}
+						onChange={chooseColors}
+					/>
+				</QuickSettingsRow>
+			)}
+			{colored === "on" &&
+				meanings.map(({ id, name, color }) => (
+					<QuickSettingsRow
+						key={id}
+						label={
+							<span
+								className="rounded px-1.5 py-0.5"
+								style={{ color, backgroundColor: behind(color) }}
+							>
+								{name}
+							</span>
+						}
+					>
 						<Toggle
 							theme={theme}
-							ariaLabel={m["words.setting"]()}
-							value={on}
-							onChange={(next) => {
-								if (next) localStorage.removeItem(OFF);
-								else localStorage.setItem(OFF, "1");
-								setOn(next);
-								close();
-							}}
+							ariaLabel={name}
+							value={!hidden.includes(id)}
+							onChange={(next) => showColor(id, next)}
 						/>
 					</QuickSettingsRow>
-					{(offered || colored) && (
-						<QuickSettingsRow label={m["words.colors"]()}>
-							<Toggle
-								theme={theme}
-								ariaLabel={m["words.colors"]()}
-								value={colored === "on"}
-								onChange={chooseColors}
-							/>
-						</QuickSettingsRow>
-					)}
-				</>
-			),
-		},
+				))}
+		</>
+	);
+	return {
+		// Pictures have no words.
+		settings:
+			renderer === "visual"
+				? undefined
+				: {
+						own: {
+							name: name ?? m["words.panel"](),
+							icon: icon ? (
+								<img src={icon} alt="" className="size-full rounded-sm" />
+							) : (
+								<BookOpenText className="size-full opacity-75" />
+							),
+							rows: settings,
+						},
+					},
 		onPosition: close,
 		onTap(event: MouseEvent) {
 			const { clientX: x, clientY: y } = event;
@@ -286,6 +328,15 @@ function useWords(
 			</>
 		),
 	};
+}
+
+function readHidden(): string[] {
+	try {
+		const kept = JSON.parse(localStorage.getItem(HIDDEN) ?? "[]");
+		return Array.isArray(kept) ? kept : [];
+	} catch {
+		return [];
+	}
 }
 
 /** Paints while it is there, over the text that the reader has then. */

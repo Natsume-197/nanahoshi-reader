@@ -27,7 +27,7 @@ interface ReadingProps {
 	go: Go;
 	onError: (message: string) => void;
 	/** Who explains the words, for whoever has somebody. */
-	dictionary?: WordsOptions["panel"];
+	dictionary?: WordsOptions;
 	/** Makes the text follow the audio, for whoever can. */
 	sync?: SyncSource;
 	setChromeColor?: (color: string | null) => void;
@@ -57,12 +57,12 @@ export default function Reading(props: ReadingProps) {
 }
 
 async function dictionaryModule(
-	panel: WordsOptions["panel"] | undefined,
+	dictionary: WordsOptions | undefined,
 ): Promise<ReaderModule[]> {
-	if (!panel) return [];
+	if (!dictionary) return [];
 	try {
 		const { words } = await import("@nanahoshi/reader/modules/words");
-		return [words({ panel })];
+		return [words(dictionary)];
 	} catch (error) {
 		// The book can still be read.
 		console.error(error);
