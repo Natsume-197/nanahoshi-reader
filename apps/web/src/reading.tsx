@@ -1,17 +1,17 @@
-import { Reader, type ReaderHost } from "@nanahoshi/reader";
+import { Reader, type ReaderHost, type ReaderModule } from "@nanahoshi/reader";
 import {
 	type LibraryBook,
 	type LibraryPlace,
 	libraryHost,
 } from "@nanahoshi/reader/modules/library";
 import { sessions } from "@nanahoshi/reader/modules/sessions";
-import { words } from "@nanahoshi/reader/modules/words";
+import type { SyncSource } from "@nanahoshi/reader/modules/sync";
+import type { WordsOptions } from "@nanahoshi/reader/modules/words";
 import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
 import { Suspense, use, useState } from "react";
 import { type Go, SHELF } from "./address";
 import type { Listening } from "./listening";
 import { language, text } from "./messages";
-import { setChromeColor } from "./page-theme";
 import { sessionOptions } from "./sessions";
 
 interface ReadingProps {
@@ -26,22 +26,22 @@ interface ReadingProps {
 	onReadListen: () => void;
 	go: Go;
 	onError: (message: string) => void;
+	/** Who explains the words, for whoever has somebody. */
+	dictionary?: WordsOptions["panel"];
+	/** Makes the text follow the audio, for whoever can. */
+	sync?: SyncSource;
+	setChromeColor?: (color: string | null) => void;
 }
-
-/** The page of a dictionary, for whoever publishes the web with one. */
-const DICTIONARY: string | undefined = import.meta.env.VITE_DICTIONARY;
-const dictionary = DICTIONARY
-	? [words({ panel: DICTIONARY.replace("{language}", language) })]
-	: [];
 
 /** Loaded apart from the shelf: the reader is most of the download. */
 export default function Reading(props: ReadingProps) {
-	const { book, place, go, onError } = props;
+	const { book, place, go, onError, dictionary, sync } = props;
+	const [asked] = useState(() => dictionaryModule(dictionary));
 	const [audio] = useState(async () => {
 		if (!book.audio) return;
 		try {
 			const { prepareListening } = await import("./listening");
-			return await prepareListening(place, book, go);
+			return await prepareListening(place, book, go, sync);
 		} catch (error) {
 			// The book can still be read.
 			console.error(error);
@@ -51,9 +51,23 @@ export default function Reading(props: ReadingProps) {
 	useOnUnmount(() => void audio.then((audio) => audio?.close()));
 	return (
 		<Suspense>
-			<OpenBook {...props} audio={audio} />
+			<OpenBook {...props} audio={audio} asked={asked} />
 		</Suspense>
 	);
+}
+
+async function dictionaryModule(
+	panel: WordsOptions["panel"] | undefined,
+): Promise<ReaderModule[]> {
+	if (!panel) return [];
+	try {
+		const { words } = await import("@nanahoshi/reader/modules/words");
+		return [words({ panel })];
+	} catch (error) {
+		// The book can still be read.
+		console.error(error);
+		return [];
+	}
 }
 
 function OpenBook({
@@ -65,8 +79,13 @@ function OpenBook({
 	onReadListen,
 	go,
 	onError,
+	setChromeColor,
 	audio,
-}: ReadingProps & { audio: Promise<Listening | undefined> }) {
+	asked,
+}: ReadingProps & {
+	audio: Promise<Listening | undefined>;
+	asked: Promise<ReaderModule[]>;
+}) {
 	const [host] = useState<ReaderHost>(() => ({
 		...libraryHost(place),
 		locale: () => language,
@@ -86,7 +105,7 @@ function OpenBook({
 					startFromText,
 					onReadListen,
 				}) ?? []),
-				...dictionary,
+				...use(asked),
 				counted,
 			]}
 			onExit={exit}

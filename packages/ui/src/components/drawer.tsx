@@ -1,6 +1,7 @@
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import * as React from "react";
 
+import { portalRoot } from "../lib/page-around";
 import { cn } from "../lib/utils";
 
 type DrawerContextProps = {
@@ -86,7 +87,13 @@ function DrawerTrigger({ ...props }: DrawerPrimitive.Trigger.Props) {
 }
 
 function DrawerPortal({ ...props }: DrawerPrimitive.Portal.Props) {
-	return <DrawerPrimitive.Portal data-slot="drawer-portal" {...props} />;
+	return (
+		<DrawerPrimitive.Portal
+			data-slot="drawer-portal"
+			container={portalRoot()}
+			{...props}
+		/>
+	);
 }
 
 function DrawerClose({ ...props }: DrawerPrimitive.Close.Props) {

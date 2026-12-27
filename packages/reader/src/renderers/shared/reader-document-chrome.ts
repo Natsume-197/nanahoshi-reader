@@ -78,8 +78,9 @@ export function applyReaderDocumentChrome(
 		document.body.style.removeProperty("writing-mode");
 		document.body.style.removeProperty("background-color");
 		document.body.classList.remove("overflow-hidden");
-		// Also clear scrollbar-color the settings overlay's theme preview may set
-		// (paginated never sets it here, but tints the bar while previewing).
+		// Also clear what the settings overlay may set: its theme preview tints
+		// the bar, and closing it brings the bar back, in paginated too.
 		de.removeProperty("scrollbar-color");
+		de.removeProperty("scrollbar-width");
 	};
 }

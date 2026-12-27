@@ -25,13 +25,59 @@ itself. `bun run models` downloads them into `apps/web/public/models` (330 MB, o
 `bun run models ja` for a single language); whoever reads only downloads one, the
 first time.
 
-## Put it in an app
+## Put it in any page
+
+The whole web of the reader, with its shelf, its audiobooks and its statistics, can be a part
+of another one. It comes already built, so that page may be made with anything.
+
+```bash
+npm install nanahoshi-reader-app
+```
+
+Serve its folder `app` with the rest of your files, at any address, and tell it where to go:
+
+```html
+<div id="reader"></div>
+<script type="module">
+	import { mount } from "/reader/app.js";
+
+	mount(document.getElementById("reader"), {
+		onView({ title, reading }) {
+			document.title = title;
+			// An open book takes the whole window: hide everything else.
+			document.body.classList.toggle("reading", reading);
+		},
+	});
+</script>
+```
+
+- **Its styles are only for itself**, and those of the page count for nothing inside, all but
+  the ones marked `!important`. To give it your colours, set the variables of
+  [`theme.css`](packages/ui/src/styles/theme.css) on `[data-nanahoshi]`, and for the dark ones
+  on `[data-nanahoshi="dark"]`. Its sizes follow the `font-size` of the page (`rem`).
+- **`dark`** and **`language`** (`en`, `es` or `ja`) are those of the device, unless you say.
+  `mount` gives back `update`, to change them later, and `unmount`.
+- **What is open is in the address** of the page, as `?book=…`. If a router looks after it,
+  give it a `navigate(search, { replace, state })` that goes there and keeps `state` in
+  `history.state`.
+- **`dictionary`** is who explains the words: the `panel` of [a dictionary](#with-a-dictionary).
+- The books are kept in the browser, for the address of the page: another one has other books.
+- It brings its own `<main>`, and nothing around it may have a `transform` or a `filter`:
+  what covers the window would only cover that.
+
+It leaves out what makes a text follow its audiobook, which is heavy, but reads the ones that
+[Honomiya](https://github.com/Natsume-197/Honomiya) made. Nor does it open without a connection:
+that is up to the page. [`index.ts`](packages/reader/app/index.ts) has all the options, and
+[`e2e/somebody`](apps/web/e2e/somebody/index.html) is a page with it.
+
+## Build an app with its parts
 
 ```bash
 npm install nanahoshi-reader
 ```
 
-The app needs React 19, Vite and Tailwind 4, with this in its stylesheet:
+The app needs React 19, Vite and Tailwind 4, and chooses what it takes. This goes in its
+stylesheet:
 
 ```css
 @import "tailwindcss";
@@ -209,14 +255,17 @@ words somebody knows and answers when one is tapped.
 bun run validate       # types, style and unit tests
 bun run test:browser   # uses the reader in a real Chrome
 
-bun run pack           # leaves in dist/npm what would be published
+bun run pack           # leaves in dist what would be published
 bun run test:package   # the same checks, with that installed in another app
 ```
+
+With `READER_E2E_INSIDE=1`, those checks use the reader inside a page of somebody else's.
 
 ## Publish a version
 
 Create a release on GitHub with the version as its tag, such as `v1.2.0`. When every
-check passes, that version is published on npm. The number is written nowhere else.
+check passes, that version of both packages is published on npm. The number is written
+nowhere else.
 A release marked as "pre-release" is only for who asks for `nanahoshi-reader@next`.
 
 ## License

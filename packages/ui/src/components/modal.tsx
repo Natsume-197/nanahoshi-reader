@@ -11,6 +11,7 @@ import {
 } from "react";
 import { usePrefersBottomSheet } from "../hooks/use-mobile";
 import { uiLabels } from "../lib/labels";
+import { portalRoot } from "../lib/page-around";
 import { cn } from "../lib/utils";
 import { Button } from "./button";
 import { Drawer, DrawerContent } from "./drawer";
@@ -342,7 +343,7 @@ export function Modal({
 			onOpenChangeComplete={onOpenChangeComplete}
 			modal={nested ? "trap-focus" : true}
 		>
-			<DialogPrimitive.Portal>
+			<DialogPrimitive.Portal container={portalRoot()}>
 				<DialogPrimitive.Backdrop
 					forceRender
 					data-slot="modal-backdrop"

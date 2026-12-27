@@ -1,6 +1,7 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import * as React from "react";
 
+import { portalRoot } from "../lib/page-around";
 import { cn } from "../lib/utils";
 
 function TooltipProvider({
@@ -55,7 +56,7 @@ function TooltipContent({
 		"align" | "side" | "sideOffset" | "alignOffset" | "collisionPadding"
 	>) {
 	return (
-		<TooltipPrimitive.Portal>
+		<TooltipPrimitive.Portal container={portalRoot()}>
 			<TooltipPrimitive.Positioner
 				align={align}
 				side={side}

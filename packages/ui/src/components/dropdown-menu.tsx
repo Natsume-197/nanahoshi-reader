@@ -3,6 +3,7 @@
 import { Menu as DropdownMenuPrimitive } from "@base-ui/react/menu";
 import { CaretRight, Check } from "@phosphor-icons/react";
 import * as React from "react";
+import { portalRoot } from "../lib/page-around";
 import { cn } from "../lib/utils";
 
 function DropdownMenu({
@@ -15,7 +16,11 @@ function DropdownMenuPortal({
 	...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Portal>) {
 	return (
-		<DropdownMenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
+		<DropdownMenuPrimitive.Portal
+			data-slot="dropdown-menu-portal"
+			container={portalRoot()}
+			{...props}
+		/>
 	);
 }
 
@@ -52,7 +57,7 @@ function DropdownMenuContent({
 		"align" | "side" | "sideOffset" | "alignOffset" | "collisionPadding"
 	> & { positionerClassName?: string }) {
 	return (
-		<DropdownMenuPrimitive.Portal>
+		<DropdownMenuPrimitive.Portal container={portalRoot()}>
 			<DropdownMenuPrimitive.Positioner
 				sideOffset={sideOffset}
 				side={side}
@@ -284,7 +289,7 @@ function DropdownMenuSubContent({
 		"align" | "side" | "sideOffset" | "alignOffset" | "collisionPadding"
 	>) {
 	return (
-		<DropdownMenuPrimitive.Portal>
+		<DropdownMenuPrimitive.Portal container={portalRoot()}>
 			<DropdownMenuPrimitive.Positioner
 				align={align}
 				sideOffset={sideOffset}

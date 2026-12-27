@@ -24,7 +24,10 @@ afterEach(() => {
 });
 
 test("marker follows its character without sticking to the viewport edge", async () => {
+	// Before it, that of a page where the reader is only a part.
+	document.body.append(document.createElement("main"));
 	const main = document.createElement("main");
+	main.className = "reader-route-content";
 	main.innerHTML =
 		'<div data-reader-renderer="text-scroll" data-reader-character-start="0">abcdef</div>';
 	document.body.append(main);

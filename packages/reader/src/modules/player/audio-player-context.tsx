@@ -590,7 +590,7 @@ export function AudioPlayerProvider({
 					setCurrentFileIndex(next.fileIndex);
 					preloadedFileRef.current = `${ab.uuid}:${next.fileIndex}`;
 					audio.src = getStreamUrl(ab.uuid, next.fileIndex);
-					audio.play();
+					audio.play().catch(() => {});
 				} else {
 					// End of the book: try the series handoff, else the ended UI.
 					void advanceRef.current();
@@ -925,7 +925,7 @@ export function AudioPlayerProvider({
 		const audio = audioRef.current;
 		if (!audio) return;
 		if (audio.paused) {
-			audio.play();
+			audio.play().catch(() => {});
 		} else {
 			audio.pause();
 		}

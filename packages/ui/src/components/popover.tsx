@@ -1,6 +1,7 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import * as React from "react";
 
+import { portalRoot } from "../lib/page-around";
 import { cn } from "../lib/utils";
 
 function Popover({
@@ -39,7 +40,7 @@ function PopoverContent({
 		"align" | "side" | "sideOffset" | "alignOffset" | "collisionPadding"
 	> & { positionerClassName?: string }) {
 	return (
-		<PopoverPrimitive.Portal>
+		<PopoverPrimitive.Portal container={portalRoot()}>
 			<PopoverPrimitive.Positioner
 				align={align}
 				sideOffset={sideOffset}

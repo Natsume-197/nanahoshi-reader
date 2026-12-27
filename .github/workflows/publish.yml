@@ -29,10 +29,13 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      # The very file that was tried, and nothing else of the repository.
+      # The very files that were tried, and nothing else of the repository.
       - uses: actions/download-artifact@v4
         with:
           name: package
-      - run: npm publish ./nanahoshi-reader-*.tgz --tag "$TAG"
+      - run: |
+          for package in ./nanahoshi-reader-*.tgz; do
+            npm publish "$package" --tag "$TAG"
+          done
         env:
           TAG: ${{ github.event.release.prerelease && 'next' || 'latest' }}

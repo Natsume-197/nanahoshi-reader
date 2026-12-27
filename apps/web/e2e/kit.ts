@@ -9,6 +9,8 @@ export interface Kit {
 	web: string;
 	/** Pages that only exist for these checks, under `e2e/pages`. */
 	pages: string;
+	/** A page of somebody else's, with the web inside: `e2e/somebody`. */
+	somebody: string;
 	/** Where to leave pictures, when somebody asked for them. */
 	picture(name: string): Promise<void>;
 }
@@ -16,6 +18,10 @@ export interface Kit {
 export interface Check {
 	name: string;
 	run(kit: Kit): Promise<void>;
+	/** Of what is only in its own web: installing it, making a text follow… */
+	ownWeb?: boolean;
+	/** It compares two builds: the package makes one with newer dependencies. */
+	sameVersions?: boolean;
 	/** It tries things that the policy of the web forbids. */
 	forbidden?: boolean;
 	/** How its browser looks; a desktop in English by default. */

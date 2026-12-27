@@ -121,6 +121,7 @@ export const badBooks: Check[] = [
 	},
 	{
 		name: "bad books: what got past the cleaning would find the web closed",
+		ownWeb: true,
 		forbidden: true,
 		async run({ page, web }) {
 			const { asked, address, close } = somebody();

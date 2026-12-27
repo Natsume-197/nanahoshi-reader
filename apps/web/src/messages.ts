@@ -60,8 +60,14 @@ const ja: typeof en = {
 
 const languages = { en, es, ja };
 
-export const language = pickLanguage(navigator.language);
-export const text = languages[language];
+export let language = pickLanguage(navigator.language);
+export let text = languages[language];
+
+/** In the language of the page around, when it is not that of the browser. */
+export function speak(tag: string) {
+	language = pickLanguage(tag);
+	text = languages[language];
+}
 
 /** "es-MX" reads Spanish; any language we do not speak, English. */
 export function pickLanguage(tag: string): keyof typeof languages {

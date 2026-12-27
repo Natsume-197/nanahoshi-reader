@@ -7,20 +7,22 @@
  * READER_E2E_BROWSER  the browser to use, if it is not the usual Chrome
  * READER_E2E_JOBS     how many checks at once (4)
  * READER_E2E_PICTURES a folder to leave pictures in
- * READER_E2E_PACKAGE  if there is one, the reader is the package in dist/npm
+ * READER_E2E_PACKAGE  if there is one, the reader is the packages in dist
+ * READER_E2E_INSIDE   if there is one, the web is the one inside somebody else's
  */
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { type Browser, chromium } from "playwright-core";
 import { build } from "vite";
 import { comic, novel, paper } from "./books";
-import { allCredited } from "./checks/all-credited";
+import { allCredited, allCreditedInside } from "./checks/all-credited";
 import { badBooks } from "./checks/bad-books";
+import { insideAPage } from "./checks/inside-a-page";
 import { insideAnApp } from "./checks/inside-an-app";
 import { library } from "./checks/library";
 import { listening } from "./checks/listening";
-import { modulesApart } from "./checks/modules-apart";
+import { modulesApart, modulesApartInside } from "./checks/modules-apart";
 import { readListen } from "./checks/read-listen";
 import { reading } from "./checks/reading";
 import { sessions } from "./checks/sessions";
@@ -30,20 +32,28 @@ import { webFromPackage } from "./from-package";
 import type { Check } from "./kit";
 
 const wanted = process.argv.slice(2);
+const isInside = Boolean(process.env.READER_E2E_INSIDE);
+const isPacked = Boolean(process.env.READER_E2E_PACKAGE);
 const checks = [
 	// The longest first, so none is left running alone at the end.
 	...readListen,
 	...sessions,
 	...reading,
 	...insideAnApp,
+	...insideAPage,
 	...badBooks,
 	...library,
 	...listening,
 	...statistics,
-	...syncing,
-].filter(
-	({ name }) => !wanted.length || wanted.some((word) => name.includes(word)),
-);
+	...syncing.map((check) => ({ ...check, ownWeb: true })),
+]
+	.filter(
+		({ ownWeb, sameVersions }) =>
+			!(isInside && ownWeb) && !(isPacked && sameVersions),
+	)
+	.filter(
+		({ name }) => !wanted.length || wanted.some((word) => name.includes(word)),
+	);
 const jobs =
 	Number(process.env.READER_E2E_JOBS) || Math.min(4, availableParallelism());
 const pictures = process.env.READER_E2E_PICTURES;
@@ -56,7 +66,7 @@ const folder = mkdtempSync(join(tmpdir(), "reader-e2e-"));
 const site = (source: string, config: string, name: string) =>
 	build({
 		configFile: join(source, config),
-		root: name === "web" ? source : undefined,
+		root: name === "pages" ? undefined : source,
 		logLevel: "error",
 		build: { outDir: join(folder, name), emptyOutDir: true },
 	});
@@ -109,31 +119,53 @@ const report = (name: string, startedAt: number, error?: unknown) => {
 const servers: ReturnType<typeof serve>[] = [];
 const browsers: Browser[] = [];
 try {
-	const source = process.env.READER_E2E_PACKAGE
+	const source = isPacked
 		? await webFromPackage(folder)
 		: resolve(import.meta.dirname, "..");
+	const copy = (from: string, name: string) =>
+		cpSync(from, join(folder, name), { recursive: true });
+	copy(join(import.meta.dirname, "somebody"), "somebody");
 	await Promise.all([
 		site(source, "vite.config.ts", "web"),
 		site(source, "e2e/vite.config.ts", "pages"),
+		// The package brings it built.
+		isPacked
+			? copy(
+					join(source, "../../node_modules/nanahoshi-reader-app/app"),
+					"somebody/reader",
+				)
+			: site(source, "vite.app.config.ts", "somebody/reader"),
 	]);
-	if (!wanted.length) {
-		for (const [name, check] of [
-			["build: a module that is off is not downloaded", modulesApart],
-			["build: whoever made a part of it is credited", allCredited],
-		] as const) {
-			const startedAt = performance.now();
-			const error = await check(join(folder, "web")).then(
-				() => undefined,
-				(reason) => reason,
-			);
-			report(name, startedAt, error);
-		}
+	for (const [name, check, built] of [
+		["build: a module that is off is not downloaded", modulesApart, "web"],
+		["build: whoever made a part of it is credited", allCredited, "web"],
+		[
+			"build: nor is it inside a page of somebody else's",
+			modulesApartInside,
+			"somebody/reader",
+		],
+		[
+			"build: whoever made a part of that is credited too",
+			allCreditedInside,
+			"somebody/reader",
+		],
+	] as const) {
+		if (wanted.length && !wanted.some((word) => name.includes(word))) continue;
+		const startedAt = performance.now();
+		const error = await check(join(folder, built)).then(
+			() => undefined,
+			(reason) => reason,
+		);
+		report(name, startedAt, error);
 	}
-	servers.push(serve("web"), serve("pages"));
-	const [web, pages] = servers.map(({ port }) => `http://127.0.0.1:${port}`);
+	servers.push(serve("web"), serve("pages"), serve("somebody"));
+	const [own, pages, somebody] = servers.map(
+		({ port }) => `http://127.0.0.1:${port}`,
+	);
+	const web = isInside ? somebody : own;
 
 	const run = async (check: Check, browser: Browser) => {
-		if (!web || !pages) return;
+		if (!web || !pages || !somebody) return;
 		const startedAt = performance.now();
 		const context = await browser.newContext({
 			locale: "en-US",
@@ -159,7 +191,15 @@ try {
 		};
 		let error: unknown;
 		try {
-			await check.run({ browser, context, page, web, pages, picture });
+			await check.run({
+				browser,
+				context,
+				page,
+				web,
+				pages,
+				somebody,
+				picture,
+			});
 			if (crashes.length)
 				error = new Error(`The page broke: ${crashes.join(" | ")}`);
 		} catch (reason) {
