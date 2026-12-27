@@ -1,4 +1,4 @@
-import { comic, illustrated, novel, paper } from "../books";
+import { annotated, comic, illustrated, novel, paper } from "../books";
 import {
 	assert,
 	assertNear,
@@ -280,6 +280,56 @@ export const reading: Check[] = [
 					({ current }) => current < target.start,
 					`${flow}: the first chapter did not lead back`,
 				);
+			}
+		},
+	},
+	{
+		name: "text: the first line keeps its furigana after a jump",
+		async run(kit) {
+			const { page, picture } = kit;
+			await openFile(kit, annotated);
+			await setFlow(page, "Continuous");
+			for (const orientation of ["Vertical", "Horizontal"] as const) {
+				await scrollTo(page, 0.4);
+				// The place is found again by its letter, as in any jump.
+				await setOrientation(page, orientation);
+				await closeSettings(page);
+				await hideMenu(page);
+				await picture(`first-line-${orientation}`);
+				const [first] = await page.evaluate((isVertical) => {
+					const text = getComputedStyle(
+						document.querySelector("[data-reader-renderer]") as Element,
+					);
+					const margin =
+						Number.parseFloat(
+							isVertical ? text.paddingRight : text.paddingTop,
+						) || 0;
+					return [...document.querySelectorAll("[data-reader-renderer] ruby")]
+						.map((ruby) => {
+							const letters = document.createRange();
+							letters.selectNode(ruby.firstChild as Node);
+							const base = letters.getBoundingClientRect();
+							const box = (
+								ruby.querySelector("rt") as Element
+							).getBoundingClientRect();
+							const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+							return {
+								gone: isVertical
+									? innerWidth - margin - base.right
+									: base.top - margin,
+								isCovered: !document
+									.elementFromPoint(x, y)
+									?.closest("[data-reader-renderer]"),
+							};
+						})
+						.filter(({ gone }) => gone > -12)
+						.sort((a, b) => a.gone - b.gone);
+				}, orientation === "Vertical");
+				assert(
+					first && first.gone < 12,
+					`${orientation}: no line at the edge, ${first?.gone}`,
+				);
+				assert(!first.isCovered, `${orientation}: its furigana is covered`);
 			}
 		},
 	},
