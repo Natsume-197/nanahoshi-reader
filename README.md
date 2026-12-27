@@ -212,6 +212,11 @@ with `{ type: "reader:colors", known: true }`, and gives their numbers in `known
 `marks`. With `readings` next to the `words`, how each one is usually read there, in kana, the
 furigana that says something else stays, as in 今日《こんにち》.
 
+When something is missing before it can colour them, such as an account, it says
+`{ type: "reader:colors-need", text }` instead. The settings show that text where the colours
+would be, and when it is pressed the dictionary gets `{ type: "reader:colors-need" }`. As soon
+as it can, it says `reader:colors`.
+
 And it can have **settings of its own** in its section. It lists them all, each time that one
 changes, in `{ type: "reader:settings", settings: [{ id, name, about, value, choices }] }`:
 `about` is what it goes with, a tapped `"word"` or the `"colors"`, and without `choices`,

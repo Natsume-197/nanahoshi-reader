@@ -51,6 +51,8 @@ function useWords(
 	/** Whoever reads decides it, the first time that the dictionary offers it. */
 	const [colored, setColored] = useState(() => localStorage.getItem(COLORS));
 	const [offered, setOffered] = useState(false);
+	/** What to do before there can be any, in the words of the dictionary. */
+	const [need, setNeed] = useState<string>();
 	const [meanings, setMeanings] = useState<Meaning[]>([]);
 	const [hidden, setHidden] = useState(readHidden);
 	const [style, setStyle] = useState(readStyle);
@@ -187,8 +189,13 @@ function useWords(
 				mark(asked.current?.sentence.range(start, end));
 		} else if (message?.type === "reader:colors") {
 			setOffered(true);
+			setNeed(undefined);
 			setSaysKnown(message.known === true);
 			colors.again();
+		} else if (message?.type === "reader:colors-need") {
+			if (typeof message.text !== "string") return;
+			setOffered(false);
+			setNeed(message.text);
 		} else if (message?.type === "reader:words")
 			colors.words(message.id, message.words, message.readings);
 		else if (message?.type === "reader:settings")
@@ -226,8 +233,19 @@ function useWords(
 				setOn(next);
 				close();
 			}}
+			need={
+				need ? (
+					<button
+						type="button"
+						onClick={() => tell({ type: "reader:colors-need" })}
+						className="cursor-pointer rounded-sm text-left text-sm underline underline-offset-4 opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2"
+					>
+						{need}
+					</button>
+				) : undefined
+			}
 			colors={
-				offered || colored
+				!need && (offered || colored)
 					? {
 							on: colored === "on",
 							onToggle: chooseColors,
@@ -240,7 +258,7 @@ function useWords(
 					: undefined
 			}
 			furigana={
-				(saysKnown || furigana) && !settings.hideFurigana
+				!need && (saysKnown || furigana) && !settings.hideFurigana
 					? { on: hides, onToggle: hideFurigana }
 					: undefined
 			}

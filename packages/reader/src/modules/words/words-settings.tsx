@@ -30,6 +30,7 @@ export function WordsSettings({
 	theme,
 	on,
 	onToggle,
+	need,
 	colors,
 	furigana,
 	own,
@@ -39,6 +40,8 @@ export function WordsSettings({
 	/** Whether a tapped word is looked up. */
 	on: boolean;
 	onToggle(on: boolean): void;
+	/** In place of the colours, what is missing for them. */
+	need?: ReactNode;
 	/** Without it, the dictionary has none. */
 	colors?: {
 		on: boolean;
@@ -87,10 +90,18 @@ export function WordsSettings({
 		</>
 	);
 	// One group alone needs no heading: the section is called like the dictionary.
-	if (!colors && !furigana) return touching;
+	if (!colors && !furigana && !need) return touching;
 	return (
 		<div className="flex min-w-0 flex-col gap-8">
 			<Group title={m["words.touching"]()}>{touching}</Group>
+			{need && (
+				<Group title={m["words.colors_heading"]()}>
+					<div className="flex flex-col items-start gap-1">
+						<span className="font-medium text-sm">{m["words.colors"]()}</span>
+						{need}
+					</div>
+				</Group>
+			)}
 			{colors && (
 				<Group title={m["words.colors_heading"]()}>
 					{toggle(m["words.colors"](), colors.on, colors.onToggle)}
