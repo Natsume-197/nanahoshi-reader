@@ -16,6 +16,7 @@ export function epubBook({
 	chapters,
 	images = {},
 	cover,
+	style,
 }: {
 	title: string;
 	language?: string;
@@ -23,6 +24,8 @@ export function epubBook({
 	/** PNG files by name; a chapter shows them as `images/<name>`. */
 	images?: Record<string, Uint8Array>;
 	cover?: Uint8Array;
+	/** The style sheet of every chapter. */
+	style?: string;
 }): Uint8Array<ArrayBuffer> {
 	const pages = chapters.map((chapter, index) => ({
 		id: `chapter-${index + 1}`,
@@ -55,6 +58,7 @@ export function epubBook({
 					`<item id="image-${index}" href="images/${name}" media-type="image/png"${name === "cover.png" ? ' properties="cover-image"' : ""}/>`,
 			)
 			.join("\n\t\t")}
+		${style === undefined ? "" : '<item id="style" href="style.css" media-type="text/css"/>'}
 	</manifest>
 	<spine>${pages.map(({ id }) => `<itemref idref="${id}"/>`).join("")}</spine>
 </package>`),
@@ -68,6 +72,7 @@ export function epubBook({
 		);
 	for (const [name, data] of Object.entries(pictures))
 		files[`OEBPS/images/${name}`] = data;
+	if (style !== undefined) files["OEBPS/style.css"] = strToU8(style);
 	return zipSync(files) as Uint8Array<ArrayBuffer>;
 }
 

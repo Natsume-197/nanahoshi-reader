@@ -16,6 +16,8 @@ export interface Kit {
 export interface Check {
 	name: string;
 	run(kit: Kit): Promise<void>;
+	/** It tries things that the policy of the web forbids. */
+	forbidden?: boolean;
 	/** How its browser looks; a desktop in English by default. */
 	device?: Parameters<Browser["newContext"]>[0];
 }

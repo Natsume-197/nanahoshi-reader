@@ -38,6 +38,49 @@ function dropPdfiumDefaultWasm(): Plugin {
 	};
 }
 
+// A book that got past the cleaning finds the page closed. Written in the page
+// itself, so that it goes with it to whatever server has it.
+function pagePolicy(): Plugin {
+	let dictionary = "";
+	return {
+		name: "page-policy",
+		apply: "build",
+		configResolved({ env }) {
+			const page: string = env.VITE_DICTIONARY ?? "";
+			const [origin = "'self'"] =
+				page.replace("{language}", "*").match(/^https?:\/\/[^/]+/) ?? [];
+			if (page) dictionary = ` ${origin}`;
+		},
+		// The pages of the checks have none: there the cleaning is alone.
+		transformIndexHtml: (_, { path }) =>
+			path === "/index.html"
+				? [
+						{
+							tag: "meta",
+							injectTo: "head-prepend",
+							attrs: {
+								"http-equiv": "Content-Security-Policy",
+								content: [
+									"default-src 'self'",
+									"script-src 'self' 'wasm-unsafe-eval'",
+									"worker-src 'self' blob:",
+									// The style of each word is in the text of the book.
+									"style-src 'self' 'unsafe-inline'",
+									"img-src 'self' blob: data:",
+									"media-src 'self' blob:",
+									// A PDF is printed from a frame.
+									`frame-src blob:${dictionary}`,
+									"object-src 'none'",
+									"base-uri 'none'",
+									"form-action 'none'",
+								].join("; "),
+							},
+						},
+					]
+				: [],
+	};
+}
+
 // Tells the service worker what the build is made of, to keep it on the device.
 function offline(): Plugin {
 	return {
@@ -80,6 +123,7 @@ export default defineConfig({
 		dropPdfiumDefaultWasm(),
 		tailwindcss(),
 		viteReact(),
+		pagePolicy(),
 		offline(),
 		licenses({
 			own: {

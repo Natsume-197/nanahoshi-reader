@@ -393,6 +393,26 @@ export const reading: Check[] = [
 		},
 	},
 	{
+		name: "pdf: printing hands it to the browser",
+		// Playwright cannot block them in the frame of a document.
+		device: { serviceWorkers: "allow" },
+		async run(kit) {
+			const { page } = kit;
+			await page.addInitScript(() => {
+				window.print = () => window.top?.postMessage("printed");
+				addEventListener("message", ({ data }) => {
+					if (data === "printed") document.body.dataset.printed = "";
+				});
+			});
+			await openFile(kit, paper, "pdf");
+			await page.getByLabel("PDF document viewport").waitFor();
+			await showMenu(page);
+			await page.getByRole("button", { name: "More actions" }).click();
+			await page.getByRole("button", { name: "Print" }).click();
+			await page.locator("body[data-printed]").waitFor();
+		},
+	},
+	{
 		name: "pdf: zoom, hand, layouts, pages and search",
 		async run(kit) {
 			const { page } = kit;

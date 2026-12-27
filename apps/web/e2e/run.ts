@@ -16,6 +16,7 @@ import { type Browser, chromium } from "playwright-core";
 import { build } from "vite";
 import { comic, novel, paper } from "./books";
 import { allCredited } from "./checks/all-credited";
+import { badBooks } from "./checks/bad-books";
 import { insideAnApp } from "./checks/inside-an-app";
 import { library } from "./checks/library";
 import { listening } from "./checks/listening";
@@ -35,6 +36,7 @@ const checks = [
 	...sessions,
 	...reading,
 	...insideAnApp,
+	...badBooks,
 	...library,
 	...listening,
 	...statistics,
@@ -142,6 +144,12 @@ try {
 		});
 		const crashes: string[] = [];
 		context.on("weberror", (error) => crashes.push(error.error().message));
+		// Nor may the web need what its own policy forbids.
+		context.on("console", (message) => {
+			const text = message.text();
+			if (!check.forbidden && text.includes("Content Security Policy"))
+				crashes.push(text);
+		});
 		const page = await context.newPage();
 		page.setDefaultTimeout(10_000);
 		const picture = async (name: string) => {

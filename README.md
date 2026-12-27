@@ -151,6 +151,15 @@ of the books that are opened.
 files on its disk with `nanahoshi-reader/parser/node`: that one also needs
 `node-stream-zip` and `@napi-rs/canvas`.
 
+### Books from anywhere
+
+A book is a file from a stranger. The reader takes out of it whatever would run, ask
+somebody for something or send what is typed, and keeps its styles to itself. A page with a
+`Content-Security-Policy` has a second lock: `script-src` needs `'wasm-unsafe-eval'` and
+`worker-src` needs `blob:` for PDFs, `frame-src` needs `blob:` to print them, `style-src`
+needs `'unsafe-inline'`, `img-src` needs `blob:` and `data:`, and `media-src` needs `blob:`.
+[`vite.config.ts`](apps/web/vite.config.ts) has the one of this repo's own web.
+
 ### Colours
 
 [`styles.css`](apps/web/src/styles.css) is a complete example. An app with a colour of its own
