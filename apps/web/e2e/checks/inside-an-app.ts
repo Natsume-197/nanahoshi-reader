@@ -408,6 +408,62 @@ export const insideAnApp: Check[] = [
 		}),
 	),
 	{
+		name: "app: a tapped word is marked whole, never its letter first",
+		async run(kit) {
+			const { page } = kit;
+			await openApp(kit, { id: "whole", card: "slow" });
+			await setFlow(page, "Pages");
+			await closeSettings(page);
+			await page.evaluate(() => {
+				const set = CSS.highlights.set.bind(CSS.highlights);
+				const seen: string[] = [];
+				Object.assign(window, { seen });
+				CSS.highlights.set = (name, highlight) => {
+					if (name === "reader-word") seen.push([...highlight].join());
+					return set(name, highlight);
+				};
+			});
+			const seen = () =>
+				page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+			const target = await character(page, false);
+			assert(target, "There is no character to tap");
+			await page.mouse.click(target.x, target.y);
+			const marks = await eventually(
+				seen,
+				({ length }) => length > 0,
+				"The word was not marked",
+			);
+			assert(marks.join("|").length === 2, `It marked ${marks.join(" and ")}`);
+			await page.keyboard.press("Escape");
+
+			// With its colours, the word is known before anybody asks.
+			await page.getByRole("button", { name: "Colour them" }).click();
+			await eventually(
+				() => colours(page),
+				({ fresh, missing }) => fresh !== "" && missing === 0,
+				"Not every word on screen has its colour",
+			);
+			const place = await page.evaluate(() => {
+				for (const {
+					startContainer,
+					startOffset,
+					endOffset,
+				} of CSS.highlights.get("reader-mark-0") ?? []) {
+					const range = document.createRange();
+					range.setStart(startContainer, startOffset);
+					range.setEnd(startContainer, endOffset);
+					const { x, y, width, height } = range.getBoundingClientRect();
+					if (width && x > 0 && x < innerWidth && y > 0 && y < innerHeight)
+						return { x: x + width / 2, y: y + height / 2 };
+				}
+			});
+			assert(place, "There is no coloured word on screen");
+			await page.mouse.click(place.x, place.y);
+			await page.waitForTimeout(100);
+			assert((await seen()).length === 2, "It waited to mark a known word");
+		},
+	},
+	{
 		name: "app: a dictionary of the app shows its own card next to the word",
 		device: { viewport: { width: 390, height: 844 }, hasTouch: true },
 		async run(kit) {

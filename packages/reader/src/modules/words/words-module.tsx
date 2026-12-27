@@ -274,7 +274,9 @@ function useWords(
 				return openWhenPressed.current;
 			}
 			asked.current = { id: ++questions.current, sentence };
-			mark(sentence.range(sentence.offset, sentence.offset + 1));
+			// Whole or not at all: the letter first and then its word is a flicker.
+			const word = colors.wordAt(sentence.text, sentence.offset);
+			mark(word && sentence.range(...word));
 			setPlace(awayFrom(x, y));
 			if (address && !loaded) ready.current = false;
 			setTapped(true);

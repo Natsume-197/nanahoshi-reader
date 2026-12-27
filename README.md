@@ -190,9 +190,10 @@ one of two:
 Both say the same things. The dictionary gets every tapped word as
 `{ type: "reader:sentence", id, sentence, offset, background }`, the last one being the colour
 around it; a card of your own also gets `range(start, end)`, where those letters are on the
-page. It may answer `{ type: "reader:word", id, start, end }`, to mark the whole word in the
-book. `{ type: "reader:close" }` goes both ways: the card was closed, or the word is no longer
-on the page.
+page. It may answer `{ type: "reader:word", id, start, end }`, to mark the word in the
+book: until then nothing is marked, unless its colours already said which word it is.
+`{ type: "reader:close" }` goes both ways: the card was closed, or the word is no longer on
+the page.
 
 It can also colour the words of the book, such as the ones somebody does not know:
 

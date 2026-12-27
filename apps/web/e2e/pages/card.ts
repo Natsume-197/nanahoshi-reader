@@ -86,7 +86,17 @@ export const card: OwnDictionary = (tell) => {
 				paint();
 			} else if (message.type === "reader:sentence") {
 				const { id, sentence, offset, range, background } = message;
-				tell({ type: "reader:word", id, start: offset, end: offset + 1 });
+				// The word is two letters long, and may take its time.
+				const isSlow = new URLSearchParams(location.search).get("card");
+				const answer = () =>
+					tell({
+						type: "reader:word",
+						id,
+						start: offset,
+						end: offset + (isSlow ? 2 : 1),
+					});
+				if (isSlow) setTimeout(answer, 400);
+				else answer();
 				const word = range?.(offset, offset + 1)?.getBoundingClientRect();
 				if (!word) return;
 				box.textContent = `${sentence}|${sentence[offset]}`;
