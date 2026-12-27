@@ -252,12 +252,17 @@ export function wordColors(
 		if (!page || !wanted) return;
 		const { style: chosen } = wanted;
 		const ink = getComputedStyle(page.root).color;
+		const look = (color: string, second?: string) => ({
+			// Chrome does not draw the line in vertical text: the letters say it too.
+			...(isVertical(page?.root) && lookOf(color, "text", second)),
+			...lookOf(color, chosen, second),
+		});
 		style ??= document.head.appendChild(document.createElement("style"));
 		style.textContent = ownStyles(
 			marks
 				.flatMap(({ color }, index) => [
-					ruleOf(`${NAME}-${index}`, lookOf(color, chosen)),
-					ruleOf(`${NAME}-${index}-next`, lookOf(color, chosen, ink)),
+					ruleOf(`${NAME}-${index}`, look(color)),
+					ruleOf(`${NAME}-${index}-next`, look(color, ink)),
 				])
 				.join("\n"),
 		);
@@ -372,6 +377,9 @@ export function lookOf(
 	return { color, backgroundColor: mix(ink ? 26 : 14, "transparent") };
 }
 
+const isVertical = (root?: Element) =>
+	!!root && getComputedStyle(root).writingMode.startsWith("vertical");
+
 const ruleOf = (name: string, look: CSSProperties) =>
 	`::highlight(${name}) { ${Object.entries(look)
 		.map(
@@ -401,7 +409,7 @@ function pieceOf(sentences: Iterable<readonly [number, string]>) {
 function nearby(root: Element, sentences: Sentence[]) {
 	if (root.getAttribute("data-reader-renderer") !== "text-scroll")
 		return sentences;
-	const vertical = getComputedStyle(root).writingMode.startsWith("vertical");
+	const vertical = isVertical(root);
 	/** How many screens after this one a sentence is; less than 0, before. */
 	const screens = ({ text, range }: Sentence) => {
 		const box = range(0, text.length)?.getBoundingClientRect();

@@ -266,6 +266,20 @@ export const insideAnApp: Check[] = [
 					await scrollTo(page, 0.3);
 					await painted();
 					await kit.picture("colours-vertical");
+					// Chrome draws no line there, so the letters have to be seen.
+					const panel = await openSettings(page, "Dictionary");
+					await panel.getByRole("button", { name: "Underline" }).click();
+					const color = await page.evaluate(
+						() =>
+							getComputedStyle(
+								document.querySelector("[data-reader-renderer]") as Element,
+								"::highlight(reader-mark-0)",
+							).color,
+					);
+					assert(color === "rgb(94, 234, 212)", `Underlined: ${color}`);
+					await kit.picture("underline-vertical");
+					await panel.getByRole("button", { name: "Background" }).click();
+					await closeSettings(page);
 				}
 
 				// The dictionary changes its mind: a word was learnt.
