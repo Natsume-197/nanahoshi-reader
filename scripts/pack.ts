@@ -1,10 +1,14 @@
 /**
- * Leaves in dist/npm what is published: the packages of this repository as one,
- * `nanahoshi-reader`, with the version it is told.
+ * Leaves what is published, with the version it is told:
  *
  *   bun run pack 1.2.0
  *
- * The files keep their places, so the paths in the styles go on being true. Each
+ * - dist/npm: `nanahoshi-reader`, the packages of this repository as one, for an
+ *   app made with the same tools.
+ * - dist/npm-app: `nanahoshi-reader-app`, the whole web already built, for any
+ *   page. It needs nothing else.
+ *
+ * In the first one the files keep their places, so the paths in the styles go on being true. Each
  * one is reached from what an app can import; the rest is left out.
  */
 import {
@@ -32,6 +36,7 @@ const PEERS: Record<string, string> = {
 
 const root = resolve(import.meta.dirname, "..");
 const out = join(root, "dist/npm");
+const outApp = join(root, "dist/npm-app");
 /** The name of a release, "v1.2.0", is as good. */
 const version = (process.argv[2] ?? "0.0.0").replace(/^v/, "");
 if (!/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version))
@@ -56,9 +61,15 @@ const honomiyaFolder = realpathSync(
 );
 const honomiya = manifest(honomiyaFolder);
 
-rmSync(out, { recursive: true, force: true });
+for (const folder of [out, outApp])
+	rmSync(folder, { recursive: true, force: true });
 await $`bun run generate`.cwd(root).quiet();
-await $`bunx tsc -p tsconfig.pack.json`.cwd(root);
+await Promise.all([
+	$`bunx tsc -p tsconfig.pack.json`.cwd(root),
+	$`bunx vite build --config vite.app.config.ts --outDir ${join(outApp, "app")} --logLevel error`.cwd(
+		join(root, "apps/web"),
+	),
+]);
 for (const file of new Bun.Glob("*/src/**/*.css").scanSync(
 	join(root, "packages"),
 ))
@@ -83,15 +94,32 @@ const entries: Record<string, string> = {
 
 function entriesOf(part: keyof typeof parts, prefix: string) {
 	return Object.fromEntries(
-		Object.entries(parts[part].exports).map(([name, file]) => [
-			`.${prefix}${name.slice(1)}`,
-			join(part, builtName(String(file))),
-		]),
+		Object.entries(parts[part].exports)
+			// The other package.
+			.filter(([name]) => name !== "./app")
+			.map(([name, file]) => [
+				`.${prefix}${name.slice(1)}`,
+				join(part, builtName(String(file))),
+			]),
 	);
 }
 function builtName(file: string) {
 	return file.replace(/\.tsx?$/, ".js");
 }
+
+/** The types of the built web, with no other package behind them. */
+mkdirSync(join(outApp, "types"));
+for (const [from, to] of [
+	["reader/app/index.d.ts", "index.d.ts"],
+	["reader/src/modules/words/messages.d.ts", "messages.d.ts"],
+] as const)
+	writeFileSync(
+		join(outApp, "types", to),
+		readFileSync(join(out, from), "utf8").replaceAll(
+			"../src/modules/words/messages",
+			"./messages.js",
+		),
+	);
 
 /** Of the packages of others, the ones that are really imported. */
 const imported = new Set<string>();
@@ -199,44 +227,54 @@ const rangeOf = (name: string) => {
 const ranges = (names: string[]) =>
 	Object.fromEntries(names.map((name) => [name, rangeOf(name)]));
 
-mkdirSync(out, { recursive: true });
-writeFileSync(
-	join(out, "package.json"),
-	`${JSON.stringify(
-		{
-			name: NAME,
-			version,
-			description:
-				"A book reader for the web: EPUB, MOBI, FB2, PDF, comics and audiobooks",
-			license: "AGPL-3.0-only",
-			repository: {
-				type: "git",
-				url: "git+https://github.com/Natsume-197/nanahoshi-reader.git",
-			},
-			keywords: ["reader", "ebook", "epub", "pdf", "cbz", "audiobook", "react"],
-			type: "module",
-			// An app that only takes a button must not carry the whole reader.
-			sideEffects: ["**/*.css", "**/*.worker.js"],
-			exports: Object.fromEntries(
-				Object.entries(entries).map(([name, file]) => [
-					name,
-					file.endsWith(".js")
-						? { types: `./${typesOf(file)}`, default: `./${file}` }
-						: `./${file}`,
-				]),
-			),
-			dependencies: ranges(
-				needed.filter((name) => !(name in PEERS) && !OPTIONAL.includes(name)),
-			),
-			peerDependencies: { ...PEERS, ...ranges(OPTIONAL) },
-			peerDependenciesMeta: Object.fromEntries(
-				OPTIONAL.map((name) => [name, { optional: true }]),
-			),
+function writePackage(folder: string, name: string, own: object) {
+	const whole = {
+		name,
+		version,
+		description: "",
+		license: "AGPL-3.0-only",
+		repository: {
+			type: "git",
+			url: "git+https://github.com/Natsume-197/nanahoshi-reader.git",
 		},
-		null,
-		"\t",
-	)}\n`,
-);
-for (const name of ["README.md", "LICENSE", "LICENSE-EXCEPTION.md"])
-	cpSync(join(root, name), join(out, name));
+		keywords: ["reader", "ebook", "epub", "pdf", "cbz", "audiobook"],
+		type: "module",
+		...own,
+	};
+	const text = JSON.stringify(whole, null, "\t");
+	writeFileSync(join(folder, "package.json"), `${text}\n`);
+	for (const file of ["README.md", "LICENSE", "LICENSE-EXCEPTION.md"])
+		cpSync(join(root, file), join(folder, file));
+}
+writePackage(out, NAME, {
+	description:
+		"A book reader for the web: EPUB, MOBI, FB2, PDF, comics and audiobooks",
+	keywords: ["reader", "ebook", "epub", "pdf", "cbz", "audiobook", "react"],
+	// An app that only takes a button must not carry the whole reader.
+	sideEffects: ["**/*.css", "**/*.worker.js"],
+	exports: Object.fromEntries(
+		Object.entries(entries).map(([name, file]) => [
+			name,
+			file.endsWith(".js")
+				? { types: `./${typesOf(file)}`, default: `./${file}` }
+				: `./${file}`,
+		]),
+	),
+	dependencies: ranges(
+		needed.filter((name) => !(name in PEERS) && !OPTIONAL.includes(name)),
+	),
+	peerDependencies: { ...PEERS, ...ranges(OPTIONAL) },
+	peerDependenciesMeta: Object.fromEntries(
+		OPTIONAL.map((name) => [name, { optional: true }]),
+	),
+});
+writePackage(outApp, `${NAME}-app`, {
+	description:
+		"The whole of Nanahoshi Reader, already built, for any page: a shelf, books and audiobooks",
+	exports: {
+		".": { types: "./types/index.d.ts", default: "./app/app.js" },
+		"./package.json": "./package.json",
+	},
+});
 console.log(`${NAME} ${version}: ${reached.size} files, in dist/npm`);
+console.log(`${NAME}-app ${version}: in dist/npm-app`);

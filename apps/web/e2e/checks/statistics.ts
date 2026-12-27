@@ -308,6 +308,7 @@ export const statistics: Check[] = [
 	},
 	{
 		name: "statistics: reading counts without a connection",
+		ownWeb: true,
 		device: { ...phone, serviceWorkers: "allow" },
 		async run(kit) {
 			const { page, context } = kit;

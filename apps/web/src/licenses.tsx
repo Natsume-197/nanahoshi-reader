@@ -7,8 +7,8 @@ import { text } from "./messages";
 import { SOURCE } from "./source";
 
 /** Whose work this is, under what conditions, and where its code is. */
-export default function Licenses({ go }: { go: Go }) {
-	const [all] = useState(load);
+export default function Licenses({ go, list }: { go: Go; list: string }) {
+	const [all] = useState(() => load(list));
 	return (
 		<InnerPage go={go}>
 			<div className="max-w-3xl">
@@ -38,9 +38,9 @@ export default function Licenses({ go }: { go: Go }) {
 }
 
 /** The build makes it: see `licenses` in vite.config.ts. */
-async function load(): Promise<License[] | undefined> {
+async function load(list: string): Promise<License[] | undefined> {
 	try {
-		return await (await fetch("/licenses.json")).json();
+		return await (await fetch(list)).json();
 	} catch (error) {
 		console.error(error);
 		return undefined;

@@ -1,3 +1,4 @@
+import type { ReaderAppOptions, ReaderStep } from "@nanahoshi/reader/app";
 import { bookOfAudiobook } from "@nanahoshi/reader/modules/library";
 import type { StatsView } from "@nanahoshi/reader/modules/statistics";
 import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
@@ -16,7 +17,9 @@ export interface Address {
 	licenses: boolean;
 }
 
-export const SHELF = "./";
+type Navigate = NonNullable<ReaderAppOptions["navigate"]>;
+
+export const SHELF = "?";
 export const STATISTICS = "?statistics";
 export const LICENSES = "?licenses";
 const LISTENING = "listening";
@@ -44,11 +47,31 @@ function readAddress(): Address {
 
 /** How many steps back the shelf is; 0 when it was never visited. */
 const stepsFromShelf = () => Number(window.history.state?.fromShelf ?? 0);
+const step = (fromShelf: number): ReaderStep["state"] =>
+	fromShelf ? { fromShelf } : null;
+
+const plain: Navigate = (search, { state, replace }) => {
+	const address = search || window.location.pathname;
+	if (replace) window.history.replaceState(state, "", address);
+	else window.history.pushState(state, "", address);
+};
+let navigate = plain;
+
+/** The way of a page whose addresses belong to a router. */
+export const bindNavigation = (own: Navigate | undefined) => {
+	navigate = own ?? plain;
+};
 
 export function useAddress() {
 	const [address, setAddress] = useState(readAddress);
 	const update = () => setAddress(readAddress());
 	useWindowEvent("popstate", update);
+	const move = (...where: Parameters<Navigate>) => {
+		const moving = navigate(...where);
+		update();
+		// A router takes its time.
+		if (moving instanceof Promise) void moving.then(update);
+	};
 
 	return {
 		address,
@@ -57,22 +80,21 @@ export function useAddress() {
 			const steps = stepsFromShelf();
 			if (search) {
 				const onShelf = !window.location.search;
-				const state =
-					steps || onShelf ? { fromShelf: onShelf ? 1 : steps + 1 } : null;
-				window.history.pushState(state, "", search);
-				update();
+				move(search, {
+					state: step(onShelf ? 1 : steps && steps + 1),
+					replace: false,
+				});
 			} else if (steps) {
 				// Back to the entry of the shelf, not a second one after the book.
 				window.history.go(-steps);
 			} else {
-				window.history.replaceState(null, "", window.location.pathname);
-				update();
+				move("", { state: null, replace: true });
 			}
 		},
 		/** The same place, with something else in it. */
 		replace(href: string) {
-			window.history.replaceState(window.history.state, "", href);
-			update();
+			const { search } = new URL(href, window.location.href);
+			move(search, { state: step(stepsFromShelf()), replace: true });
 		},
 	};
 }
@@ -88,10 +110,16 @@ export function BackCloses({ onDismiss }: { onDismiss: () => void }) {
 	});
 	useMountEffect(() => {
 		const steps = stepsFromShelf();
-		const state = steps ? { fromShelf: steps + 1 } : null;
-		window.history.pushState(state, "");
+		const moving = navigate(window.location.search, {
+			state: step(steps && steps + 1),
+			replace: false,
+		});
 		return () => {
-			if (!left.current) window.history.back();
+			if (left.current) return;
+			// Before it has arrived, it would leave another page.
+			if (moving instanceof Promise)
+				void moving.then(() => window.history.back());
+			else window.history.back();
 		};
 	});
 	return null;

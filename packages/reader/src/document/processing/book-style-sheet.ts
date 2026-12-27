@@ -1,4 +1,5 @@
 import { readStyleRules, type StyleDeclaration } from "./css-rules";
+import { loadsOutside } from "./outside";
 
 /** What the reader decides for every book, whatever each one says. */
 const DECIDED_BY_THE_READER = /(line-height|text-indent|writing-mode)$/;
@@ -35,7 +36,8 @@ export function bookStyleSheet(css: string, scope: string): string {
 
 function adapt(declarations: StyleDeclaration[]): StyleDeclaration[] {
 	const kept = declarations.filter(
-		({ property }) => !DECIDED_BY_THE_READER.test(property),
+		({ property, value }) =>
+			!DECIDED_BY_THE_READER.test(property) && !loadsOutside(value),
 	);
 	const breaksLines = kept.some(({ property }) => property === "line-break");
 	// They go last, so what the book says of the same thing does not win.

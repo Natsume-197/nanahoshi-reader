@@ -3,6 +3,7 @@
 	"include": [
 		"packages/reader/src",
 		"packages/reader/licenses",
+		"packages/reader/app",
 		"packages/parser/src",
 		"packages/sessions/src",
 		"packages/ui/src"

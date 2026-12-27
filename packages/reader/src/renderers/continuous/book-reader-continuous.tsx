@@ -892,6 +892,12 @@ export function BookReaderContinuous({
 		textMarginMode,
 	});
 
+	// A jump leaves the first line against this bar, with its furigana over the
+	// edge. It ends in the space before the line, short of the previous one.
+	const furiganaRoom =
+		Math.min(0.4, Math.max(0, (lineHeight - 1) / 2)) * fontSize;
+	const firstMargin = Math.max(0, firstDimensionMargin - furiganaRoom);
+
 	const marginBarBase: CSSProperties = {
 		position: "fixed",
 		zIndex: 5,
@@ -916,14 +922,14 @@ export function BookReaderContinuous({
 							...marginBarBase,
 							...(verticalMode
 								? { top: 0, bottom: 0, left: 0, width: firstDimensionMargin }
-								: { left: 0, right: 0, top: 0, height: firstDimensionMargin }),
+								: { left: 0, right: 0, top: 0, height: firstMargin }),
 						}}
 					/>
 					<div
 						style={{
 							...marginBarBase,
 							...(verticalMode
-								? { top: 0, bottom: 0, right: 0, width: firstDimensionMargin }
+								? { top: 0, bottom: 0, right: 0, width: firstMargin }
 								: {
 										left: 0,
 										right: 0,

@@ -1,4 +1,5 @@
 import { useDocumentEvent } from "@nanahoshi/ui/hooks/use-document-event";
+import { portalRoot } from "@nanahoshi/ui/lib/page-around";
 import { ArrowUUpLeft, BookmarkSimple } from "@phosphor-icons/react";
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -48,7 +49,7 @@ export function ReaderReadingPoint({
 		(marker: HTMLSpanElement | null) => {
 			markerRef.current = marker;
 			if (!marker) return;
-			const surface = document.querySelector("main");
+			const surface = document.querySelector("main.reader-route-content");
 			if (!surface) return;
 			let root: Element | null = null;
 			let range: Range | undefined;
@@ -158,7 +159,7 @@ export function ReaderReadingPoint({
 				>
 					<BookmarkSimple weight="fill" size={22} />
 				</span>,
-				document.body,
+				portalRoot(),
 			)}
 			{toolbar &&
 				createPortal(

@@ -1,6 +1,7 @@
 import "@nanahoshi/test-utils/setup-dom";
 
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import type { ComponentProps } from "react";
 import type { ReaderPresentation } from "../../presentation/reader-presentation";
 import {
 	defaultReaderSettings,
@@ -44,6 +45,7 @@ function renderPanel(
 		onProfileRename?: (id: string, name: string) => void;
 		onProfileDuplicate?: (id: string) => void;
 		onProfileDelete?: (id: string) => void;
+		modules?: ComponentProps<typeof ReaderQuickSettings>["modules"];
 	} = {},
 ) {
 	const panelSettings = overrides.settings ?? defaultReaderSettings;
@@ -65,6 +67,7 @@ function renderPanel(
 			}
 			activeProfileId="default"
 			isMobile={isMobile}
+			modules={overrides.modules}
 			onProfileSwitch={() => {}}
 			onProfileCreate={overrides.onProfileCreate ?? (() => {})}
 			onProfileRename={overrides.onProfileRename ?? (() => {})}
@@ -95,6 +98,33 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
+
+describe("a module with a section of its own", () => {
+	for (const mobile of [false, true])
+		test(`is after the reader's sections, even with one of their names (${mobile})`, () => {
+			const panel = renderPanel(() => {}, mobile, {
+				modules: [
+					{ id: "text", name: "Our words", icon: <i />, rows: <p>A row</p> },
+				],
+			});
+			const list = panel
+				.getByRole("heading", { name: "Settings" })
+				.closest("section") as HTMLElement;
+			expect(
+				[...list.querySelectorAll("button")].map((one) => one.textContent),
+			).toEqual(["Visual", "Text", "Layout", "Behaviour", "Our words"]);
+			expect(panel.queryByText("A row")).toBeNull();
+
+			fireEvent.click(panel.getByRole("button", { name: "Our words" }));
+			panel.getByText("A row");
+			expect(panel.queryByText("Text size")).toBeNull();
+			fireEvent.click(
+				panel.getByRole("button", { name: "Back to settings categories" }),
+			);
+			fireEvent.click(panel.getByRole("button", { name: "Text" }));
+			expect(panel.queryByText("A row")).toBeNull();
+		});
+});
 
 describe("ReaderQuickSettings desktop dialog", () => {
 	for (const mobile of [false, true]) {

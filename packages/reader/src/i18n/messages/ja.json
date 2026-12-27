@@ -824,6 +824,15 @@
 		"colors": "単語を色分け",
 		"colors_ask": "まだ知らない単語を色分けしますか？本の文章が辞書に送信されます。",
 		"colors_yes": "色分けする",
-		"colors_no": "しない"
+		"colors_no": "しない",
+		"touching": "単語をタップしたとき",
+		"colors_heading": "色分け",
+		"colors_style": "スタイル",
+		"style_background": "背景",
+		"style_underline": "下線",
+		"style_text": "文字",
+		"furigana": "ふりがな",
+		"furigana_known": "知っている単語では隠す",
+		"furigana_note": "そのために、本の文章が辞書に送信されます。"
 	}
 }

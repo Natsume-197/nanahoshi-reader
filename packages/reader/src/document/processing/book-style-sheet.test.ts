@@ -68,3 +68,15 @@ test("a long row of dots can be broken", () => {
 		".book p{word-break:normal;}",
 	);
 });
+
+test("nothing is loaded that did not come inside the book", () => {
+	expect(
+		styles(
+			`@import url(//outside.test/a); @font-face { font-family: X; src: url(//outside.test/a) }
+			p { background-image: url("https://outside.test/a"); top: 0 }
+			q { background: url("nanahoshi:epub/resource-0.png"); --a: url(b.png) }`,
+		),
+	).toBe(
+		'.book p{top:0;}.book q{background:url("nanahoshi:epub/resource-0.png");}',
+	);
+});

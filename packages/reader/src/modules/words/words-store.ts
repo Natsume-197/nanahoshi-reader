@@ -8,6 +8,8 @@ export interface KnownBook {
 	/** The fingerprint of each sentence, and its words in the same order. */
 	sentences: number[];
 	words: number[][];
+	/** How the words of each sentence are read there, one on each line. */
+	readings: (string | undefined)[];
 }
 
 const BOOKS = "books";
@@ -42,7 +44,9 @@ export async function readKnownBook(id: string) {
 	try {
 		const books = (await open()).transaction(BOOKS).objectStore(BOOKS);
 		const found: KnownBook | undefined = await done(books.get(id));
-		return found && Date.now() - found.at < OLDEST ? found : undefined;
+		// There are books from before the readings: they are asked again.
+		if (!found?.readings || Date.now() - found.at > OLDEST) return undefined;
+		return found;
 	} catch {
 		return undefined;
 	}

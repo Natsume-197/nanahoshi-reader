@@ -12,8 +12,12 @@ import {
 import { words as dictionary } from "@nanahoshi/reader/modules/words";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
+import { card } from "./card";
 import { words } from "./words";
 
+/** A red square. */
+const LOGO =
+	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='%23d8403d' d='M0 0h1v1H0z'/%3E%3C/svg%3E";
 const query = new URLSearchParams(location.search);
 const filename = query.get("file") ?? "";
 const id = query.get("id") ?? filename;
@@ -39,6 +43,9 @@ const modules = [
 	...(query.has("words") ? [words] : []),
 	...(query.has("dictionary")
 		? [dictionary({ panel: query.get("dictionary") as string })]
+		: []),
+	...(query.has("card")
+		? [dictionary({ panel: card, name: "Our words", icon: LOGO })]
 		: []),
 ];
 

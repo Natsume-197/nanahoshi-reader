@@ -1,4 +1,4 @@
-import { comic, illustrated, novel, paper } from "../books";
+import { annotated, comic, illustrated, novel, paper } from "../books";
 import {
 	assert,
 	assertNear,
@@ -284,6 +284,56 @@ export const reading: Check[] = [
 		},
 	},
 	{
+		name: "text: the first line keeps its furigana after a jump",
+		async run(kit) {
+			const { page, picture } = kit;
+			await openFile(kit, annotated);
+			await setFlow(page, "Continuous");
+			for (const orientation of ["Vertical", "Horizontal"] as const) {
+				await scrollTo(page, 0.4);
+				// The place is found again by its letter, as in any jump.
+				await setOrientation(page, orientation);
+				await closeSettings(page);
+				await hideMenu(page);
+				await picture(`first-line-${orientation}`);
+				const [first] = await page.evaluate((isVertical) => {
+					const text = getComputedStyle(
+						document.querySelector("[data-reader-renderer]") as Element,
+					);
+					const margin =
+						Number.parseFloat(
+							isVertical ? text.paddingRight : text.paddingTop,
+						) || 0;
+					return [...document.querySelectorAll("[data-reader-renderer] ruby")]
+						.map((ruby) => {
+							const letters = document.createRange();
+							letters.selectNode(ruby.firstChild as Node);
+							const base = letters.getBoundingClientRect();
+							const box = (
+								ruby.querySelector("rt") as Element
+							).getBoundingClientRect();
+							const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+							return {
+								gone: isVertical
+									? innerWidth - margin - base.right
+									: base.top - margin,
+								isCovered: !document
+									.elementFromPoint(x, y)
+									?.closest("[data-reader-renderer]"),
+							};
+						})
+						.filter(({ gone }) => gone > -12)
+						.sort((a, b) => a.gone - b.gone);
+				}, orientation === "Vertical");
+				assert(
+					first && first.gone < 12,
+					`${orientation}: no line at the edge, ${first?.gone}`,
+				);
+				assert(!first.isCovered, `${orientation}: its furigana is covered`);
+			}
+		},
+	},
+	{
 		name: "text: a jump right after opening is kept",
 		async run(kit) {
 			const { page } = kit;
@@ -390,6 +440,26 @@ export const reading: Check[] = [
 				"The comic reopened at its cover",
 			);
 			assertNear(strip, restored, "Reopening the comic", 10);
+		},
+	},
+	{
+		name: "pdf: printing hands it to the browser",
+		// Playwright cannot block them in the frame of a document.
+		device: { serviceWorkers: "allow" },
+		async run(kit) {
+			const { page } = kit;
+			await page.addInitScript(() => {
+				window.print = () => window.top?.postMessage("printed");
+				addEventListener("message", ({ data }) => {
+					if (data === "printed") document.body.dataset.printed = "";
+				});
+			});
+			await openFile(kit, paper, "pdf");
+			await page.getByLabel("PDF document viewport").waitFor();
+			await showMenu(page);
+			await page.getByRole("button", { name: "More actions" }).click();
+			await page.getByRole("button", { name: "Print" }).click();
+			await page.locator("body[data-printed]").waitFor();
 		},
 	},
 	{

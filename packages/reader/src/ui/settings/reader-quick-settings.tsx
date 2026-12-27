@@ -78,6 +78,7 @@ import {
 	readerThemes,
 } from "../../presentation/settings";
 import type { VisualReaderSettings } from "../../presentation/visual-settings";
+import type { ModuleSettings } from "../../reader-module";
 import { viewportHeight, viewportWidth } from "../../renderers/shared/viewport";
 import {
 	QuickSettingsRow,
@@ -108,6 +109,8 @@ interface ReaderQuickSettingsProps {
 	isMobile: boolean;
 	/** Rows the modules add to the layout section. */
 	layoutExtras?: ReactNode;
+	/** The ones with a section of their own. */
+	modules?: (ModuleSettings & { id: string })[];
 	onProfileSwitch: (id: string) => void;
 	onProfileCreate: (name: string) => void;
 	onProfileRename: (id: string, name: string) => void;
@@ -129,8 +132,6 @@ interface ReaderQuickSettingsProps {
 
 const clampPct = (value: number, min: number, max: number) =>
 	Math.min(max, Math.max(min, value));
-
-type QuickSettingsCategory = "visual" | "text" | "layout" | "behaviour";
 
 const DESKTOP_DIALOG_INSET = 16;
 const DESKTOP_DIALOG_KEYBOARD_STEP = 8;
@@ -187,6 +188,12 @@ function QuickSettingsSection({
 	);
 }
 
+const categoryIcon = (Shape: Icon) => (
+	<Shape className="size-full opacity-75" />
+);
+/** A module may be called like one of the reader's sections. */
+const moduleCategory = (id: string) => `module ${id}`;
+
 export function ReaderQuickSettings(props: ReaderQuickSettingsProps) {
 	return props.open ? <OpenReaderQuickSettings {...props} /> : null;
 }
@@ -206,6 +213,7 @@ function OpenReaderQuickSettings({
 	activeProfileId,
 	isMobile,
 	layoutExtras,
+	modules = [],
 	onProfileSwitch,
 	onProfileCreate,
 	onProfileRename,
@@ -231,8 +239,7 @@ function OpenReaderQuickSettings({
 		presentation.renderer,
 		verticalMode,
 	);
-	const [selectedCategory, setSelectedCategory] =
-		useState<QuickSettingsCategory | null>(null);
+	const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 	const [profileRename, setProfileRename] = useState<{
 		id: string;
 		name: string;
@@ -390,33 +397,38 @@ function OpenReaderQuickSettings({
 	const activeCategory = selectedCategory;
 	const settingsCategories = [
 		{
-			id: "visual" as const,
+			id: "visual",
 			label: m["reader_settings.category_visual"](),
-			icon: Palette as Icon,
+			icon: categoryIcon(Palette),
 		},
 		...(!isVisual && !isPdf
 			? [
 					{
-						id: "text" as const,
+						id: "text",
 						label: m["reader_settings.category_text"](),
-						icon: TextAa as Icon,
+						icon: categoryIcon(TextAa),
 					},
 				]
 			: []),
 		...(!isPdf
 			? [
 					{
-						id: "layout" as const,
+						id: "layout",
 						label: m["reader_settings.category_layout"](),
-						icon: Layout as Icon,
+						icon: categoryIcon(Layout),
 					},
 				]
 			: []),
 		{
-			id: "behaviour" as const,
+			id: "behaviour",
 			label: m["reader_settings.category_behaviour"](),
-			icon: GearSix as Icon,
+			icon: categoryIcon(GearSix),
 		},
+		...modules.map(({ id, name, icon }) => ({
+			id: moduleCategory(id),
+			label: name,
+			icon,
+		})),
 	];
 	const settingsCategoryTitle =
 		settingsCategories.find((category) => category.id === selectedCategory)
@@ -1304,7 +1316,7 @@ function OpenReaderQuickSettings({
 					) : (
 						<>
 							<QuickSettingsRow label={m["reader_settings.flow"]()}>
-								<div className="w-52 max-w-full">
+								<div className="w-64 max-w-full">
 									<Segmented
 										theme={theme}
 										ariaLabel={m["reader_settings.reading_flow"]()}
@@ -1521,6 +1533,15 @@ function OpenReaderQuickSettings({
 				</QuickSettingsSection>
 			)}
 
+			{modules.map(
+				({ id, name, rows }) =>
+					activeCategory === moduleCategory(id) && (
+						<QuickSettingsSection key={id} title={name} showTitle={false}>
+							{rows}
+						</QuickSettingsSection>
+					),
+			)}
+
 			{customThemeDialog !== null && (
 				<ReaderCustomThemeDialog
 					theme={theme}
@@ -1549,30 +1570,26 @@ function OpenReaderQuickSettings({
 				>
 					{m["reader_settings.settings_heading"]()}
 				</h2>
-				{settingsCategories.map((category) => {
-					const CategoryIcon = category.icon;
-					return (
-						<button
-							key={category.id}
-							type="button"
-							className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-start outline-none transition-[background-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.96] sm:min-h-10"
-							style={{ backgroundColor: mix(5) }}
-							onClick={() => setSelectedCategory(category.id)}
-						>
-							<CategoryIcon
-								aria-hidden="true"
-								className="size-5 shrink-0 opacity-75"
-							/>
-							<span className="min-w-0 flex-1 font-medium text-sm">
-								{category.label}
-							</span>
-							<CaretRight
-								aria-hidden="true"
-								className="size-4 shrink-0 opacity-55"
-							/>
-						</button>
-					);
-				})}
+				{settingsCategories.map((category) => (
+					<button
+						key={category.id}
+						type="button"
+						className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-start outline-none transition-[background-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.96] sm:min-h-10"
+						style={{ backgroundColor: mix(5) }}
+						onClick={() => setSelectedCategory(category.id)}
+					>
+						<span aria-hidden="true" className="size-5 shrink-0">
+							{category.icon}
+						</span>
+						<span className="min-w-0 flex-1 font-medium text-sm">
+							{category.label}
+						</span>
+						<CaretRight
+							aria-hidden="true"
+							className="size-4 shrink-0 opacity-55"
+						/>
+					</button>
+				))}
 			</section>
 		</div>
 	);

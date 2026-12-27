@@ -12,12 +12,12 @@ here may exist for only one of them.
 
 Bun workspaces:
 
-- `apps/web`: the reader's own web (Vite, port 3200). Its browser tests are in `e2e/`; `e2e/pages/app.tsx` uses the reader as any app would.
-- `packages/reader`: the reader. `src/index.ts` is all an app can import, plus one entry per module.
+- `apps/web`: the reader's own web (Vite, port 3200). `src/main.tsx` draws it in a page of its own, and `src/mount.tsx` in one of somebody else's (`vite.app.config.ts`): only they know which. Its browser tests are in `e2e/`; `e2e/pages/app.tsx` uses the reader as any app would.
+- `packages/reader`: the reader. `src/index.ts` is all an app can import, plus one entry per module. `app/` has the types of `mount`.
 - `packages/parser`: opens each format; its callers only see `EbookDocument`.
 - `packages/sessions`: reading sessions and their sums, without any screen. `src/keep-sessions.ts` does on the device what a server does for an app, with the same rules.
 - `packages/ui`: shadcn components, `cn`, React hooks and design tokens. Add shadcn components from this folder.
-- `scripts/pack.ts`: makes the one package that is published, `nanahoshi-reader`, out of the others. What an app can import is what their `exports` say; the dependencies are the ones the code really imports. `@nanahoshi/*` are only names inside this repository.
+- `scripts/pack.ts`: makes the two packages that are published. `nanahoshi-reader` is the others as one: what an app can import is what their `exports` say; the dependencies are the ones the code really imports. `nanahoshi-reader-app` is the web already built, for any page, and depends on nothing. `@nanahoshi/*` are only names inside this repository.
 - `packages/test-utils`: `setup-dom`, `renderBindingHook` and `books` (EPUB, comic, PDF and WAV files made on the spot).
 
 ## The rules that keep it modular
@@ -33,6 +33,8 @@ Bun workspaces:
 - **The player asks one source** (`src/modules/player/source.ts`), and it may live in one book or around a whole app: it must work when it is taken away in the middle of a sentence, and also when it never is.
 - **A module that is off is not downloaded.** Each one has its own entry in `exports`; the base never imports it, not even lazily. `apps/web/e2e/checks/modules-apart.ts` looks for them in the build.
 - **Synchronizing asks one source** (`src/modules/sync/source.ts`): the device or the server of an app. The one of the device (`device.ts`) works in pieces of five minutes, each kept as soon as it is heard, so it can be closed at any moment. How a book is aligned belongs to Honomiya (`honomiya/engine`): nothing of it is copied or corrected here.
+- **A book is a stranger's file.** What it brings runs nothing, asks nobody for anything (`src/document/processing/outside.ts`) and styles only itself. What the web may load is written in its page by `apps/web/vite.config.ts`, and any check that breaks that policy fails. `apps/web/e2e/bad-book.ts` has all a bad one would try: a new way of loading something goes there too.
+- **It may be a part of somebody else's page.** `apps/web/styles-in-a-box.ts` keeps its styles in a box, and those of the page out of it. What the build does not see has to help: what floats over the page is drawn in `portalRoot()`, and the styles written while reading go through `ownStyles()` (`packages/ui/src/lib/page-around.ts`). The web changes its address with `useAddress`, never by itself. What a book does to `html` and `body` is undone when it closes.
 - **A tap has one owner**, decided in `src/renderers/shared/reader-tap.ts`: links and furigana, then the modules, then the reading mode.
 - **Whoever made a part of it is credited**: the build lists by itself the license of every package (`packages/reader/licenses`). Only what is inside a package, such as an engine or a model, is written by hand there.
 - **What is already stored keeps its name** (`reader-library`, `reader-sessions`, `reader-sync`, `audio-*` and `nanahoshi-*` keys, `NanahoshiReaderCache`): renaming it would lose people's positions and settings.
@@ -46,8 +48,9 @@ bun run check          # Biome, fixing what it can
 bun run test           # unit tests, each file in its own process
 bun test <file>        # one file
 bun run test:browser   # every browser check; add words to pick some: `bun run test:browser pdf`
-bun run pack 1.2.0     # what is published, into dist/npm
-bun run test:package   # every browser check with that package installed in a web elsewhere
+bun run pack 1.2.0     # what is published, into dist
+bun run test:package   # every browser check with those packages installed in a web elsewhere
+READER_E2E_INSIDE=1 bun run test:browser   # and with the web inside e2e/somebody, a hostile page
 bun run models         # what syncing needs, into apps/web/public/models (330 MB)
 sh scripts/try-image.sh <image>  # the web's container, after `docker build -t <image> .`
 bun run generate       # the reader's texts, after editing packages/reader/src/i18n/messages

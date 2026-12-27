@@ -14,6 +14,9 @@ const STRING_OR_COMMENT = new RegExp(
 	"gs",
 );
 const MARK = new RegExp(`${STRING.source}|\\\\.|[()[\\]{},;:]`, "gs");
+/** Escapes, strings and addresses: the only ones that may hold any character. */
+const CLOSED =
+	/\\.|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|url\(\s*[^\s"'()\\]*\s*\)/gis;
 
 /**
  * The plain rules of a style sheet, in their order. What is inside an at-rule
@@ -21,9 +24,7 @@ const MARK = new RegExp(`${STRING.source}|\\\\.|[()[\\]{},;:]`, "gs");
  * skipped without losing the ones around it, as browsers do.
  */
 export function readStyleRules(css: string): StyleRule[] {
-	const text = css.replace(STRING_OR_COMMENT, (piece) =>
-		piece.startsWith("/*") ? "" : piece,
-	);
+	const text = withoutComments(css);
 	const rules: StyleRule[] = [];
 	let from = 0;
 	while (from < text.length) {
@@ -35,7 +36,7 @@ export function readStyleRules(css: string): StyleRule[] {
 		}
 		const close = findClosing(text, end);
 		const selectors = split(text.slice(from, end), ",");
-		if (!isAtRule && selectors.length)
+		if (!isAtRule && selectors.length && selectors.every(isSelector))
 			rules.push({
 				selectors,
 				declarations: readDeclarations(text.slice(end + 1, close)),
@@ -45,12 +46,33 @@ export function readStyleRules(css: string): StyleRule[] {
 	return rules;
 }
 
+/** The declarations of a `style` attribute. */
+export const readInlineStyle = (css: string): StyleDeclaration[] =>
+	readDeclarations(withoutComments(css));
+
+const withoutComments = (css: string) =>
+	css
+		.replace(/\r\n?|\f/g, "\n")
+		.replace(STRING_OR_COMMENT, (piece) =>
+			piece.startsWith("/*") ? "" : piece,
+		);
+
+/**
+ * Whether it ends where it seems to. With something open in it, or closed ahead
+ * of its time, a book would get to write rules for the page around it.
+ */
+const isWhole = (text: string) =>
+	!/["'\\{};]|\/\*/.test(text.replace(CLOSED, ""));
+
+/** One that starts with `+` or `~` would be about what comes after the book. */
+const isSelector = (text: string) => isWhole(text) && !/^[>+~]/.test(text);
+
 function readDeclarations(block: string): StyleDeclaration[] {
 	return split(block, ";").flatMap((piece) => {
 		const colon = find(piece, ":");
 		const name = piece.slice(0, colon).trim();
 		const value = piece.slice(colon + 1).trim();
-		if (!value || !/^[-\w]+$/.test(name)) return [];
+		if (!value || !/^[-\w]+$/.test(name) || !isWhole(value)) return [];
 		// Only the names that a book makes up tell capitals apart.
 		const property = name.startsWith("--") ? name : name.toLowerCase();
 		return [{ property, value }];

@@ -8,7 +8,7 @@ export interface ContentClickConfig {
 /**
  * Click handler for the book content, shared by both reader modes: toggle/reveal
  * furigana on a clicked ruby, or route an internal anchor (`#id`) through
- * `navigateToSection`.
+ * `navigateToSection`. Any other link does nothing: the page is not the book's.
  */
 export function handleReaderContentClick(
 	event: MouseEvent,
@@ -33,7 +33,7 @@ export function handleReaderContentClick(
 		}
 	}
 
-	const anchor = target.closest("a");
+	const anchor = target.closest("a, area");
 	if (!anchor) return false;
 	event.preventDefault();
 	const href = anchor.getAttribute("href");

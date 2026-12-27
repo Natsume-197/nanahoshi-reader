@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readStyleRules } from "./css-rules";
+import { readInlineStyle, readStyleRules } from "./css-rules";
 
 /** Each rule as "selectors { property: value; … }". */
 const read = (css: string) =>
@@ -58,5 +58,31 @@ test("what nobody understands does not take the rest with it", () => {
 test("only names made up by the book keep their capitals", () => {
 	expect(read("p { --Mine: 1; Top: var(--Mine) }")).toEqual([
 		"p { --Mine: 1; top: var(--Mine) }",
+	]);
+});
+
+test("nothing is left open, nor closed before its time", () => {
+	for (const [css, rules] of [
+		// Browsers end a string at the line, whatever ends the line.
+		[`p { left: 0; content: "a\n; top: 0 }`, ["p { left: 0; top: 0 }"]],
+		[`p { content: "a\r} q { top: 0 }`, ["p {  }", "q { top: 0 }"]],
+		[`p { content: "a\f} q { top: 0 }`, ["p {  }", "q { top: 0 }"]],
+		// For them this address is wrong and ends at the first bracket.
+		["p { background: url(data:a(b)} q { left: 0) }", ["p {  }"]],
+		// Without the comment, what was around it would be the start of another.
+		["p { color: a//**/*; top: 0 }", ["p { top: 0 }"]],
+		["p { color: a\\ ; top: 0 }", ["p { top: 0 }"]],
+		["p { --a: {b}; top: 0 }", ["p { top: 0 }"]],
+		["p\\ { top: 0 } q { top: 0 }", ["q { top: 0 }"]],
+		['a[title="b\n] { top: 0 } q { top: 0 }', ["q { top: 0 }"]],
+		["+ p { top: 0 } ~ p { top: 0 } q { top: 0 }", ["q { top: 0 }"]],
+	] as [string, string[]][])
+		expect([css, read(css)]).toEqual([css, rules]);
+});
+
+test("a style attribute is read the same way", () => {
+	expect(readInlineStyle("COLOR: red; /* top: 0; */ left:0;;")).toEqual([
+		{ property: "color", value: "red" },
+		{ property: "left", value: "0" },
 	]);
 });

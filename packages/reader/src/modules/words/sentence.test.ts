@@ -5,6 +5,7 @@ import { sentenceAround, sentencesIn } from "./sentence";
 Object.assign(globalThis, {
 	DOMParser: document.defaultView?.DOMParser,
 	NodeFilter: document.defaultView?.NodeFilter,
+	StaticRange: document.defaultView?.StaticRange,
 	Text: document.defaultView?.Text,
 });
 afterEach(() => document.body.replaceChildren());
@@ -81,4 +82,43 @@ test("a sentence is the same in the list and under a tap", () => {
 	expect(sentencesIn(document.body).map(({ text }) => text.length)).toEqual([
 		5, 8, 7, 400, 100,
 	]);
+});
+
+/** What is over the words of each sentence, with the words. */
+const over = (html: string) => {
+	document.body.innerHTML = html;
+	return sentencesIn(document.body).map((sentence) =>
+		sentence
+			.furigana()
+			.map(
+				({ start, end, says }) => `${sentence.text.slice(start, end)}:${says}`,
+			),
+	);
+};
+
+test("knows which words the furigana is over", () => {
+	expect(
+		over(
+			"<p>夜の<ruby>駅<rp>(</rp><rt>えき</rt><rp>)</rp></ruby>。<ruby>見<rt>けん</rt>当<rt>とう</rt></ruby>と<ruby><rb>雨</rb><rt>あめ</rt></ruby>。傘。</p>",
+		),
+	).toEqual([["駅:えき"], ["見:けん", "当:とう", "雨:あめ"], []]);
+});
+
+test("furigana in several pieces over the same words is one", () => {
+	expect(
+		over(
+			"<p><ruby><rb>見</rb><rb>当</rb><rt>けん</rt><rt>とう</rt></ruby>だ</p>",
+		),
+	).toEqual([["見当:けんとう"]]);
+	expect(over("<p><ruby>駅<rt> </rt></ruby>だ</p>")).toEqual([[]]);
+});
+
+test("the furigana has its own place on the page", () => {
+	document.body.innerHTML = "<p>夜の<ruby>駅<rt>え<b>き</b></rt></ruby>。</p>";
+	const [furigana] = sentencesIn(document.body)[0]?.furigana() ?? [];
+	const [place] = furigana?.parts() ?? [];
+	expect(place?.startContainer).toBe(document.querySelector("rt") as Element);
+	expect([place?.startOffset, place?.endOffset]).toEqual([0, 2]);
+	document.body.replaceChildren();
+	expect(furigana?.parts()).toEqual([]);
 });

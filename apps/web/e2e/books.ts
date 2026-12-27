@@ -27,6 +27,24 @@ export const novel = bookFile(
 	}),
 );
 
+/** Three words with furigana, and one of them read in its own way. */
+export const annotated = bookFile(
+	"ふりがな.epub",
+	epubBook({
+		title: "ふりがな",
+		chapters: [
+			{
+				title: "第1章",
+				body: Array.from(
+					{ length: 30 },
+					(_, index) =>
+						`${index + 1}番目の段落。<ruby>彼<rt>かれ</rt></ruby>は<ruby>傘<rt>かさ</rt></ruby>を持って、<ruby>家<rt>うち</rt></ruby>へ帰った。`,
+				),
+			},
+		],
+	}),
+);
+
 /** A picture in the middle of the text, with its size only known on load. */
 export const illustrated = bookFile(
 	"挿絵.epub",

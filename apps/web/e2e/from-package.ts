@@ -19,6 +19,7 @@ const web = join(repository, "apps/web");
  */
 const rewritten = (code: string) =>
 	code
+		.replaceAll("@nanahoshi/reader/app", "nanahoshi-reader-app")
 		.replaceAll("@nanahoshi/reader", "nanahoshi-reader")
 		.replaceAll("@nanahoshi/parser", "nanahoshi-reader/parser")
 		.replaceAll("@nanahoshi/sessions", "nanahoshi-reader/sessions")
@@ -48,6 +49,7 @@ export async function webFromPackage(folder: string): Promise<string> {
 		"tsconfig.json",
 		"service-worker.js",
 		"vite.config.ts",
+		"vite.shared.ts",
 		"e2e/pages",
 		"e2e/vite.config.ts",
 	])
@@ -61,9 +63,16 @@ export async function webFromPackage(folder: string): Promise<string> {
 		writeFileSync(path, rewritten(readFileSync(path, "utf8")));
 	}
 
-	const packed = await $`npm pack --silent --pack-destination ${folder}`
-		.cwd(made)
-		.text();
+	const packages: Record<string, string> = {};
+	for (const [name, from] of [
+		["nanahoshi-reader", made],
+		["nanahoshi-reader-app", `${made}-app`],
+	] as const) {
+		const packed = await $`npm pack --silent --pack-destination ${folder}`
+			.cwd(from)
+			.text();
+		packages[name] = `file:${join(folder, packed.trim())}`;
+	}
 	const manifest = JSON.parse(
 		readFileSync(join(web, "package.json"), "utf8"),
 	) as Record<"dependencies" | "devDependencies", Record<string, string>>;
@@ -86,7 +95,7 @@ export async function webFromPackage(folder: string): Promise<string> {
 			type: "module",
 			dependencies: {
 				...published(manifest.dependencies),
-				"nanahoshi-reader": `file:${join(folder, packed.trim())}`,
+				...packages,
 			},
 			devDependencies: published(manifest.devDependencies),
 		}),

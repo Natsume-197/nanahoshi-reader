@@ -25,13 +25,67 @@ itself. `bun run models` downloads them into `apps/web/public/models` (330 MB, o
 `bun run models ja` for a single language); whoever reads only downloads one, the
 first time.
 
-## Put it in an app
+## Put it in any page
+
+The whole web of the reader, with its shelf, its audiobooks and its statistics, can be a part
+of another one. It comes already built, so that page may be made with anything.
+
+```bash
+npm install nanahoshi-reader-app
+```
+
+Serve its folder `app` with the rest of your files, at any address, and tell it where to go:
+
+```html
+<div id="reader"></div>
+<script type="module">
+	import { mount } from "/reader/app.js";
+
+	mount(document.getElementById("reader"), {
+		onView({ title, reading }) {
+			document.title = title;
+			// An open book takes the whole window: hide everything else.
+			document.body.classList.toggle("reading", reading);
+		},
+	});
+</script>
+```
+
+- **Its styles are only for itself**, and those of the page count for nothing inside, all but
+  the ones marked `!important`. To give it your colours, set the variables of
+  [`theme.css`](packages/ui/src/styles/theme.css) on `[data-nanahoshi]`, and for the dark ones
+  on `[data-nanahoshi="dark"]`. There also go `--app-primary`, a colour for the buttons over a
+  book, `--app-font`, and `--app-width`, how wide the shelf may be. Its sizes follow the
+  `font-size` of the page (`rem`).
+- **The shelf fills the element** when that has a height: make it a column
+  (`display: flex; flex-direction: column`) if it grows with the page.
+- **`dark`** and **`language`** (`en`, `es` or `ja`) are those of the device, unless you say.
+  `mount` gives back `update`, to change them later, and `unmount`.
+- **What is open is in the address** of the page, as `?book=…`. If a router looks after it,
+  give it a `navigate(search, { replace, state })` that goes there and keeps `state` in
+  `history.state`.
+- **`dictionary`** is who explains the words: `{ panel, name, icon }`, the options of
+  [a dictionary](#with-a-dictionary).
+- The books are kept in the browser, for the address of the page: another one has other books.
+- **A page with a policy** (`Content-Security-Policy`) has to let it use `'wasm-unsafe-eval'`
+  in its scripts, `'unsafe-inline'` in its styles, and `blob:` in images, media, workers and
+  frames, with `data:` in images.
+- It brings its own `<main>`, and nothing around it may have a `transform` or a `filter`:
+  what covers the window would only cover that.
+
+It leaves out what makes a text follow its audiobook, which is heavy, but reads the ones that
+[Honomiya](https://github.com/Natsume-197/Honomiya) made. Nor does it open without a connection:
+that is up to the page. [`index.ts`](packages/reader/app/index.ts) has all the options, and
+[`e2e/somebody`](apps/web/e2e/somebody/index.html) is a page with it.
+
+## Build an app with its parts
 
 ```bash
 npm install nanahoshi-reader
 ```
 
-The app needs React 19, Vite and Tailwind 4, with this in its stylesheet:
+The app needs React 19, Vite and Tailwind 4, and chooses what it takes. This goes in its
+stylesheet:
 
 ```css
 @import "tailwindcss";
@@ -122,15 +176,25 @@ added. [`app.tsx`](apps/web/src/app.tsx) does both.
 
 ### With a dictionary
 
-`words({ panel })`, from `nanahoshi-reader/modules/words`, opens the page `panel` when a
-Japanese word is tapped. Any web can be that page: it says `{ type: "reader:ready" }` to
-its parent with `postMessage`, and gets every tapped word as
-`{ type: "reader:sentence", id, sentence, offset, background }`. It may answer
-`{ type: "reader:word", id, start, end }`, to mark the whole word in the book, and
-`{ type: "reader:close" }`. This repo's own web uses it when it is built with
-`VITE_DICTIONARY`, the address of the page; `{language}` in it becomes the reader's.
+`words({ panel, name, icon })`, from `nanahoshi-reader/modules/words`, asks a dictionary about
+every Japanese word that is tapped. `name` and `icon`, the address of a small square picture,
+are for its section of the settings, where whoever reads can turn it off. The `panel` can be
+one of two:
 
-That page can also colour the words of the book, such as the ones somebody does not know:
+- **A page of any web**: `panel` is its address, and the reader shows it over the book. They
+  talk with `postMessage`: it says `{ type: "reader:ready" }` to its parent when it is ready.
+- **Your own card**, on the page where the reader is: `panel` is a function, called with every
+  book. It gets `tell`, to talk to the reader, and gives back `{ hear, remove }`, what listens
+  to it and what runs when the book is closed. [`card.ts`](apps/web/e2e/pages/card.ts) is one.
+
+Both say the same things. The dictionary gets every tapped word as
+`{ type: "reader:sentence", id, sentence, offset, background }`, the last one being the colour
+around it; a card of your own also gets `range(start, end)`, where those letters are on the
+page. It may answer `{ type: "reader:word", id, start, end }`, to mark the whole word in the
+book. `{ type: "reader:close" }` goes both ways: the card was closed, or the word is no longer
+on the page.
+
+It can also colour the words of the book, such as the ones somebody does not know:
 
 1. It says `{ type: "reader:colors" }`, and the reader offers it, once, to whoever reads.
 2. After a yes it gets the text in pieces, `{ type: "reader:text", id, sentences }`: what is
@@ -139,10 +203,26 @@ That page can also colour the words of the book, such as the ones somebody does 
    number of its own for every word, in a row.
 3. It is told which numbers the book has, `{ type: "reader:keys", keys }`, and says how they
    are painted, whenever that changes: `{ type: "reader:marks", marks: [{ color, keys }] }`.
+   A colour that also has a `name` and an `id` is explained in the settings, and can be turned
+   off there.
+
+If it knows which words somebody knows, they can also take the furigana off those. It says so
+with `{ type: "reader:colors", known: true }`, and gives their numbers in `known`, next to the
+`marks`. With `readings` next to the `words`, how each one is usually read there, in kana, the
+furigana that says something else stays, as in 今日《こんにち》.
+
+And it can have **settings of its own** in its section. It lists them all, each time that one
+changes, in `{ type: "reader:settings", settings: [{ id, name, about, value, choices }] }`:
+`about` is what it goes with, a tapped `"word"` or the `"colors"`, and without `choices`,
+`[{ value, name }]`, it is on or off. The reader says what is chosen,
+`{ type: "reader:setting", id, value }`, and the dictionary keeps it.
 
 Where the words are is kept in the browser for a month, without the text, so a book is asked
-about once. What leaves the reader is the tapped sentence and, only after that yes, the text
-of the books that are opened.
+about once. What leaves the reader is the tapped sentence and, only after that yes or to take
+the furigana off, the text of the books that are opened.
+
+This repo's own web has a dictionary when it is built with `VITE_DICTIONARY`, the address of a
+page; `{language}` in it becomes the reader's.
 
 ### Without a screen
 
@@ -150,6 +230,15 @@ of the books that are opened.
 `nanahoshi-reader/parser` opens the files. A server can do the same sums, and open the
 files on its disk with `nanahoshi-reader/parser/node`: that one also needs
 `node-stream-zip` and `@napi-rs/canvas`.
+
+### Books from anywhere
+
+A book is a file from a stranger. The reader takes out of it whatever would run, ask
+somebody for something or send what is typed, and keeps its styles to itself. A page with a
+`Content-Security-Policy` has a second lock: `script-src` needs `'wasm-unsafe-eval'` and
+`worker-src` needs `blob:` for PDFs, `frame-src` needs `blob:` to print them, `style-src`
+needs `'unsafe-inline'`, `img-src` needs `blob:` and `data:`, and `media-src` needs `blob:`.
+[`vite.config.ts`](apps/web/vite.config.ts) has the one of this repo's own web.
 
 ### Colours
 
@@ -167,7 +256,7 @@ the modules import their own styles. With Vite: `ssr: { noExternal: ["nanahoshi-
 ## Write a module
 
 A module fills the places it needs and leaves the rest: a button in the bar, a
-layer over the text, a tap on a word, reading progress… `ReaderModuleParts` in
+layer over the text, a tap on a word, a section in the settings… `ReaderModuleParts` in
 [`reader-module.ts`](packages/reader/src/reader-module.ts) lists them all.
 [`words.tsx`](apps/web/e2e/pages/words.tsx) is a small dictionary: it colours the
 words somebody knows and answers when one is tapped.
@@ -189,14 +278,17 @@ words somebody knows and answers when one is tapped.
 bun run validate       # types, style and unit tests
 bun run test:browser   # uses the reader in a real Chrome
 
-bun run pack           # leaves in dist/npm what would be published
+bun run pack           # leaves in dist what would be published
 bun run test:package   # the same checks, with that installed in another app
 ```
+
+With `READER_E2E_INSIDE=1`, those checks use the reader inside a page of somebody else's.
 
 ## Publish a version
 
 Create a release on GitHub with the version as its tag, such as `v1.2.0`. When every
-check passes, that version is published on npm. The number is written nowhere else.
+check passes, that version of both packages is published on npm. The number is written
+nowhere else.
 A release marked as "pre-release" is only for who asks for `nanahoshi-reader@next`.
 
 ## License

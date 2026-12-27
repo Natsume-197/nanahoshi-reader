@@ -1,11 +1,18 @@
 import { goneThrough, Library } from "@nanahoshi/reader/modules/library";
+import type { SyncSource } from "@nanahoshi/reader/modules/sync";
 import {
 	useShelfSync,
 	useSyncState,
 } from "@nanahoshi/reader/modules/sync/shelf";
 import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { ChartBar } from "@phosphor-icons/react";
-import { type ComponentProps, lazy, Suspense, useRef } from "react";
+import {
+	type ComponentProps,
+	lazy,
+	type ReactNode,
+	Suspense,
+	useRef,
+} from "react";
 import {
 	bookAddress,
 	type Go,
@@ -15,12 +22,10 @@ import {
 	STATISTICS,
 	useAddress,
 } from "./address";
-import { InstallNotice } from "./install-notice";
 import { text } from "./messages";
 import { PageLink } from "./page-link";
 import { place } from "./place";
 import { SOURCE } from "./source";
-import { sync } from "./sync";
 
 const loadReader = () => import("./reading");
 const Reading = lazy(loadReader);
@@ -37,7 +42,40 @@ const copyParts = [
 	},
 ];
 
-export function App() {
+export interface AppProps {
+	/** What is on screen, to name the tab. */
+	onTitle: (title: string) => void;
+	/** Whether a book is open: it takes the whole window. */
+	onReading?: (reading: boolean) => void;
+	/** The colour of the page of the open book; null when there is none. */
+	setChromeColor?: (color: string | null) => void;
+	/** Who explains the words of the books. */
+	dictionary?: ComponentProps<typeof Reading>["dictionary"];
+	/** Makes texts follow their audio. Without it, nobody offers to. */
+	sync?: SyncSource;
+	/** Over the books of the shelf. */
+	notice?: ReactNode;
+	/** Where the build left the list of licenses. */
+	licenses: string;
+}
+
+const noSync: SyncSource = {
+	state: () => undefined,
+	watch: () => () => {},
+	start: () => {},
+	cancel: () => {},
+};
+
+export function App({
+	onTitle,
+	onReading,
+	setChromeColor,
+	dictionary,
+	sync: given,
+	notice,
+	licenses,
+}: AppProps) {
+	const sync = given ?? noSync;
 	const { address, go, replace } = useAddress();
 	/** The book whose audio has to go to where its text is. */
 	const fromText = useRef<string>(undefined);
@@ -51,23 +89,30 @@ export function App() {
 	// Fetched once the shelf is up, so the first book opens at once.
 	useMountEffect(() => void loadReader().catch(() => {}));
 
+	const isReading = Boolean(address.book);
+	const tellReading = (
+		<Tell key={`reading ${isReading}`} to={onReading} what={isReading} />
+	);
 	if (address.statistics !== null)
 		return (
 			<Suspense>
-				<title>{text.statistics}</title>
+				{tellReading}
+				<Tell key="statistics" to={onTitle} what={text.statistics} />
 				<Statistics view={address.statistics} go={go} replace={replace} />
 			</Suspense>
 		);
 	if (address.licenses)
 		return (
 			<Suspense>
-				<title>{text.licenses}</title>
-				<Licenses go={go} />
+				{tellReading}
+				<Tell key="licenses" to={onTitle} what={text.licenses} />
+				<Licenses go={go} list={licenses} />
 			</Suspense>
 		);
 	return (
 		<>
-			{!address.book && <title>Reader</title>}
+			{tellReading}
+			{!isReading && <Tell to={onTitle} what="Reader" />}
 			<Library
 				place={place}
 				openId={address.book}
@@ -78,7 +123,7 @@ export function App() {
 					(address.book ? replace : go)(bookAddress(id));
 				}}
 				onMissing={() => go(SHELF)}
-				notice={<InstallNotice />}
+				notice={notice}
 				actions={
 					<PageLink
 						href={STATISTICS}
@@ -92,15 +137,18 @@ export function App() {
 				}
 				footer={<Footer go={go} />}
 				copyParts={copyParts}
-				audioTools={audioTools}
+				audioTools={given && audioTools}
 			>
 				{(book, { onError }) => (
 					<>
-						<title>{book.title}</title>
+						<Tell key={book.title} to={onTitle} what={book.title} />
 						<Suspense>
 							<OpenBook
 								book={book}
 								place={place}
+								dictionary={dictionary}
+								sync={given}
+								setChromeColor={setChromeColor}
 								listening={address.listening}
 								onListening={(listening) =>
 									replace((listening ? listeningAddress : bookAddress)(book.id))
@@ -120,6 +168,12 @@ export function App() {
 			{dialog}
 		</>
 	);
+}
+
+/** Says something to whoever is around, once. */
+function Tell<What>({ to, what }: { to?: (what: What) => void; what: What }) {
+	useMountEffect(() => to?.(what));
+	return null;
 }
 
 /** The AGPL asks for both to be at hand of whoever uses the web. */
@@ -142,7 +196,7 @@ function Footer({ go }: { go: Go }) {
 function OpenBook(props: ComponentProps<typeof Reading>) {
 	const { id, audio } = props.book;
 	// Nobody waits for a text that was made while reading: it asks first.
-	const asks = useSyncState(sync, id);
+	const asks = useSyncState(props.sync ?? noSync, id);
 	return (
 		<Reading
 			key={`${id} ${audio?.addedAt} ${asks ? undefined : audio?.syncedText}`}

@@ -7,7 +7,10 @@ import { classifyContentForm } from "./content-form";
 import { bookStyleSheet } from "./processing/book-style-sheet";
 import { mapConcurrent } from "./processing/map-concurrent";
 import { recountBookData } from "./processing/recount-book-data";
-import { sanitizeStoredBookHtml } from "./processing/sanitize-html";
+import {
+	sanitizeStoredBookHtml,
+	turnOffStyle,
+} from "./processing/sanitize-html";
 import {
 	applyReaderBookFacts,
 	type ReaderBookFacts,
@@ -135,6 +138,7 @@ export async function adaptHtmlEbook(
 				body.innerHTML = html;
 				rewriteInternalLinks(body, sourceFormat);
 				removeUnpackedMedia(body);
+				const innerStyles = takeStyles(body);
 				const sectionTextLength =
 					body.textContent?.replace(/\s+/gu, "").length ?? 0;
 				const sectionImageCount =
@@ -166,7 +170,7 @@ export async function adaptHtmlEbook(
 				return {
 					wrapper,
 					section: adaptedSection,
-					styles: sectionStyles,
+					styles: [...sectionStyles, ...innerStyles],
 					textLength: sectionTextLength,
 					imageCount: sectionImageCount,
 				};
@@ -324,6 +328,7 @@ export async function adaptHtmlSection(
 	body.innerHTML = html;
 	rewriteInternalLinks(body, sourceFormat);
 	removeUnpackedMedia(body);
+	styles.push(...takeStyles(body));
 	const isImageOnly =
 		(body.textContent?.replace(/\s+/gu, "").length ?? 0) === 0 &&
 		body.querySelector("img, svg image") !== null;
@@ -382,6 +387,17 @@ function rewriteInternalLinks(
 			match[2] ? `#${match[2]}` : `#${sectionReference(format, id)}`,
 		);
 	}
+}
+
+/** The styles among the text, to go with the others and not be for the page. */
+function takeStyles(container: HTMLElement): string[] {
+	return [...container.querySelectorAll("style")].map((element) => {
+		turnOffStyle(element);
+		const media = element.getAttribute("media") ?? "";
+		return /^\s*(?:all|screen)?\s*$/i.test(media)
+			? (element.textContent ?? "")
+			: "";
+	});
 }
 
 function removeUnpackedMedia(container: HTMLElement) {

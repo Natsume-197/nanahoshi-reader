@@ -7,10 +7,12 @@ import {
 import { player, playerAudio } from "@nanahoshi/reader/modules/player";
 import { readListen } from "@nanahoshi/reader/modules/read-listen";
 import { listeningSessions } from "@nanahoshi/reader/modules/sessions";
-import { sync as syncText } from "@nanahoshi/reader/modules/sync";
+import {
+	type SyncSource,
+	sync as syncText,
+} from "@nanahoshi/reader/modules/sync";
 import { BackCloses, type Go } from "./address";
 import { sessionOptions } from "./sessions";
-import { sync } from "./sync";
 
 export interface Listening {
 	modules(options: {
@@ -27,6 +29,7 @@ export async function prepareListening(
 	place: LibraryPlace,
 	book: LibraryBook,
 	go: Go,
+	sync: SyncSource | undefined,
 ): Promise<Listening | undefined> {
 	const opened = await openAudiobook(place, book);
 	if (!opened) return;
@@ -58,7 +61,9 @@ export async function prepareListening(
 							exitReadListen: () => onOpenChange(false),
 						}),
 					]
-				: [syncText({ source: sync, onReadListen })]),
+				: sync
+					? [syncText({ source: sync, onReadListen })]
+					: []),
 		],
 	};
 }

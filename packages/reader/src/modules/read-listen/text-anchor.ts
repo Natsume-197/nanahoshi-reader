@@ -1,3 +1,4 @@
+import { portalRoot } from "@nanahoshi/ui/lib/page-around";
 import type { ReadListenCue, ReadListenTimedWord } from "./manifest";
 
 type TextSegment = {
@@ -452,7 +453,7 @@ function installFallbackHighlight(
 			style.getPropertyValue("--book-content-selection-background-color"),
 		);
 	}
-	document.body.append(layer);
+	portalRoot(document).append(layer);
 	fallbackHighlights.set(document, layer);
 
 	const appendSegments = (

@@ -32,9 +32,13 @@ jobs:
       - run: bun run validate
 
   browser:
-    name: Browser tests
+    name: Browser tests${{ matrix.inside && ', inside another page' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        inside: ["", 1]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -44,12 +48,13 @@ jobs:
       # Chrome is already on GitHub's machines.
       - run: bun run test:browser
         env:
+          READER_E2E_INSIDE: ${{ matrix.inside }}
           READER_E2E_JOBS: 2
           READER_E2E_PICTURES: ${{ runner.temp }}/pictures
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: pictures
+          name: pictures${{ matrix.inside && ' inside another page' }}
           path: ${{ runner.temp }}/pictures
           retention-days: 7
 
@@ -76,7 +81,7 @@ jobs:
           name: pictures of the package
           path: ${{ runner.temp }}/pictures
           retention-days: 7
-      - run: npm pack ./dist/npm
+      - run: npm pack ./dist/npm ./dist/npm-app
         if: inputs.version
       - uses: actions/upload-artifact@v4
         if: inputs.version

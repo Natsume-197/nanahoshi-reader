@@ -827,6 +827,15 @@
 		"colors": "Colour new words",
 		"colors_ask": "Colour the words you don't know yet? The text of your books is sent to the dictionary.",
 		"colors_yes": "Colour them",
-		"colors_no": "No, thanks"
+		"colors_no": "No, thanks",
+		"touching": "When you touch a word",
+		"colors_heading": "Colours",
+		"colors_style": "Style",
+		"style_background": "Background",
+		"style_underline": "Underline",
+		"style_text": "Letters",
+		"furigana": "Furigana",
+		"furigana_known": "Hide it on words you know",
+		"furigana_note": "To do it, the text of your books is sent to the dictionary."
 	}
 }

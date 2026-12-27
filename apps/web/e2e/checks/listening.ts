@@ -83,6 +83,7 @@ const follows = (page: Page, sentence: string) =>
 export const listening: Check[] = [
 	{
 		name: "listening: an audiobook plays without a connection and is kept where it was",
+		ownWeb: true,
 		async run(kit) {
 			const { page, context } = kit;
 			await page.goto(kit.web);
@@ -204,6 +205,7 @@ export const listening: Check[] = [
 	},
 	{
 		name: "listening: each audio finds its book, and can be taken away",
+		ownWeb: true,
 		device: { viewport: { width: 390, height: 844 } },
 		async run(kit) {
 			const { page } = kit;

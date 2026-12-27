@@ -1,5 +1,5 @@
 import type { Page } from "playwright-core";
-import { novel } from "../books";
+import { annotated, comic, novel, paper } from "../books";
 import {
 	assert,
 	assertNear,
@@ -7,6 +7,7 @@ import {
 	closeSettings,
 	eventually,
 	type Kit,
+	listSettings,
 	openSettings,
 	readProgress,
 	scrollTo,
@@ -53,6 +54,34 @@ const markedWords = (page: Page) =>
 		};
 	});
 
+/** A character of the text that nothing covers: the first there is, or the last. */
+const character = (page: Page, last: boolean) =>
+	page.evaluate((last) => {
+		const book = document.querySelector("[data-reader-renderer]");
+		const walker = document.createTreeWalker(
+			book as Element,
+			NodeFilter.SHOW_TEXT,
+		);
+		const found = [];
+		while (walker.nextNode()) {
+			const node = walker.currentNode as Text;
+			if (node.parentElement?.closest("rt, rp")) continue;
+			const at = node.data.search(/\p{Script=Han}/u);
+			if (at < 0) continue;
+			const range = document.createRange();
+			range.setStart(node, at);
+			range.setEnd(node, at + 1);
+			const box = range.getBoundingClientRect();
+			const x = box.left + box.width / 2;
+			const y = box.top + box.height / 2;
+			if (!box.width || !node.parentElement) continue;
+			const top = document.elementFromPoint(x, y);
+			if (top && node.parentElement.contains(top))
+				found.push({ x, y, text: node.data[at] as string });
+		}
+		return last ? found.at(-1) : found[0];
+	}, last);
+
 /** Says what it was asked, and which word it is: the character and the next. */
 const DICTIONARY = `<!doctype html><body><p id="asked"></p><script>
 	addEventListener("message", ({ data, source, origin }) => {
@@ -66,13 +95,13 @@ const DICTIONARY = `<!doctype html><body><p id="asked"></p><script>
 
 /** It knows three words, and learns one when it is told. */
 const COLOURS = `<!doctype html><body><script>
-	const KEYS = { 雨: 1, 傘: 2, 駅: 3 };
+	const KEYS = { 雨: 1, 傘: 2, 駅: 3, 彼: 4 };
 	const asked = [], keys = new Set();
 	let learnt = false, reader;
 	const paint = () => reader.source.postMessage({ type: "reader:marks", marks: [
 		{ color: "#5eead4", keys: learnt ? [2] : [1, 2] }, { color: "#f87171", keys: [3] },
 		{ color: "red; } body { display: none", keys: [1] },
-	] }, reader.origin);
+	], known: [4] }, reader.origin);
 	addEventListener("message", (event) => {
 		reader = event;
 		const { type, id, sentences } = event.data;
@@ -81,11 +110,15 @@ const COLOURS = `<!doctype html><body><script>
 		asked.push(sentences);
 		// The first time it fails.
 		const words = asked.length > 1 && sentences.map((text) =>
-			[...text.matchAll(/[雨傘駅]/gu)].flatMap(({ index, 0: word }) => [index, index + 1, KEYS[word]]));
+			[...text.matchAll(/[雨傘駅彼]/gu)].flatMap(({ index, 0: word }) => [index, index + 1, KEYS[word]]));
 		setTimeout(() => event.source.postMessage({ type: "reader:words", id, words: words || undefined }, event.origin), 30);
 	});
 	parent.postMessage({ type: "reader:ready" }, "*");
-	parent.postMessage({ type: "reader:colors" }, "*");
+	parent.postMessage({ type: "reader:colors", known: true }, "*");
+	parent.postMessage({ type: "reader:settings", settings: [
+		{ id: "bad", name: { not: "a name" }, about: "colors", value: true },
+		{ id: "good", name: "Its own setting", about: "colors", value: true },
+	] }, "*");
 </script>`;
 
 /** The coloured words that can be seen, by colour, and the seen ones without. */
@@ -133,6 +166,26 @@ const colours = (page: Page) =>
 			missing: words - fresh.length - learning.length,
 		};
 	});
+
+/** Whether there is a letter in that box, that the next line may touch below. */
+async function isDrawn(page: Page, { x, y, width, height }: DOMRect) {
+	const clip = { x, y, width, height: height * 0.6 };
+	const picture = (await page.screenshot({ clip })).toString("base64");
+	return page.evaluate(async (picture) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${picture}`;
+		await image.decode();
+		const canvas = new OffscreenCanvas(image.width, image.height);
+		const context = canvas.getContext(
+			"2d",
+		) as OffscreenCanvasRenderingContext2D;
+		context.drawImage(image, 0, 0);
+		const { data } = context.getImageData(0, 0, image.width, image.height);
+		return data.some(
+			(value, at) => Math.abs(value - Number(data[at % 4])) > 40,
+		);
+	}, picture);
+}
 
 export const insideAnApp: Check[] = [
 	...(["Continuous", "Pages", "Focus"] as const).map(
@@ -213,6 +266,20 @@ export const insideAnApp: Check[] = [
 					await scrollTo(page, 0.3);
 					await painted();
 					await kit.picture("colours-vertical");
+					// Chrome draws no line there, so the letters have to be seen.
+					const panel = await openSettings(page, "Dictionary");
+					await panel.getByRole("button", { name: "Underline" }).click();
+					const color = await page.evaluate(
+						() =>
+							getComputedStyle(
+								document.querySelector("[data-reader-renderer]") as Element,
+								"::highlight(reader-mark-0)",
+							).color,
+					);
+					assert(color === "rgb(94, 234, 212)", `Underlined: ${color}`);
+					await kit.picture("underline-vertical");
+					await panel.getByRole("button", { name: "Background" }).click();
+					await closeSettings(page);
 				}
 
 				// The dictionary changes its mind: a word was learnt.
@@ -235,21 +302,44 @@ export const insideAnApp: Check[] = [
 				assert((await asked()).length === 0, "It asked for the book again");
 				assert(!(await offer.isVisible()), "It asked again for permission");
 
-				await openSettings(page, "Layout");
-				await page
-					.getByRole("group", { name: "Colour new words" })
-					.getByRole("button", { name: "Off" })
-					.click();
-				await closeSettings(page);
-				assert(
-					await page.evaluate(
-						() =>
-							![...CSS.highlights.keys()].some((name) =>
-								name.startsWith("reader-mark"),
-							),
-					),
-					"Without colours, there are colours",
+				const panel = await openSettings(page, "Dictionary");
+				const turn = (row: string, to: "On" | "Off") =>
+					panel
+						.getByRole("group", { name: row })
+						.getByRole("button", { name: to, exact: true })
+						.click();
+				const highlights = () =>
+					page.evaluate(() =>
+						[...CSS.highlights.keys()]
+							.filter((name) => name.startsWith("reader-mark"))
+							.join(),
+					);
+				await panel.getByText("Its own setting").waitFor();
+				await turn("Colour new words", "Off");
+				assert(!(await highlights()), "Without colours, there are colours");
+				assert(page.frames().length === 1, "The dictionary is still there");
+				// The one sentence on screen has no furigana.
+				if (flow === "Focus") return;
+
+				// Its page comes back for the furigana alone, and goes with it.
+				await turn("Hide it on words you know", "On");
+				await eventually(
+					highlights,
+					(names) => names === "reader-mark-furigana",
+					"The furigana of a known word is still there",
 				);
+				if (flow === "Pages") await kit.picture("furigana-without-colours");
+				await open();
+				await eventually(
+					highlights,
+					(names) => names === "reader-mark-furigana",
+					"The furigana came back by itself",
+				);
+				await openSettings(page, "Dictionary");
+				await turn("Hide it on words you know", "Off");
+				assert(!(await highlights()), "The furigana did not come back");
+				assert(page.frames().length === 1, "The dictionary stayed for nothing");
+				await closeSettings(page);
 			},
 		}),
 	),
@@ -277,37 +367,9 @@ export const insideAnApp: Check[] = [
 				await closeSettings(page);
 				const panel = page.getByRole("region", { name: "Dictionary" });
 				const asked = page.frameLocator("iframe").locator("#asked");
-				/** A character of the text that nothing covers. */
-				const character = (last: boolean) =>
-					page.evaluate((last) => {
-						const book = document.querySelector("[data-reader-renderer]");
-						const walker = document.createTreeWalker(
-							book as Element,
-							NodeFilter.SHOW_TEXT,
-						);
-						const found = [];
-						while (walker.nextNode()) {
-							const node = walker.currentNode as Text;
-							if (node.parentElement?.closest("rt, rp")) continue;
-							const at = node.data.search(/\p{Script=Han}/u);
-							if (at < 0) continue;
-							const range = document.createRange();
-							range.setStart(node, at);
-							range.setEnd(node, at + 1);
-							const box = range.getBoundingClientRect();
-							const x = box.left + box.width / 2;
-							const y = box.top + box.height / 2;
-							if (!box.width || !node.parentElement) continue;
-							const top = document.elementFromPoint(x, y);
-							if (top && node.parentElement.contains(top))
-								found.push({ x, y, text: node.data[at] as string });
-						}
-						return last ? found.at(-1) : found[0];
-					}, last);
-
 				await panel.waitFor({ state: "detached" });
 				for (const last of [true, false]) {
-					const target = await character(last);
+					const target = await character(page, last);
 					assert(target, "There is no character to tap");
 					const before = await readProgress(page);
 					await page.mouse.click(target.x, target.y);
@@ -341,6 +403,343 @@ export const insideAnApp: Check[] = [
 				assert(
 					!(await page.evaluate(() => CSS.highlights.has("reader-word"))),
 					"The word is still marked",
+				);
+			},
+		}),
+	),
+	{
+		name: "app: a dictionary of the app shows its own card next to the word",
+		device: { viewport: { width: 390, height: 844 }, hasTouch: true },
+		async run(kit) {
+			const { page, picture } = kit;
+			await openApp(kit, { id: "card", card: "" });
+			await setFlow(page, "Pages");
+			await closeSettings(page);
+			await page.getByRole("button", { name: "Colour them" }).click();
+			const card = page.getByRole("dialog", { name: "Card" });
+			const menu = page.locator("[data-reader-header]:not([inert])");
+			const marked = () =>
+				page.evaluate(() =>
+					[...(CSS.highlights.get("reader-word") ?? [])].map(String).join(),
+				);
+			for (const last of [true, false]) {
+				const target = await character(page, last);
+				assert(target, "There is no character to tap");
+				await page.touchscreen.tap(target.x, target.y);
+				await card.getByText(`|${target.text}`).waitFor();
+				const box = await card.boundingBox();
+				assert(box, "There is no card");
+				const apart = Math.max(
+					box.y - target.y,
+					target.y - (box.y + box.height),
+				);
+				assert(
+					apart > 0 && apart < 40,
+					`The card is ${apart} pixels away from the word`,
+				);
+				assert((await marked()) === target.text, `It marked ${await marked()}`);
+			}
+			await picture("card");
+
+			// Between the letters, in the middle: it would open the menu.
+			const beside = await page.evaluate(() => {
+				const range = document.createRange();
+				range.selectNodeContents(
+					document.querySelector("[data-reader-renderer]") as Element,
+				);
+				const lines = [...range.getClientRects()].filter(
+					({ height }) => height < 100,
+				);
+				const x = innerWidth / 2;
+				for (let y = 200; y < innerHeight - 200; y += 4)
+					if (
+						!lines.some(
+							(line) =>
+								x > line.left - 4 &&
+								x < line.right + 4 &&
+								y > line.top - 4 &&
+								y < line.bottom + 4,
+						)
+					)
+						return { x, y };
+			});
+			assert(beside, "There are letters everywhere");
+			await page.touchscreen.tap(beside.x, beside.y);
+			await card.waitFor({ state: "detached" });
+			await page.waitForTimeout(300);
+			assert((await marked()) === "", "The word is still marked");
+			assert(!(await menu.isVisible()), "The same tap also opened the menu");
+			await page.touchscreen.tap(beside.x, beside.y);
+			await menu.waitFor();
+			await page.touchscreen.tap(beside.x, beside.y);
+			await menu.waitFor({ state: "detached" });
+
+			const target = await character(page, false);
+			assert(target, "There is no character to tap");
+			for (const leave of ["Escape", "ArrowRight"]) {
+				await page.touchscreen.tap(target.x, target.y);
+				await card.waitFor();
+				await page.keyboard.press(leave);
+				await card.waitFor({ state: "detached" });
+				assert((await marked()) === "", `After ${leave} there is a mark`);
+			}
+
+			// The same messages as a page in a panel, so it colours the words too.
+			await eventually(
+				() => colours(page),
+				({ fresh, learning, missing }) =>
+					fresh + learning !== "" && missing === 0,
+				"Not every word on screen has its colour",
+			);
+			const sentences = await page.evaluate(() => window.sentences?.flat());
+			assert(sentences?.length, "It was not asked for the words");
+
+			// Closing the book takes the card away.
+			const again = await character(page, false);
+			assert(again, "There is no character to tap");
+			await showMenu(page);
+			await page.getByRole("button", { name: "Exit reader" }).click();
+			await page.getByRole("heading", { name: "The app's library" }).waitFor();
+			assert(!(await card.isVisible()), "The card stayed without its book");
+		},
+	},
+	{
+		name: "app: a dictionary has its own section in the settings",
+		async run(kit) {
+			const { page, picture } = kit;
+			const open = (book: string) =>
+				page.goto(
+					`${kit.pages}/app.html?${new URLSearchParams({ file: book, id: `section-${book}`, card: "" })}`,
+				);
+			const seen = (fresh: string, learning: string, what: string) =>
+				eventually(
+					() => colours(page),
+					(now) =>
+						Boolean(now.fresh) === Boolean(fresh) &&
+						Boolean(now.learning) === Boolean(learning),
+					what,
+				);
+			const turn = (row: string, to: "On" | "Off") =>
+				page
+					.getByRole("group", { name: row })
+					.getByRole("button", { name: to, exact: true })
+					.click();
+			await open(novel.name);
+			await waitForBook(page);
+			await waitForProgress(page);
+			await setFlow(page, "Pages");
+			const layout = await openSettings(page, "Layout");
+			assert(
+				!(await layout.getByText("Look words up").isVisible()),
+				"Its rows are still among the ones of the layout",
+			);
+			await closeSettings(page);
+			await page.getByRole("button", { name: "Colour them" }).click();
+			await seen("new", "learning", "There are no colours");
+			await listSettings(page);
+			await picture("section-list");
+			const panel = await openSettings(page, "Our words");
+			const learning = panel.getByRole("button", { name: "Learning" });
+			for (const row of ["Look words up", "Colour new", "Style", "Hide it on"])
+				await panel.getByText(row).first().waitFor();
+			await picture("section");
+
+			await learning.click();
+			await seen("new", "", "A colour cannot be turned off alone");
+			// It is remembered, and so is how they look.
+			const looks = (name: string) =>
+				page.evaluate((name) => {
+					const book = document.querySelector("[data-reader-renderer]");
+					const mark = getComputedStyle(
+						book as Element,
+						"::highlight(reader-mark-0)",
+					);
+					const has = {
+						Background: mark.backgroundColor !== "rgba(0, 0, 0, 0)",
+						Underline: mark.textDecorationLine === "underline",
+						Letters: mark.color === "rgb(94, 234, 212)",
+					}[name];
+					return has ? "" : `${mark.color} ${mark.textDecoration}`;
+				}, name);
+			for (const style of ["Letters", "Underline"]) {
+				await panel.getByRole("button", { name: style }).click();
+				assert(!(await looks(style)), `${style}: ${await looks(style)}`);
+				assert(await looks("Background"), `${style} has a background`);
+				await picture(`section-${style}`);
+			}
+			await open(novel.name);
+			await waitForBook(page);
+			await seen("new", "", "The colour came back by itself");
+			assert(!(await looks("Underline")), "The style was forgotten");
+			await openSettings(page, "Our words");
+			await learning.click();
+			await seen("new", "learning", "The colour did not come back");
+			await panel.getByRole("button", { name: "Background" }).click();
+			assert(!(await looks("Background")), "The background did not come back");
+
+			// The ones that only the dictionary understands.
+			await turn("Say it aloud", "On");
+			await panel.getByLabel("Save it in").selectOption({ label: "Deck 4" });
+			await panel.getByRole("button", { name: "5,000" }).click();
+			await panel
+				.getByRole("button", { name: "5,000", pressed: true })
+				.waitFor();
+			const fresh = async () => (await colours(page)).fresh;
+			await eventually(fresh, (words) => words === "雨", "It was not told");
+			await picture("section-own");
+			await turn("Look words up by touching them", "Off");
+			assert(
+				!(await panel.getByText("Say it aloud").isVisible()),
+				"Nothing is tapped, and it still says what a tap does",
+			);
+			await turn("Look words up by touching them", "On");
+			assert(
+				(await panel.getByLabel("Save it in").inputValue()) === "4",
+				"It forgot the chosen one",
+			);
+
+			await turn("Colour new words", "Off");
+			await seen("", "", "There are colours when nobody wants them");
+			for (const gone of ["Learning", "Style", "Only common words"])
+				assert(
+					!(await panel.getByText(gone).isVisible()),
+					`Without colours, there is ${gone}`,
+				);
+			await turn("Colour new words", "On");
+			await seen("new", "learning", "The colours did not come back");
+
+			// There are no words to touch in pictures or in a PDF.
+			for (const book of [comic, paper]) {
+				await open(book.name);
+				await waitForBook(page);
+				const list = await listSettings(page);
+				await list.getByRole("button", { name: "Visual" }).waitFor();
+				assert(
+					!(await list.getByRole("button", { name: "Our words" }).isVisible()),
+					`${book.name} has a section for its words`,
+				);
+			}
+		},
+	},
+	...(["Continuous", "Pages", "Focus"] as const).map(
+		(flow): Check => ({
+			name: `app: known words go without furigana (${flow})`,
+			async run({ page, pages, picture }) {
+				const open = async () => {
+					await page.goto(
+						`${pages}/app.html?${new URLSearchParams({ file: annotated.name, id: `furigana-${flow}`, card: "" })}`,
+					);
+					await waitForBook(page);
+					await waitForProgress(page);
+				};
+				/** The furigana on screen: where it is, and whether it can be seen. */
+				const furigana = async () => {
+					const boxes = await page.evaluate(() =>
+						[...document.querySelectorAll("[data-reader-renderer] rt")]
+							.map((rt) => ({
+								says: rt.textContent as string,
+								box: rt.getBoundingClientRect().toJSON() as DOMRect,
+							}))
+							.filter(
+								({ box }) =>
+									box.width > 0 &&
+									box.left > 60 &&
+									box.right < innerWidth - 60 &&
+									box.top > 60 &&
+									box.bottom < innerHeight - 60,
+							)
+							.slice(0, 6),
+					);
+					const found = [];
+					for (const { says, box } of boxes)
+						found.push({ says, box, isSeen: await isDrawn(page, box) });
+					return found;
+				};
+				const seen = (now: Awaited<ReturnType<typeof furigana>>) =>
+					[...new Set(now.flatMap((one) => (one.isSeen ? one.says : [])))]
+						.sort()
+						.join();
+				const turn = async (to: "On" | "Off") => {
+					const panel = await openSettings(page, "Our words");
+					await panel
+						.getByRole("group", { name: "Hide it on words you know" })
+						.getByRole("button", { name: to, exact: true })
+						.click();
+					await closeSettings(page);
+				};
+				await open();
+				await setFlow(page, flow);
+				await closeSettings(page);
+				await page.getByRole("button", { name: "No, thanks" }).click();
+				// One sentence at a time: past the title and the number.
+				const pastTheTitle = async () => {
+					for (let tap = 0; tap < 2 && flow === "Focus"; tap++) {
+						await page.mouse.click(1000, 840);
+						await page.waitForTimeout(400);
+					}
+				};
+				await pastTheTitle();
+				const before = await furigana();
+				assert(seen(before) === "うち,かさ,かれ", `At first: ${seen(before)}`);
+
+				await turn("On");
+				const after = await eventually(
+					furigana,
+					(now) => seen(now) === "うち,かさ",
+					"It is not the known word that goes without it",
+				);
+				await picture(`furigana-${flow}`);
+				assert(
+					after.every(({ box }, index) => {
+						const was = before[index]?.box;
+						return was && was.x === box.x && was.y === box.y;
+					}),
+					"The text moved",
+				);
+				assert(
+					(await colours(page)).missing > 0,
+					"There are colours when nobody wants them",
+				);
+
+				// The reader's own way of hiding it goes first: a tap has to show it.
+				const panel = await openSettings(page, "Text");
+				const own = panel
+					.locator("div.min-h-11")
+					.filter({ hasText: "Hide furigana" });
+				await own.getByRole("button", { name: "On", exact: true }).click();
+				await openSettings(page, "Our words");
+				assert(
+					!(await panel.getByText("Hide it on").isVisible()),
+					"There are two ways of hiding it at once",
+				);
+				assert(
+					await page.evaluate(
+						() => !CSS.highlights.has("reader-mark-furigana"),
+					),
+					"It is still hidden twice",
+				);
+				await openSettings(page, "Text");
+				await own.getByRole("button", { name: "Off", exact: true }).click();
+				await closeSettings(page);
+				await eventually(
+					furigana,
+					(now) => seen(now) === "うち,かさ",
+					"It did not go back to hiding them",
+				);
+
+				// It is remembered.
+				await open();
+				await pastTheTitle();
+				await eventually(
+					furigana,
+					(now) => seen(now) === "うち,かさ",
+					"It was forgotten",
+				);
+				await turn("Off");
+				await eventually(
+					furigana,
+					(now) => seen(now) === "うち,かさ,かれ",
+					"The furigana did not come back",
 				);
 			},
 		}),

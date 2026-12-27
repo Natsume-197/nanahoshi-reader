@@ -69,7 +69,7 @@ export function Shelf(props: ShelfProps) {
 
 function Empty({ notice, footer, onFiles }: ShelfProps) {
 	return (
-		<main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-4 px-5 py-[max(2rem,var(--safe-area-top))] font-reader-sans">
+		<main className="mx-auto flex min-h-[var(--app-height,100dvh)] w-full max-w-xl grow flex-col justify-center gap-4 px-5 py-[max(2rem,var(--safe-area-top))] font-reader-sans">
 			<FilePicker
 				label={m["library.choose"]()}
 				onFiles={onFiles}
@@ -154,7 +154,7 @@ function Books({
 	};
 
 	return (
-		<main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-6 px-[max(1.25rem,var(--safe-area-left))] pt-[max(1.5rem,var(--safe-area-top))] pb-[max(1.5rem,var(--safe-area-bottom))] font-reader-sans sm:gap-8 sm:px-8 sm:pt-10">
+		<main className="mx-auto flex min-h-[var(--app-height,100dvh)] w-full max-w-[var(--app-width,72rem)] grow flex-col gap-6 px-[max(1.25rem,var(--safe-area-left))] pt-[max(1.5rem,var(--safe-area-top))] pb-[max(1.5rem,var(--safe-area-bottom))] font-reader-sans sm:gap-8 sm:px-8 sm:pt-10">
 			<header className="flex flex-wrap items-center gap-x-3 gap-y-4">
 				<h1 className="me-auto font-semibold text-2xl tracking-tight">
 					{m["library.title"]()}

@@ -34,6 +34,8 @@ export default function Statistics({
 		<InnerPage go={go}>
 			<SessionsProvider {...options}>
 				<StatsPage
+					// The page around it is already as wide as it may be.
+					className="max-w-none!"
 					// There is nothing to choose for those who only read.
 					view={view || (hasAudio ? "all" : "reading")}
 					onViewChange={

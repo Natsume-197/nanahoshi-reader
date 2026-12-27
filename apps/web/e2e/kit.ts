@@ -9,6 +9,8 @@ export interface Kit {
 	web: string;
 	/** Pages that only exist for these checks, under `e2e/pages`. */
 	pages: string;
+	/** A page of somebody else's, with the web inside: `e2e/somebody`. */
+	somebody: string;
 	/** Where to leave pictures, when somebody asked for them. */
 	picture(name: string): Promise<void>;
 }
@@ -16,6 +18,12 @@ export interface Kit {
 export interface Check {
 	name: string;
 	run(kit: Kit): Promise<void>;
+	/** Of what is only in its own web: installing it, making a text follow… */
+	ownWeb?: boolean;
+	/** It compares two builds: the package makes one with newer dependencies. */
+	sameVersions?: boolean;
+	/** It tries things that the policy of the web forbids. */
+	forbidden?: boolean;
 	/** How its browser looks; a desktop in English by default. */
 	device?: Parameters<Browser["newContext"]>[0];
 }
@@ -168,7 +176,8 @@ const settingsPanel = (page: Page) =>
 		'[aria-labelledby="reader-quick-settings-title"],[aria-labelledby="reader-quick-settings-window-title"]',
 	);
 
-export async function openSettings(page: Page, section: "Text" | "Layout") {
+/** The panel, with the list of its sections. */
+export async function listSettings(page: Page) {
 	const panel = settingsPanel(page);
 	if (!(await panel.isVisible())) {
 		await showMenu(page);
@@ -179,6 +188,12 @@ export async function openSettings(page: Page, section: "Text" | "Layout") {
 		name: "Back to settings categories",
 	});
 	if (await back.isVisible()) await back.click();
+	return panel;
+}
+
+/** One of the reader's sections, or the one of a module. */
+export async function openSettings(page: Page, section: string) {
+	const panel = await listSettings(page);
 	await panel.getByRole("button", { name: section, exact: true }).click();
 	return panel;
 }

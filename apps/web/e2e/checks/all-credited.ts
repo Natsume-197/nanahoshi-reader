@@ -6,21 +6,30 @@ import { assert } from "../kit";
 const SOME = [
 	"Nanahoshi Reader",
 	"react",
-	"mediabunny",
-	"onnxruntime-web",
+	"music-metadata",
 	"@embedpdf/pdfium",
 	"7z-wasm",
 	"@fontsource/noto-serif-jp",
 	"@fontsource-variable/geist",
 	"tailwindcss",
+];
+/** What makes a text follow its audio, which only its own web has. */
+const TO_SYNC = [
+	"mediabunny",
+	"onnxruntime-web",
 	"NVIDIA NeMo stt_es_quartznet15x5",
 ];
 
 /** Whoever made a part of the web is named in it, with their conditions. */
-export async function allCredited(web: string) {
+export const allCredited = (web: string) =>
+	assertCredited(web, [...SOME, ...TO_SYNC]);
+/** And of the piece that goes in the page of somebody else. */
+export const allCreditedInside = (app: string) => assertCredited(app, SOME);
+
+async function assertCredited(web: string, some: string[]) {
 	const licenses: License[] = await Bun.file(join(web, "licenses.json")).json();
 	const names = licenses.flatMap(({ pieces }) => pieces.map((it) => it.name));
-	for (const name of SOME) assert(names.includes(name), `${name} is not named`);
+	for (const name of some) assert(names.includes(name), `${name} is not named`);
 	const silent = licenses.filter(({ text }) => !text);
 	assert(
 		!silent.length,

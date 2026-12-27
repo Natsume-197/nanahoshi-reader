@@ -1,4 +1,8 @@
+import { ownStyles } from "@nanahoshi/ui/lib/page-around";
+import type { CSSProperties } from "react";
 import type { PageText } from "../../reader-module";
+import type { ReaderMessage, WordMark } from "./messages";
+import { needlessFurigana } from "./needless-furigana";
 import { type Sentence, sentencesIn } from "./sentence";
 import { fingerprint, keepKnownBook, readKnownBook } from "./words-store";
 
@@ -14,21 +18,44 @@ const MOST_MARKS = 8;
 /** Screens painted before and after the one there is: a whole book is too much. */
 const SCREENS = 3;
 const NAME = "reader-mark";
+/** In words.css. */
+const FURIGANA = `${NAME}-furigana`;
 
-interface Mark {
-	color: string;
+interface Mark extends Omit<WordMark, "keys"> {
 	keys: Set<number>;
 }
 
-type Ask = (message: { type: string } & Record<string, unknown>) => void;
+/** What a colour means, for whoever reads. */
+export type Meaning = Required<Omit<WordMark, "keys">>;
+
+export const COLOR_STYLES = ["background", "underline", "text"] as const;
+export type ColorStyle = (typeof COLOR_STYLES)[number];
+
+/** What whoever reads wants to see. */
+export interface Wanted {
+	colors: boolean;
+	/** The colours that they do not want, by their `id`. */
+	hidden: string[];
+	style: ColorStyle;
+	/** Without the furigana of the words that they know. */
+	furigana: boolean;
+}
 
 /**
  * Paints the words of a book as a dictionary says. What is on screen is asked
  * first and then all the rest, so that the next pages come with their colours.
  */
-export function wordColors(bookId: string, ask: Ask) {
+export function wordColors(
+	bookId: string,
+	ask: (message: ReaderMessage) => void,
+) {
+	let wanted: Wanted | undefined;
 	/** Start, end and key of every word, by the fingerprint of its sentence. */
 	const known = new Map<number, number[]>();
+	/** How they are read, by the same, if the dictionary says it. */
+	const readings = new Map<number, string | undefined>();
+	/** The keys of the ones that whoever reads knows. */
+	let knownKeys = new Set<number>();
 	const sentKeys = new Set<number>();
 	/** Of the rest of the book, waiting to be asked. */
 	const pending = new Map<number, string>();
@@ -40,7 +67,7 @@ export function wordColors(bookId: string, ask: Ask) {
 	let running = false;
 	let loading: Promise<void> | undefined;
 	let question = 0;
-	let answered: ((words?: number[][]) => void) | undefined;
+	let answered: ((answer?: Answer) => void) | undefined;
 	let wake: (() => void) | undefined;
 	let style: HTMLStyleElement | undefined;
 	/** Where the text was the last time it was painted. */
@@ -49,8 +76,10 @@ export function wordColors(bookId: string, ask: Ask) {
 	const load = async () => {
 		const book = await readKnownBook(bookId);
 		if (!book) return;
-		for (const [index, print] of book.sentences.entries())
+		for (const [index, print] of book.sentences.entries()) {
 			known.set(print, book.words[index] ?? []);
+			readings.set(print, book.readings[index]);
+		}
 		whole = book.whole;
 	};
 	const keep = () =>
@@ -60,6 +89,7 @@ export function wordColors(bookId: string, ask: Ask) {
 			whole,
 			sentences: [...known.keys()],
 			words: [...known.values()],
+			readings: [...known.keys()].map((print) => readings.get(print)),
 		});
 
 	function look() {
@@ -94,8 +124,8 @@ export function wordColors(bookId: string, ask: Ask) {
 			while (page) {
 				const piece = await nextPiece();
 				if (piece.size === 0) break;
-				const words = await answerTo([...piece.values()]);
-				if (words?.length !== piece.size) {
+				const answer = await answerTo([...piece.values()]);
+				if (answer?.words.length !== piece.size) {
 					const wait = RETRIES[failures++];
 					if (!wait) break;
 					await pause(wait);
@@ -104,7 +134,8 @@ export function wordColors(bookId: string, ask: Ask) {
 				failures = 0;
 				asked++;
 				for (const [index, print] of [...piece.keys()].entries()) {
-					known.set(print, words[index] as number[]);
+					known.set(print, answer.words[index] as number[]);
+					readings.set(print, answer.readings?.[index]?.join("\n"));
 					pending.delete(print);
 				}
 				sendKeys();
@@ -146,12 +177,12 @@ export function wordColors(bookId: string, ask: Ask) {
 	}
 
 	function answerTo(texts: string[]) {
-		return new Promise<number[][] | undefined>((resolve) => {
+		return new Promise<Answer | undefined>((resolve) => {
 			const timer = setTimeout(() => answered?.(), ANSWER_TIME);
-			answered = (words) => {
+			answered = (answer) => {
 				clearTimeout(timer);
 				answered = undefined;
-				resolve(words);
+				resolve(answer);
 			};
 			ask({ type: "reader:text", id: ++question, sentences: texts });
 		});
@@ -171,27 +202,40 @@ export function wordColors(bookId: string, ask: Ask) {
 
 	function paint() {
 		clear();
-		if (!page || !("highlights" in CSS)) return;
+		if (!page || !wanted || !("highlights" in CSS)) return;
 		paintedAt = page.root.getBoundingClientRect();
 		const ranges = new Map<string, StaticRange[]>();
+		const add = (name: string, parts: StaticRange[]) => {
+			const all = ranges.get(name) ?? [];
+			all.push(...parts);
+			ranges.set(name, all);
+		};
 		for (const sentence of nearby(page.root, sentences)) {
-			const words = known.get(fingerprint(sentence.text)) ?? [];
+			const print = fingerprint(sentence.text);
+			const words = known.get(print) ?? [];
+			if (wanted.furigana)
+				for (const { parts } of needlessFurigana(
+					sentence,
+					words,
+					readings.get(print)?.split("\n"),
+					knownKeys,
+				))
+					add(FURIGANA, parts());
 			let last: { end: number; name: string } | undefined;
-			for (let at = 0; at < words.length; at += 3) {
+			for (let at = 0; wanted.colors && at < words.length; at += 3) {
 				const [start, end, key] = words.slice(at, at + 3) as [
 					number,
 					number,
 					number,
 				];
 				const index = marks.findIndex(({ keys }) => keys.has(key));
-				if (index < 0) continue;
+				const id = marks[index]?.id;
+				if (index < 0 || (id && wanted.hidden.includes(id))) continue;
 				// Two together of one colour have to look like two.
 				const alone = `${NAME}-${index}`;
 				const name =
 					last?.end === start && last.name === alone ? `${alone}-next` : alone;
-				const all = ranges.get(name) ?? [];
-				all.push(...sentence.parts(start, end));
-				ranges.set(name, all);
+				add(name, sentence.parts(start, end));
 				last = { end, name };
 			}
 		}
@@ -204,11 +248,32 @@ export function wordColors(bookId: string, ask: Ask) {
 		}
 	}
 
+	function writeStyle() {
+		if (!page || !wanted) return;
+		const { style: chosen } = wanted;
+		const ink = getComputedStyle(page.root).color;
+		const look = (color: string, second?: string) => ({
+			// Chrome does not draw the line in vertical text: the letters say it too.
+			...(isVertical(page?.root) && lookOf(color, "text", second)),
+			...lookOf(color, chosen, second),
+		});
+		style ??= document.head.appendChild(document.createElement("style"));
+		style.textContent = ownStyles(
+			marks
+				.flatMap(({ color }, index) => [
+					ruleOf(`${NAME}-${index}`, look(color)),
+					ruleOf(`${NAME}-${index}-next`, look(color, ink)),
+				])
+				.join("\n"),
+		);
+	}
+
 	return {
 		/** Follows the text of the page until the returned function is called. */
-		show(surface: Element, text: PageText) {
+		show(surface: Element, text: PageText, wants: Wanted) {
 			const root = surface.querySelector("[data-reader-renderer]") ?? surface;
 			page = { root, text };
+			wanted = wants;
 			// The dictionary may have been opened again, or the page be of another colour.
 			loading = (loading ?? load()).then(() => sendKeys(true));
 			void loading.then(look);
@@ -240,12 +305,27 @@ export function wordColors(bookId: string, ask: Ask) {
 			if (page) sendKeys(true);
 		},
 		/** The words of the sentences of a question; none if it failed. */
-		words(id: unknown, words: unknown) {
-			if (id === question) answered?.(areWords(words) ? words : undefined);
+		words(id: unknown, words: unknown, readings: unknown) {
+			if (id !== question) return;
+			answered?.(
+				areWords(words)
+					? { words, readings: areReadings(readings) ? readings : undefined }
+					: undefined,
+			);
 		},
-		/** Every colour, with the keys of the words that have it. */
-		marks(given: unknown) {
-			if (!page || !Array.isArray(given)) return;
+		/** They want to see something else. */
+		want(wants: Wanted) {
+			wanted = wants;
+			writeStyle();
+			paint();
+		},
+		/**
+		 * Every colour, with the keys of the words that have it, and the keys of
+		 * the known ones. Returns what the colours mean, unless nothing is shown.
+		 */
+		marks(given: unknown, keys: unknown): Meaning[] | undefined {
+			if (!page || !Array.isArray(given)) return undefined;
+			knownKeys = new Set(Array.isArray(keys) ? keys : []);
 			marks = given
 				.slice(0, MOST_MARKS)
 				.filter(
@@ -254,22 +334,59 @@ export function wordColors(bookId: string, ask: Ask) {
 						CSS.supports("color", color) &&
 						Array.isArray(keys),
 				)
-				.map(({ color, keys }) => ({ color, keys: new Set(keys) }));
-			style ??= document.head.appendChild(document.createElement("style"));
-			style.textContent = marks
-				.flatMap(({ color }, index) =>
-					["", "-next"].map(
-						(next) =>
-							`::highlight(${NAME}-${index}${next}) { color: ${color}; background-color: color-mix(in srgb, ${color} ${next ? 26 : 14}%, transparent); }`,
-					),
-				)
-				.join("\n");
+				.map(({ color, keys, name, id }) => ({
+					color,
+					keys: new Set(keys),
+					...(typeof name === "string" && typeof id === "string"
+						? { name, id }
+						: {}),
+				}));
+			writeStyle();
 			paint();
+			return marks.flatMap(({ id, name, color }) =>
+				id && name ? [{ id, name, color }] : [],
+			);
 		},
 	};
 }
 
 export type WordColors = ReturnType<typeof wordColors>;
+
+interface Answer {
+	words: number[][];
+	readings?: string[][];
+}
+
+/**
+ * How a word of a colour looks. The second of two together gets the colour of
+ * the text too, `ink`, and looks a little different.
+ */
+export function lookOf(
+	color: string,
+	style: ColorStyle,
+	ink?: string,
+): CSSProperties {
+	const mix = (part: number, other: string) =>
+		`color-mix(in srgb, ${color} ${part}%, ${other})`;
+	if (style === "underline")
+		return {
+			textDecoration: `underline 2px ${ink ? mix(50, "transparent") : color}`,
+			textUnderlineOffset: ".18em",
+		};
+	if (style === "text") return { color: ink ? mix(60, ink) : color };
+	return { color, backgroundColor: mix(ink ? 26 : 14, "transparent") };
+}
+
+const isVertical = (root?: Element) =>
+	!!root && getComputedStyle(root).writingMode.startsWith("vertical");
+
+const ruleOf = (name: string, look: CSSProperties) =>
+	`::highlight(${name}) { ${Object.entries(look)
+		.map(
+			([property, value]) =>
+				`${property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`,
+		)
+		.join(" ")} }`;
 
 function clear() {
 	if (!("highlights" in CSS)) return;
@@ -292,7 +409,7 @@ function pieceOf(sentences: Iterable<readonly [number, string]>) {
 function nearby(root: Element, sentences: Sentence[]) {
 	if (root.getAttribute("data-reader-renderer") !== "text-scroll")
 		return sentences;
-	const vertical = getComputedStyle(root).writingMode.startsWith("vertical");
+	const vertical = isVertical(root);
 	/** How many screens after this one a sentence is; less than 0, before. */
 	const screens = ({ text, range }: Sentence) => {
 		const box = range(0, text.length)?.getBoundingClientRect();
@@ -364,3 +481,10 @@ function areWords(words: unknown): words is number[][] {
 		)
 	);
 }
+
+const areReadings = (readings: unknown): readings is string[][] =>
+	Array.isArray(readings) &&
+	readings.every(
+		(all) =>
+			Array.isArray(all) && all.every((reading) => typeof reading === "string"),
+	);

@@ -3,70 +3,83 @@ import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { useOnUnmount } from "@nanahoshi/ui/hooks/use-on-unmount";
 import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
 import { cn } from "@nanahoshi/ui/lib/utils";
-import { X } from "@phosphor-icons/react";
+import { BookOpenText, X } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { m } from "../../i18n/paraglide/messages";
 import type { OpenBook, PageText, ReaderModule } from "../../reader-module";
-import {
-	QuickSettingsRow,
-	readerSurface,
-	Toggle,
-} from "../../ui/controls/reader-controls";
+import { readerSurface } from "../../ui/controls/reader-controls";
+import type {
+	DictionaryMessage,
+	DictionarySetting,
+	OwnDictionary,
+	ReaderMessage,
+	WordsOptions,
+} from "./messages";
 import { sentenceAtPoint, type TappedSentence } from "./sentence";
-import { type WordColors, wordColors } from "./word-colors";
+import {
+	COLOR_STYLES,
+	type ColorStyle,
+	type Meaning,
+	type Wanted,
+	type WordColors,
+	wordColors,
+} from "./word-colors";
+import { WordsSettings } from "./words-settings";
 import "./words.css";
-
-export interface WordsOptions {
-	/**
-	 * The page of a dictionary, shown in a panel. It says `reader:ready` to its
-	 * parent, and gets `reader:sentence` with every tapped word: `id`,
-	 * `sentence`, the `offset` of the tap and the `background` colour of the panel,
-	 * so that the page can look like the book. It may answer `reader:word` with
-	 * that `id` and where the word starts and ends, and ask for `reader:close`.
-	 *
-	 * It may also colour the words of the book, once whoever reads wants to. It
-	 * offers it with `reader:colors`, and then it gets `reader:text`: an `id` and
-	 * `sentences`. It answers `reader:words`, with that `id` and `words`: for each
-	 * sentence, the start, the end and a key (a number) of every word, all in a
-	 * row; without `words` it failed. After that, `reader:keys` tells it the `keys`
-	 * the book has, and it says with `reader:marks` how all of them so far are
-	 * painted, at any time: `marks`, each one a `color` and its `keys`.
-	 */
-	panel: string;
-}
 
 const HIGHLIGHT = "reader-word";
 const OFF = "reader-words-off";
 const COLORS = "reader-words-colors";
+const HIDDEN = "reader-words-colors-hidden";
+const STYLE = "reader-words-colors-style";
+const FURIGANA = "reader-words-known-furigana";
 const TOO_LONG = 10_000;
 
-/** A tap on a Japanese word opens the page of a dictionary about it. */
-export function words({ panel }: WordsOptions): ReaderModule {
-	return { id: "words", useBook: (open) => useWords(open, panel) };
+/** A tap on a Japanese word asks a dictionary about it. */
+export function words(options: WordsOptions): ReaderModule {
+	return { id: "words", useBook: (open) => useWords(open, options) };
 }
 
 function useWords(
-	{ book, theme, format, reading, runtime }: OpenBook,
-	panel: string,
+	{ book, theme, format, renderer, reading, runtime, settings }: OpenBook,
+	{ panel, name, icon }: WordsOptions,
 ) {
+	/** Of the page to show, unless the dictionary draws itself. */
+	const address = typeof panel === "string" ? panel : undefined;
+	const own = useRef<ReturnType<OwnDictionary>>(undefined);
 	const [on, setOn] = useState(() => localStorage.getItem(OFF) === null);
 	/** Whoever reads decides it, the first time that the dictionary offers it. */
 	const [colored, setColored] = useState(() => localStorage.getItem(COLORS));
 	const [offered, setOffered] = useState(false);
+	const [meanings, setMeanings] = useState<Meaning[]>([]);
+	const [hidden, setHidden] = useState(readHidden);
+	const [style, setStyle] = useState(readStyle);
+	/** The one over the words they know. */
+	const [furigana, setFurigana] = useState(() =>
+		localStorage.getItem(FURIGANA),
+	);
+	const hides = furigana === "off";
+	/** Whether the dictionary says which ones they are. */
+	const [saysKnown, setSaysKnown] = useState(false);
+	const [ownSettings, setOwnSettings] = useState<DictionarySetting[]>([]);
 	// Loaded with the first word, and kept for the next ones. Colours need it
 	// from the beginning, and only then is it known whether there are any.
 	const [tapped, setTapped] = useState(false);
-	const loaded = tapped || colored !== "off";
+	const loaded = tapped || colored !== "off" || hides;
 	const [attempt, setAttempt] = useState(0);
 	const [failed, setFailed] = useState(false);
 	const [place, setPlace] = useState<string>();
 	const frame = useRef<HTMLIFrameElement>(null);
-	const ready = useRef(false);
+	const ready = useRef(!address);
+	const questions = useRef(0);
 	const asked = useRef<{ id: number; sentence: TappedSentence }>(undefined);
 	const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
-	const origin = new URL(panel, window.location.href).origin;
+	const origin = new URL(address ?? "", window.location.href).origin;
+	const page = useRef("");
+	page.current = theme.backgroundColor;
 
-	const tell = (message: Record<string, unknown>) => {
+	const tell = (message: ReaderMessage) => {
+		own.current?.hear({ ...message, background: page.current });
 		const around = frame.current?.parentElement;
 		const background = around && getComputedStyle(around).backgroundColor;
 		frame.current?.contentWindow?.postMessage(
@@ -75,17 +88,55 @@ function useWords(
 		);
 	};
 	const [colors] = useState(() => wordColors(`${origin} ${book.id}`, tell));
+	const wanted: Wanted = {
+		colors: colored === "on",
+		hidden,
+		style,
+		// With the reader's own way of hiding it, a tap has to show it.
+		furigana: hides && !settings.hideFurigana,
+	};
 	const ask = () => {
 		if (!asked.current || !ready.current) return;
 		const { id, sentence } = asked.current;
-		const { text, offset } = sentence;
-		tell({ type: "reader:sentence", id, sentence: text, offset });
+		const { text, offset, range } = sentence;
+		tell({
+			type: "reader:sentence",
+			id,
+			sentence: text,
+			offset,
+			// It cannot go to another page.
+			...(!address && { range }),
+		});
 	};
 	const chooseColors = (next: boolean) => {
 		localStorage.setItem(COLORS, next ? "on" : "off");
 		setColored(next ? "on" : "off");
-		// It is known again when the page is loaded again.
-		if (!next && !tapped) setOffered(false);
+		colors.want({ ...wanted, colors: next });
+		if (!next && !hides) leave();
+	};
+	const showColor = (id: string, isShown: boolean) => {
+		const next = hidden.filter((one) => one !== id);
+		if (!isShown) next.push(id);
+		localStorage.setItem(HIDDEN, JSON.stringify(next));
+		setHidden(next);
+		colors.want({ ...wanted, hidden: next });
+	};
+	const chooseStyle = (next: ColorStyle) => {
+		localStorage.setItem(STYLE, next);
+		setStyle(next);
+		colors.want({ ...wanted, style: next });
+	};
+	const hideFurigana = (next: boolean) => {
+		localStorage.setItem(FURIGANA, next ? "off" : "on");
+		setFurigana(next ? "off" : "on");
+		colors.want({ ...wanted, furigana: next });
+		if (!next && colored === "off") leave();
+	};
+	/** The page is taken away, and says it all again when it is loaded again. */
+	const leave = () => {
+		if (!address || tapped) return;
+		setOffered(false);
+		setOwnSettings([]);
 	};
 	const mark = (range?: Range) => {
 		if (!("highlights" in CSS)) return;
@@ -98,6 +149,7 @@ function useWords(
 		clearTimeout(waiting.current);
 		mark();
 		setPlace(undefined);
+		tell({ type: "reader:close" });
 		// One that did not load is loaded again, for the next word.
 		if (failed) {
 			setFailed(false);
@@ -111,70 +163,120 @@ function useWords(
 	useWindowEvent("keydown", (event) => {
 		if (event.key === "Escape") close();
 	});
-	useWindowEvent("message", ({ source, origin: from, data }) => {
-		if (from !== origin || source !== frame.current?.contentWindow) return;
-		if (data?.type === "reader:ready") {
+	/** A card on the page may close as soon as it is pressed beside it. */
+	const openWhenPressed = useRef(false);
+	useWindowEvent(
+		"pointerdown",
+		() => {
+			openWhenPressed.current = asked.current !== undefined;
+		},
+		{ capture: true },
+	);
+
+	const hear = (message: DictionaryMessage) => {
+		if (message?.type === "reader:ready") {
 			ready.current = true;
 			clearTimeout(waiting.current);
 			setFailed(false);
 			ask();
-		} else if (data?.type === "reader:close") close();
-		else if (data?.type === "reader:word" && data.id === asked.current?.id) {
-			const { start, end } = data;
+		} else if (message?.type === "reader:close") close();
+		else if (message?.type === "reader:word") {
+			const { id, start, end } = message;
+			if (id !== asked.current?.id) return;
 			if (Number.isInteger(start) && Number.isInteger(end) && start < end)
 				mark(asked.current?.sentence.range(start, end));
-		} else if (data?.type === "reader:colors") {
+		} else if (message?.type === "reader:colors") {
 			setOffered(true);
+			setSaysKnown(message.known === true);
 			colors.again();
-		} else if (data?.type === "reader:words") colors.words(data.id, data.words);
-		else if (data?.type === "reader:marks") colors.marks(data.marks);
+		} else if (message?.type === "reader:words")
+			colors.words(message.id, message.words, message.readings);
+		else if (message?.type === "reader:settings")
+			setOwnSettings(settingsFrom(message.settings));
+		else if (message?.type === "reader:marks") {
+			const next = colors.marks(message.marks, message.known);
+			// It comes often, with other words but the same colours.
+			if (next && JSON.stringify(next) !== JSON.stringify(meanings))
+				setMeanings(next);
+		}
+	};
+	useWindowEvent("message", ({ source, origin: from, data }) => {
+		if (from === origin && source && source === frame.current?.contentWindow)
+			hear(data);
+	});
+	const hearNow = useRef(hear);
+	hearNow.current = hear;
+	useMountEffect(() => {
+		if (typeof panel === "string") return;
+		own.current = panel((message) => hearNow.current(message));
+		return () => {
+			own.current?.remove?.();
+			own.current = undefined;
+		};
 	});
 
 	if (format === "pdf") return {};
+	const rows = (
+		<WordsSettings
+			theme={theme}
+			on={on}
+			onToggle={(next) => {
+				if (next) localStorage.removeItem(OFF);
+				else localStorage.setItem(OFF, "1");
+				setOn(next);
+				close();
+			}}
+			colors={
+				offered || colored
+					? {
+							on: colored === "on",
+							onToggle: chooseColors,
+							style,
+							onStyle: chooseStyle,
+							meanings,
+							hidden,
+							onColor: showColor,
+						}
+					: undefined
+			}
+			furigana={
+				(saysKnown || furigana) && !settings.hideFurigana
+					? { on: hides, onToggle: hideFurigana }
+					: undefined
+			}
+			own={ownSettings}
+			onOwn={(id, value) => tell({ type: "reader:setting", id, value })}
+		/>
+	);
 	return {
-		settings: {
-			layout: (
-				<>
-					<QuickSettingsRow label={m["words.setting"]()}>
-						<Toggle
-							theme={theme}
-							ariaLabel={m["words.setting"]()}
-							value={on}
-							onChange={(next) => {
-								if (next) localStorage.removeItem(OFF);
-								else localStorage.setItem(OFF, "1");
-								setOn(next);
-								close();
-							}}
-						/>
-					</QuickSettingsRow>
-					{(offered || colored) && (
-						<QuickSettingsRow label={m["words.colors"]()}>
-							<Toggle
-								theme={theme}
-								ariaLabel={m["words.colors"]()}
-								value={colored === "on"}
-								onChange={chooseColors}
-							/>
-						</QuickSettingsRow>
-					)}
-				</>
-			),
-		},
+		// Pictures have no words.
+		settings:
+			renderer === "visual"
+				? undefined
+				: {
+						own: {
+							name: name ?? m["words.panel"](),
+							icon: icon ? (
+								<img src={icon} alt="" className="size-full rounded-sm" />
+							) : (
+								<BookOpenText className="size-full opacity-75" />
+							),
+							rows,
+						},
+					},
 		onPosition: close,
 		onTap(event: MouseEvent) {
 			const { clientX: x, clientY: y } = event;
 			const sentence = on ? sentenceAtPoint(x, y) : undefined;
 			if (!sentence) {
 				// Beside the words, the first tap only closes the panel.
-				const wasOpen = asked.current !== undefined;
 				close();
-				return wasOpen;
+				return openWhenPressed.current;
 			}
-			asked.current = { id: (asked.current?.id ?? 0) + 1, sentence };
+			asked.current = { id: ++questions.current, sentence };
 			mark(sentence.range(sentence.offset, sentence.offset + 1));
 			setPlace(awayFrom(x, y));
-			if (!loaded) ready.current = false;
+			if (address && !loaded) ready.current = false;
 			setTapped(true);
 			clearTimeout(waiting.current);
 			if (!ready.current)
@@ -184,12 +286,13 @@ function useWords(
 		},
 		layer: (text: PageText) => (
 			<>
-				{offered && colored === "on" && (
+				{offered && (wanted.colors || wanted.furigana) && (
 					<Colors
-						key={`${text.domRevision} ${theme.backgroundColor}`}
+						key={`${text.domRevision} ${theme.backgroundColor} ${settings.hideFurigana}`}
 						colors={colors}
 						surface={runtime.surfaceRef.current}
 						text={text}
+						wanted={wanted}
 					/>
 				)}
 				{offered && !colored && reading && !place && (
@@ -209,7 +312,7 @@ function useWords(
 						</div>
 					</section>
 				)}
-				{loaded && (
+				{address && loaded && (
 					<section
 						aria-label={m["words.panel"]()}
 						style={readerSurface(theme)}
@@ -236,7 +339,7 @@ function useWords(
 						<iframe
 							key={attempt}
 							ref={frame}
-							src={panel}
+							src={address}
 							title={m["words.panel"]()}
 							allow="autoplay; clipboard-write"
 							className={cn("min-h-0 flex-1 border-0", failed && "hidden")}
@@ -248,17 +351,52 @@ function useWords(
 	};
 }
 
+function readHidden(): string[] {
+	try {
+		const kept = JSON.parse(localStorage.getItem(HIDDEN) ?? "[]");
+		return Array.isArray(kept) ? kept : [];
+	} catch {
+		return [];
+	}
+}
+
+const readStyle = () =>
+	COLOR_STYLES.find((style) => style === localStorage.getItem(STYLE)) ??
+	"background";
+
+/** What a page of somebody else's says is not always what it should be. */
+function settingsFrom(given: unknown): DictionarySetting[] {
+	if (!Array.isArray(given)) return [];
+	return given.filter(
+		(one) =>
+			typeof one?.id === "string" &&
+			typeof one.name === "string" &&
+			["string", "boolean"].includes(typeof one.value) &&
+			(one.choices === undefined ||
+				(Array.isArray(one.choices) &&
+					one.choices.every(
+						(choice: unknown) =>
+							typeof (choice as { value: unknown })?.value === "string" &&
+							typeof (choice as { name: unknown }).name === "string",
+					))),
+	);
+}
+
 /** Paints while it is there, over the text that the reader has then. */
 function Colors({
 	colors,
 	surface,
 	text,
+	wanted,
 }: {
 	colors: WordColors;
 	surface: HTMLElement | null;
 	text: PageText;
+	wanted: Wanted;
 }) {
-	useMountEffect(() => (surface ? colors.show(surface, text) : undefined));
+	useMountEffect(() =>
+		surface ? colors.show(surface, text, wanted) : undefined,
+	);
 	return null;
 }
 

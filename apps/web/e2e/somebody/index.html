@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- A page of somebody else's, with everything that a page can say of all its
+elements, and the reader in the middle. With #wait it waits for `start()`. -->
+<html lang="es" class="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- What the reader needs of it, and the scripts of this page. -->
+		<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+		<title>Somebody else's</title>
+		<style>
+			@property --tw-ring-shadow { syntax: "<length>"; inherits: true; initial-value: 3px; }
+			@keyframes spin { to { translate: 40px; } }
+			@keyframes enter { from { rotate: 90deg; } }
+			:root { --background: gold; --primary: hotpink; --radius: 40px; --tw-gradient-from: #f0f var(--tw-gradient-from-position); }
+			html { color: #123456; background: #fee; }
+			body { margin: 0; font: italic 700 19px/1.1 cursive; letter-spacing: 2px; word-spacing: 9px; text-align: right; text-transform: uppercase; text-shadow: 1px 1px lime; color: crimson; }
+			* { box-sizing: content-box; border-color: lime; outline-offset: 7px; }
+			*::before { color: red; letter-spacing: 5px; }
+			div, section, main, footer, ul, li, p, article, aside { margin: 7px; padding: 5px; border: 3px dotted orange; max-width: 40em; text-indent: 1em; }
+			p::before, li::before, button::after { content: "!"; }
+			h1, h2, h3 { font-size: 60px; font-style: oblique; letter-spacing: 9px; text-decoration: underline; }
+			a, button, input, select, textarea, label { display: block; float: left; min-width: 90px; font: 25px monospace; text-transform: lowercase; background: teal; color: yellow; box-shadow: 0 0 9px red; transition: all 2s; }
+			img, svg, canvas, video { display: inline; max-width: 30px; opacity: 0.4; filter: invert(1); }
+			ruby, rt { color: green; font-size: 30px; }
+			li::marker { color: red; }
+			::selection { color: lime; background: black; }
+			:focus-visible { outline: 9px double red; }
+			#page button, #page p, #page a, #page [class] { margin: 3px 11px; line-height: 3; }
+			/* The same names, for other things. */
+			.flex { display: inline; }
+			.grid { display: table; }
+			.hidden { display: block; }
+			.fixed { position: sticky; }
+			.relative { top: 30px; }
+			.border { border-width: 12px; }
+			.group:hover, .card { background: blue; }
+			.book-content { columns: 3; }
+			/* What it says of its own. */
+			#page, #reader { all: unset; display: block; }
+			#top { display: block; overflow: hidden; }
+			.spinner { width: 20px; height: 20px; animation: spin 9s linear infinite paused; }
+			.ring { width: var(--tw-ring-shadow); height: 9px; background-image: linear-gradient(var(--tw-gradient-from, red), blue); }
+			.reading > #top, .reading > #end { display: none; }
+		</style>
+	</head>
+	<body>
+		<header id="top" class="group flex">
+			<h1 class="text-sm">Somebody else's</h1>
+			<p class="hidden rounded-xl">With its <a href="#there">things</a></p>
+			<button type="button" class="relative size-9">Theirs</button>
+			<div class="spinner animate-spin"></div>
+			<div class="ring dark:bg-card"></div>
+		</header>
+		<!-- The reader brings its own <main>. -->
+		<div id="page"><div id="reader"></div></div>
+		<footer id="end" class="card"><ul><li>Its own end</li></ul></footer>
+		<script type="module">
+			import { mount } from "./reader/app.js";
+
+			window.views = [];
+			window.start = (options) => {
+				window.reader = mount(document.getElementById("reader"), {
+					onView(view) {
+						views.push(view);
+						document.title = view.title;
+						document.body.classList.toggle("reading", view.reading);
+					},
+					...options,
+				});
+			};
+			if (location.hash !== "#wait") start();
+		</script>
+	</body>
+</html>

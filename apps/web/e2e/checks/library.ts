@@ -422,6 +422,7 @@ export const library: Check[] = [
 	},
 	{
 		name: "library: it fits narrow phones, with everything it can say",
+		ownWeb: true,
 		device: { viewport: { width: 320, height: 640 }, locale: "es-ES" },
 		async run({ page, web, picture }) {
 			await page.goto(web);
@@ -468,6 +469,7 @@ export const library: Check[] = [
 	},
 	{
 		name: "library: it opens without a connection",
+		ownWeb: true,
 		device: { serviceWorkers: "allow" },
 		async run(kit) {
 			const { page, context } = kit;

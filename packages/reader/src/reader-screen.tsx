@@ -2,6 +2,7 @@ import { ebookSourceFormatForFilename } from "@nanahoshi/parser/formats";
 import { useIsMobile } from "@nanahoshi/ui/hooks/use-mobile";
 import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
+import { ownStyles } from "@nanahoshi/ui/lib/page-around";
 import {
 	type CSSProperties,
 	type RefObject,
@@ -759,7 +760,8 @@ export function ReaderScreen({
 	// scrolling at ~2 FPS on long books.
 	const styleSheetHtml = useMemo(
 		() => ({
-			__html: loadState.phase === "ready" ? loadState.data.styleSheet : "",
+			__html:
+				loadState.phase === "ready" ? ownStyles(loadState.data.styleSheet) : "",
 		}),
 		[loadState],
 	);
@@ -1097,6 +1099,7 @@ export function ReaderScreen({
 				activeProfileId={activeProfileId}
 				isMobile={isMobile}
 				layoutExtras={moduleParts.layoutSettings}
+				modules={moduleParts.ownSettings}
 				onProfileSwitch={handleQuickProfileSwitch}
 				onProfileCreate={handleProfileCreate}
 				onProfileRename={handleProfileRename}

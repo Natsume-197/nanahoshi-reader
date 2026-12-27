@@ -1,5 +1,6 @@
 import { useMountEffect } from "@nanahoshi/ui/hooks/use-mount-effect";
 import { useWindowEvent } from "@nanahoshi/ui/hooks/use-window-event";
+import { ownStyles } from "@nanahoshi/ui/lib/page-around";
 import { type CSSProperties, useMemo, useRef, useState } from "react";
 import type { LazyHtmlBook } from "../../document/lazy-html-book";
 import { mergeImageOnlySectionRuns } from "../../document/merge-image-sections";
@@ -409,7 +410,7 @@ export function BookReaderPaginated({
 				container.innerHTML = formatted.elementHtml;
 				if (formatted.styleSheet) {
 					const style = document.createElement("style");
-					style.textContent = formatted.styleSheet;
+					style.textContent = ownStyles(formatted.styleSheet);
 					container.prepend(style);
 				}
 				objectUrls = formatted.objectUrls;

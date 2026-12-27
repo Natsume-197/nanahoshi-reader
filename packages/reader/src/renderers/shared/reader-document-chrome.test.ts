@@ -74,6 +74,22 @@ describe("reader document chrome", () => {
 		).toBe(false);
 	});
 
+	test("clears the scrollbar that closing the settings leaves, in pages too", () => {
+		const cleanup = applyReaderDocumentChrome({
+			mode: "paginated",
+			verticalMode: false,
+			backgroundColor: "black",
+		});
+		const { style } = document.documentElement;
+		style.setProperty("scrollbar-width", "auto");
+		style.setProperty("scrollbar-color", "red blue");
+		expect(style.length).toBeGreaterThan(2);
+
+		cleanup();
+
+		expect(style.cssText).toBe("");
+	});
+
 	test("stops browser swipe navigation while paginated", () => {
 		const cleanup = applyReaderDocumentChrome({
 			mode: "paginated",
