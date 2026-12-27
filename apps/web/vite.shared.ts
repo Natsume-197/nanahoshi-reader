@@ -58,5 +58,10 @@ export default defineConfig({
 	resolve: {
 		dedupe: ["react", "react-dom", "use-sync-external-store"],
 	},
+	// Zod looks at whether it may write code of its own, and a page whose policy
+	// forbids it takes that for an attack. Nor does it share this with the page's.
+	define: {
+		"globalThis.__zod_globalConfig": JSON.stringify({ jitless: true }),
+	},
 	build: { target: "es2022" },
 });

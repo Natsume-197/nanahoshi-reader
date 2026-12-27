@@ -176,7 +176,15 @@ try {
 		});
 		const crashes: string[] = [];
 		context.on("weberror", (error) => crashes.push(error.error().message));
-		// Nor may the web need what its own policy forbids.
+		// Nor may the web need what its own policy forbids. Chrome only writes
+		// some of it in the console.
+		await context.addInitScript(() =>
+			document.addEventListener("securitypolicyviolation", (event) =>
+				console.error(
+					`Content Security Policy: ${event.violatedDirective} ${event.blockedURI}`,
+				),
+			),
+		);
 		context.on("console", (message) => {
 			const text = message.text();
 			if (!check.forbidden && text.includes("Content Security Policy"))

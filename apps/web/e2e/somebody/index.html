@@ -5,6 +5,8 @@ elements, and the reader in the middle. With #wait it waits for `start()`. -->
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- What the reader needs of it, and the scripts of this page. -->
+		<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'" />
 		<title>Somebody else's</title>
 		<style>
 			@property --tw-ring-shadow { syntax: "<length>"; inherits: true; initial-value: 3px; }

@@ -66,6 +66,9 @@ Serve its folder `app` with the rest of your files, at any address, and tell it 
   `history.state`.
 - **`dictionary`** is who explains the words: the `panel` of [a dictionary](#with-a-dictionary).
 - The books are kept in the browser, for the address of the page: another one has other books.
+- **A page with a policy** (`Content-Security-Policy`) has to let it use `'wasm-unsafe-eval'`
+  in its scripts, `'unsafe-inline'` in its styles, and `blob:` in images, media, workers and
+  frames, with `data:` in images.
 - It brings its own `<main>`, and nothing around it may have a `transform` or a `filter`:
   what covers the window would only cover that.
 
