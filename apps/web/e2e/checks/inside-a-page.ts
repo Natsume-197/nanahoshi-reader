@@ -453,24 +453,39 @@ export const insideAPage: Check[] = [
 			});
 			await add(page, [novel]);
 			await waitForBook(page);
-			const letter = await page.evaluate(() => {
-				const walker = document.createTreeWalker(
-					document.querySelector("[data-reader-renderer]") as Element,
-					NodeFilter.SHOW_TEXT,
-				);
-				while (walker.nextNode()) {
-					const node = walker.currentNode as Text;
-					const at = node.data.indexOf("駅");
-					const range = document.createRange();
-					if (at < 0 || !node.parentElement) continue;
-					range.setStart(node, at);
-					range.setEnd(node, at + 1);
-					const { x, y, width, height } = range.getBoundingClientRect();
-					const [cx, cy] = [x + width / 2, y + height / 2];
-					const top = document.elementFromPoint(cx, cy);
-					if (top && node.parentElement.contains(top)) return { x: cx, y: cy };
-				}
-			});
+			const find = () =>
+				page.evaluate(() => {
+					const walker = document.createTreeWalker(
+						document.querySelector("[data-reader-renderer]") as Element,
+						NodeFilter.SHOW_TEXT,
+					);
+					while (walker.nextNode()) {
+						const node = walker.currentNode as Text;
+						const at = node.data.indexOf("駅");
+						const range = document.createRange();
+						if (at < 0 || !node.parentElement) continue;
+						range.setStart(node, at);
+						range.setEnd(node, at + 1);
+						const { x, y, width, height } = range.getBoundingClientRect();
+						const [cx, cy] = [x + width / 2, y + height / 2];
+						const top = document.elementFromPoint(cx, cy);
+						if (top && node.parentElement.contains(top))
+							return { x: cx, y: cy };
+					}
+				});
+			// A slow computer is still laying the page out when the book is there.
+			let before = "";
+			const letter = await eventually(
+				async () => {
+					const now = await find();
+					const isStill = JSON.stringify(now) === before;
+					before = JSON.stringify(now);
+					await page.waitForTimeout(150);
+					return isStill ? now : undefined;
+				},
+				Boolean,
+				"The word is not on the first page, or does not stand still",
+			);
 			assert(letter, "The word is not on the first page");
 			await page.touchscreen.tap(letter.x, letter.y);
 			const [character, text, box, background] = (await eventually(
