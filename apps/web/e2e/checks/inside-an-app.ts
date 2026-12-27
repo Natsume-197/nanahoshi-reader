@@ -53,6 +53,34 @@ const markedWords = (page: Page) =>
 		};
 	});
 
+/** A character of the text that nothing covers: the first there is, or the last. */
+const character = (page: Page, last: boolean) =>
+	page.evaluate((last) => {
+		const book = document.querySelector("[data-reader-renderer]");
+		const walker = document.createTreeWalker(
+			book as Element,
+			NodeFilter.SHOW_TEXT,
+		);
+		const found = [];
+		while (walker.nextNode()) {
+			const node = walker.currentNode as Text;
+			if (node.parentElement?.closest("rt, rp")) continue;
+			const at = node.data.search(/\p{Script=Han}/u);
+			if (at < 0) continue;
+			const range = document.createRange();
+			range.setStart(node, at);
+			range.setEnd(node, at + 1);
+			const box = range.getBoundingClientRect();
+			const x = box.left + box.width / 2;
+			const y = box.top + box.height / 2;
+			if (!box.width || !node.parentElement) continue;
+			const top = document.elementFromPoint(x, y);
+			if (top && node.parentElement.contains(top))
+				found.push({ x, y, text: node.data[at] as string });
+		}
+		return last ? found.at(-1) : found[0];
+	}, last);
+
 /** Says what it was asked, and which word it is: the character and the next. */
 const DICTIONARY = `<!doctype html><body><p id="asked"></p><script>
 	addEventListener("message", ({ data, source, origin }) => {
@@ -277,37 +305,9 @@ export const insideAnApp: Check[] = [
 				await closeSettings(page);
 				const panel = page.getByRole("region", { name: "Dictionary" });
 				const asked = page.frameLocator("iframe").locator("#asked");
-				/** A character of the text that nothing covers. */
-				const character = (last: boolean) =>
-					page.evaluate((last) => {
-						const book = document.querySelector("[data-reader-renderer]");
-						const walker = document.createTreeWalker(
-							book as Element,
-							NodeFilter.SHOW_TEXT,
-						);
-						const found = [];
-						while (walker.nextNode()) {
-							const node = walker.currentNode as Text;
-							if (node.parentElement?.closest("rt, rp")) continue;
-							const at = node.data.search(/\p{Script=Han}/u);
-							if (at < 0) continue;
-							const range = document.createRange();
-							range.setStart(node, at);
-							range.setEnd(node, at + 1);
-							const box = range.getBoundingClientRect();
-							const x = box.left + box.width / 2;
-							const y = box.top + box.height / 2;
-							if (!box.width || !node.parentElement) continue;
-							const top = document.elementFromPoint(x, y);
-							if (top && node.parentElement.contains(top))
-								found.push({ x, y, text: node.data[at] as string });
-						}
-						return last ? found.at(-1) : found[0];
-					}, last);
-
 				await panel.waitFor({ state: "detached" });
 				for (const last of [true, false]) {
-					const target = await character(last);
+					const target = await character(page, last);
 					assert(target, "There is no character to tap");
 					const before = await readProgress(page);
 					await page.mouse.click(target.x, target.y);
@@ -345,6 +345,102 @@ export const insideAnApp: Check[] = [
 			},
 		}),
 	),
+	{
+		name: "app: a dictionary of the app shows its own card next to the word",
+		device: { viewport: { width: 390, height: 844 }, hasTouch: true },
+		async run(kit) {
+			const { page, picture } = kit;
+			await openApp(kit, { id: "card", card: "" });
+			await setFlow(page, "Pages");
+			await closeSettings(page);
+			await page.getByRole("button", { name: "Colour them" }).click();
+			const card = page.getByRole("dialog", { name: "Card" });
+			const menu = page.locator("[data-reader-header]:not([inert])");
+			const marked = () =>
+				page.evaluate(() =>
+					[...(CSS.highlights.get("reader-word") ?? [])].map(String).join(),
+				);
+			for (const last of [true, false]) {
+				const target = await character(page, last);
+				assert(target, "There is no character to tap");
+				await page.touchscreen.tap(target.x, target.y);
+				await card.getByText(`|${target.text}`).waitFor();
+				const box = await card.boundingBox();
+				assert(box, "There is no card");
+				const apart = Math.max(
+					box.y - target.y,
+					target.y - (box.y + box.height),
+				);
+				assert(
+					apart > 0 && apart < 40,
+					`The card is ${apart} pixels away from the word`,
+				);
+				assert((await marked()) === target.text, `It marked ${await marked()}`);
+			}
+			await picture("card");
+
+			// Between the letters, in the middle: it would open the menu.
+			const beside = await page.evaluate(() => {
+				const range = document.createRange();
+				range.selectNodeContents(
+					document.querySelector("[data-reader-renderer]") as Element,
+				);
+				const lines = [...range.getClientRects()].filter(
+					({ height }) => height < 100,
+				);
+				const x = innerWidth / 2;
+				for (let y = 200; y < innerHeight - 200; y += 4)
+					if (
+						!lines.some(
+							(line) =>
+								x > line.left - 4 &&
+								x < line.right + 4 &&
+								y > line.top - 4 &&
+								y < line.bottom + 4,
+						)
+					)
+						return { x, y };
+			});
+			assert(beside, "There are letters everywhere");
+			await page.touchscreen.tap(beside.x, beside.y);
+			await card.waitFor({ state: "detached" });
+			await page.waitForTimeout(300);
+			assert((await marked()) === "", "The word is still marked");
+			assert(!(await menu.isVisible()), "The same tap also opened the menu");
+			await page.touchscreen.tap(beside.x, beside.y);
+			await menu.waitFor();
+			await page.touchscreen.tap(beside.x, beside.y);
+			await menu.waitFor({ state: "detached" });
+
+			const target = await character(page, false);
+			assert(target, "There is no character to tap");
+			for (const leave of ["Escape", "ArrowRight"]) {
+				await page.touchscreen.tap(target.x, target.y);
+				await card.waitFor();
+				await page.keyboard.press(leave);
+				await card.waitFor({ state: "detached" });
+				assert((await marked()) === "", `After ${leave} there is a mark`);
+			}
+
+			// The same messages as a page in a panel, so it colours the words too.
+			await eventually(
+				() => colours(page),
+				({ fresh, learning, missing }) =>
+					fresh + learning !== "" && missing === 0,
+				"Not every word on screen has its colour",
+			);
+			const sentences = await page.evaluate(() => window.sentences?.flat());
+			assert(sentences?.length, "It was not asked for the words");
+
+			// Closing the book takes the card away.
+			const again = await character(page, false);
+			assert(again, "There is no character to tap");
+			await showMenu(page);
+			await page.getByRole("button", { name: "Exit reader" }).click();
+			await page.getByRole("heading", { name: "The app's library" }).waitFor();
+			assert(!(await card.isVisible()), "The card stayed without its book");
+		},
+	},
 	...(["Continuous", "Pages", "Focus"] as const).map(
 		(flow): Check => ({
 			name: `app: a module from outside reads and marks the text (${flow})`,

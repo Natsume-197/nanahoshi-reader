@@ -12,6 +12,7 @@ import {
 import { words as dictionary } from "@nanahoshi/reader/modules/words";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
+import { card } from "./card";
 import { words } from "./words";
 
 const query = new URLSearchParams(location.search);
@@ -40,6 +41,7 @@ const modules = [
 	...(query.has("dictionary")
 		? [dictionary({ panel: query.get("dictionary") as string })]
 		: []),
+	...(query.has("card") ? [dictionary({ panel: card })] : []),
 ];
 
 function App() {

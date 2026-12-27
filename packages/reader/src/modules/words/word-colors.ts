@@ -1,4 +1,5 @@
 import type { PageText } from "../../reader-module";
+import type { ReaderMessage } from "./messages";
 import { type Sentence, sentencesIn } from "./sentence";
 import { fingerprint, keepKnownBook, readKnownBook } from "./words-store";
 
@@ -20,13 +21,14 @@ interface Mark {
 	keys: Set<number>;
 }
 
-type Ask = (message: { type: string } & Record<string, unknown>) => void;
-
 /**
  * Paints the words of a book as a dictionary says. What is on screen is asked
  * first and then all the rest, so that the next pages come with their colours.
  */
-export function wordColors(bookId: string, ask: Ask) {
+export function wordColors(
+	bookId: string,
+	ask: (message: ReaderMessage) => void,
+) {
 	/** Start, end and key of every word, by the fingerprint of its sentence. */
 	const known = new Map<number, number[]>();
 	const sentKeys = new Set<number>();

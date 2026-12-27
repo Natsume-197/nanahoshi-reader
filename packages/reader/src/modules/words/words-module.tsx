@@ -12,27 +12,28 @@ import {
 	readerSurface,
 	Toggle,
 } from "../../ui/controls/reader-controls";
+import type {
+	DictionaryMessage,
+	OwnDictionary,
+	ReaderMessage,
+} from "./messages";
 import { sentenceAtPoint, type TappedSentence } from "./sentence";
 import { type WordColors, wordColors } from "./word-colors";
 import "./words.css";
 
 export interface WordsOptions {
 	/**
-	 * The page of a dictionary, shown in a panel. It says `reader:ready` to its
-	 * parent, and gets `reader:sentence` with every tapped word: `id`,
-	 * `sentence`, the `offset` of the tap and the `background` colour of the panel,
-	 * so that the page can look like the book. It may answer `reader:word` with
-	 * that `id` and where the word starts and ends, and ask for `reader:close`.
+	 * Who explains a tapped word: the address of a page, which the reader shows in
+	 * a panel and talks to with `postMessage`, or a dictionary that draws its own
+	 * card. Both say the same things (`messages.ts`).
 	 *
-	 * It may also colour the words of the book, once whoever reads wants to. It
-	 * offers it with `reader:colors`, and then it gets `reader:text`: an `id` and
-	 * `sentences`. It answers `reader:words`, with that `id` and `words`: for each
-	 * sentence, the start, the end and a key (a number) of every word, all in a
-	 * row; without `words` it failed. After that, `reader:keys` tells it the `keys`
-	 * the book has, and it says with `reader:marks` how all of them so far are
-	 * painted, at any time: `marks`, each one a `color` and its `keys`.
+	 * A tapped word is a `reader:sentence`. It may answer `reader:word` and ask for
+	 * `reader:close`. It may also colour the words of the book, once whoever reads
+	 * wants to: it offers it with `reader:colors`, gets the text in `reader:text`,
+	 * answers `reader:words`, and says with `reader:marks` how to paint the
+	 * `reader:keys` it is told.
 	 */
-	panel: string;
+	panel: string | OwnDictionary;
 }
 
 const HIGHLIGHT = "reader-word";
@@ -40,15 +41,18 @@ const OFF = "reader-words-off";
 const COLORS = "reader-words-colors";
 const TOO_LONG = 10_000;
 
-/** A tap on a Japanese word opens the page of a dictionary about it. */
+/** A tap on a Japanese word asks a dictionary about it. */
 export function words({ panel }: WordsOptions): ReaderModule {
 	return { id: "words", useBook: (open) => useWords(open, panel) };
 }
 
 function useWords(
 	{ book, theme, format, reading, runtime }: OpenBook,
-	panel: string,
+	panel: WordsOptions["panel"],
 ) {
+	/** Of the page to show, unless the dictionary draws itself. */
+	const address = typeof panel === "string" ? panel : undefined;
+	const own = useRef<ReturnType<OwnDictionary>>(undefined);
 	const [on, setOn] = useState(() => localStorage.getItem(OFF) === null);
 	/** Whoever reads decides it, the first time that the dictionary offers it. */
 	const [colored, setColored] = useState(() => localStorage.getItem(COLORS));
@@ -61,12 +65,16 @@ function useWords(
 	const [failed, setFailed] = useState(false);
 	const [place, setPlace] = useState<string>();
 	const frame = useRef<HTMLIFrameElement>(null);
-	const ready = useRef(false);
+	const ready = useRef(!address);
+	const questions = useRef(0);
 	const asked = useRef<{ id: number; sentence: TappedSentence }>(undefined);
 	const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
-	const origin = new URL(panel, window.location.href).origin;
+	const origin = new URL(address ?? "", window.location.href).origin;
+	const page = useRef("");
+	page.current = theme.backgroundColor;
 
-	const tell = (message: Record<string, unknown>) => {
+	const tell = (message: ReaderMessage) => {
+		own.current?.hear({ ...message, background: page.current });
 		const around = frame.current?.parentElement;
 		const background = around && getComputedStyle(around).backgroundColor;
 		frame.current?.contentWindow?.postMessage(
@@ -78,8 +86,15 @@ function useWords(
 	const ask = () => {
 		if (!asked.current || !ready.current) return;
 		const { id, sentence } = asked.current;
-		const { text, offset } = sentence;
-		tell({ type: "reader:sentence", id, sentence: text, offset });
+		const { text, offset, range } = sentence;
+		tell({
+			type: "reader:sentence",
+			id,
+			sentence: text,
+			offset,
+			// It cannot go to another page.
+			...(!address && { range }),
+		});
 	};
 	const chooseColors = (next: boolean) => {
 		localStorage.setItem(COLORS, next ? "on" : "off");
@@ -98,6 +113,7 @@ function useWords(
 		clearTimeout(waiting.current);
 		mark();
 		setPlace(undefined);
+		tell({ type: "reader:close" });
 		// One that did not load is loaded again, for the next word.
 		if (failed) {
 			setFailed(false);
@@ -111,23 +127,48 @@ function useWords(
 	useWindowEvent("keydown", (event) => {
 		if (event.key === "Escape") close();
 	});
-	useWindowEvent("message", ({ source, origin: from, data }) => {
-		if (from !== origin || source !== frame.current?.contentWindow) return;
-		if (data?.type === "reader:ready") {
+	/** A card on the page may close as soon as it is pressed beside it. */
+	const openWhenPressed = useRef(false);
+	useWindowEvent(
+		"pointerdown",
+		() => {
+			openWhenPressed.current = asked.current !== undefined;
+		},
+		{ capture: true },
+	);
+
+	const hear = (message: DictionaryMessage) => {
+		if (message?.type === "reader:ready") {
 			ready.current = true;
 			clearTimeout(waiting.current);
 			setFailed(false);
 			ask();
-		} else if (data?.type === "reader:close") close();
-		else if (data?.type === "reader:word" && data.id === asked.current?.id) {
-			const { start, end } = data;
+		} else if (message?.type === "reader:close") close();
+		else if (message?.type === "reader:word") {
+			const { id, start, end } = message;
+			if (id !== asked.current?.id) return;
 			if (Number.isInteger(start) && Number.isInteger(end) && start < end)
 				mark(asked.current?.sentence.range(start, end));
-		} else if (data?.type === "reader:colors") {
+		} else if (message?.type === "reader:colors") {
 			setOffered(true);
 			colors.again();
-		} else if (data?.type === "reader:words") colors.words(data.id, data.words);
-		else if (data?.type === "reader:marks") colors.marks(data.marks);
+		} else if (message?.type === "reader:words")
+			colors.words(message.id, message.words);
+		else if (message?.type === "reader:marks") colors.marks(message.marks);
+	};
+	useWindowEvent("message", ({ source, origin: from, data }) => {
+		if (from === origin && source && source === frame.current?.contentWindow)
+			hear(data);
+	});
+	const hearNow = useRef(hear);
+	hearNow.current = hear;
+	useMountEffect(() => {
+		if (typeof panel === "string") return;
+		own.current = panel((message) => hearNow.current(message));
+		return () => {
+			own.current?.remove?.();
+			own.current = undefined;
+		};
 	});
 
 	if (format === "pdf") return {};
@@ -167,14 +208,13 @@ function useWords(
 			const sentence = on ? sentenceAtPoint(x, y) : undefined;
 			if (!sentence) {
 				// Beside the words, the first tap only closes the panel.
-				const wasOpen = asked.current !== undefined;
 				close();
-				return wasOpen;
+				return openWhenPressed.current;
 			}
-			asked.current = { id: (asked.current?.id ?? 0) + 1, sentence };
+			asked.current = { id: ++questions.current, sentence };
 			mark(sentence.range(sentence.offset, sentence.offset + 1));
 			setPlace(awayFrom(x, y));
-			if (!loaded) ready.current = false;
+			if (address && !loaded) ready.current = false;
 			setTapped(true);
 			clearTimeout(waiting.current);
 			if (!ready.current)
@@ -209,7 +249,7 @@ function useWords(
 						</div>
 					</section>
 				)}
-				{loaded && (
+				{address && loaded && (
 					<section
 						aria-label={m["words.panel"]()}
 						style={readerSurface(theme)}
@@ -236,7 +276,7 @@ function useWords(
 						<iframe
 							key={attempt}
 							ref={frame}
-							src={panel}
+							src={address}
 							title={m["words.panel"]()}
 							allow="autoplay; clipboard-write"
 							className={cn("min-h-0 flex-1 border-0", failed && "hidden")}

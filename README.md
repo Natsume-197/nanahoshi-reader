@@ -122,15 +122,23 @@ added. [`app.tsx`](apps/web/src/app.tsx) does both.
 
 ### With a dictionary
 
-`words({ panel })`, from `nanahoshi-reader/modules/words`, opens the page `panel` when a
-Japanese word is tapped. Any web can be that page: it says `{ type: "reader:ready" }` to
-its parent with `postMessage`, and gets every tapped word as
-`{ type: "reader:sentence", id, sentence, offset, background }`. It may answer
-`{ type: "reader:word", id, start, end }`, to mark the whole word in the book, and
-`{ type: "reader:close" }`. This repo's own web uses it when it is built with
-`VITE_DICTIONARY`, the address of the page; `{language}` in it becomes the reader's.
+`words({ panel })`, from `nanahoshi-reader/modules/words`, asks a dictionary about every
+Japanese word that is tapped. It can be one of two:
 
-That page can also colour the words of the book, such as the ones somebody does not know:
+- **A page of any web**: `panel` is its address, and the reader shows it over the book. They
+  talk with `postMessage`: it says `{ type: "reader:ready" }` to its parent when it is ready.
+- **Your own card**, on the page where the reader is: `panel` is a function, called with every
+  book. It gets `tell`, to talk to the reader, and gives back `{ hear, remove }`, what listens
+  to it and what runs when the book is closed. [`card.ts`](apps/web/e2e/pages/card.ts) is one.
+
+Both say the same things. The dictionary gets every tapped word as
+`{ type: "reader:sentence", id, sentence, offset, background }`, the last one being the colour
+around it; a card of your own also gets `range(start, end)`, where those letters are on the
+page. It may answer `{ type: "reader:word", id, start, end }`, to mark the whole word in the
+book. `{ type: "reader:close" }` goes both ways: the card was closed, or the word is no longer
+on the page.
+
+It can also colour the words of the book, such as the ones somebody does not know:
 
 1. It says `{ type: "reader:colors" }`, and the reader offers it, once, to whoever reads.
 2. After a yes it gets the text in pieces, `{ type: "reader:text", id, sentences }`: what is
@@ -143,6 +151,9 @@ That page can also colour the words of the book, such as the ones somebody does 
 Where the words are is kept in the browser for a month, without the text, so a book is asked
 about once. What leaves the reader is the tapped sentence and, only after that yes, the text
 of the books that are opened.
+
+This repo's own web has a dictionary when it is built with `VITE_DICTIONARY`, the address of a
+page; `{language}` in it becomes the reader's.
 
 ### Without a screen
 
