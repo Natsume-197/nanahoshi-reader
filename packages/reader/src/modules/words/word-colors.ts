@@ -304,6 +304,14 @@ export function wordColors(
 		again() {
 			if (page) sendKeys(true);
 		},
+		/** Where the word of a letter starts and ends, if it was already asked. */
+		wordAt(text: string, offset: number): [number, number] | undefined {
+			const words = known.get(fingerprint(text)) ?? [];
+			for (let at = 0; at < words.length; at += 3) {
+				const [start, end] = words.slice(at, at + 2) as [number, number];
+				if (start <= offset && offset < end) return [start, end];
+			}
+		},
 		/** The words of the sentences of a question; none if it failed. */
 		words(id: unknown, words: unknown, readings: unknown) {
 			if (id !== question) return;
