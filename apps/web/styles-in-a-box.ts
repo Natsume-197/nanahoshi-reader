@@ -5,6 +5,12 @@ const BOX = "[data-nanahoshi]";
 const INSIDE = `:where(${BOX},${BOX} *)`;
 /** What stands for the page itself, that here is only a box. */
 const PAGE = /^(:root|:host|html|body)(?![\w-])/;
+const THE_BOX = [
+	// Nor does it inherit from the page. Its language is that of its `lang`.
+	`${BOX}{all:initial;-webkit-locale:revert-layer;display:block;--app-height:auto}`,
+	// The shelf is as tall as the element it is in, when that has a height.
+	`${BOX}[data-fills]{display:flex;flex:1 0 auto;flex-direction:column;min-height:100%}`,
+].join("");
 /** Classes that an open book puts on the page around it. */
 const ON_THE_PAGE =
 	/^(html)?\.(reader-scrollbar-concealed|expanded-player-open)/;
@@ -51,8 +57,7 @@ export function boxed(css: string): string {
 	return [
 		...global,
 		`${everything}{all:revert-layer}`,
-		// Nor does it inherit from the page. Its language is that of its `lang`.
-		`@layer nanahoshi{@layer box{${BOX}{all:initial;-webkit-locale:revert-layer;display:block}}${root}}`,
+		`@layer nanahoshi{@layer box{${THE_BOX}}${root}}`,
 		...onThePage,
 		"body.overflow-hidden{overflow:hidden}",
 	].join("");

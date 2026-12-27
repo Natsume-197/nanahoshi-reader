@@ -7,7 +7,7 @@ const INSIDE = `:where(${BOX},${BOX} *)`;
 /** What it makes of the styles, without what it always adds around. */
 function layered(css: string) {
 	const [, inside] =
-		boxed(css).match(/display:block\}\}(.*)\}body\.overflow-hidden/s) ?? [];
+		boxed(css).match(/@layer box\{.*?\}\}(.*)\}body\.overflow-hidden/s) ?? [];
 	return inside;
 }
 

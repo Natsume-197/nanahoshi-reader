@@ -54,7 +54,11 @@ Serve its folder `app` with the rest of your files, at any address, and tell it 
 - **Its styles are only for itself**, and those of the page count for nothing inside, all but
   the ones marked `!important`. To give it your colours, set the variables of
   [`theme.css`](packages/ui/src/styles/theme.css) on `[data-nanahoshi]`, and for the dark ones
-  on `[data-nanahoshi="dark"]`. Its sizes follow the `font-size` of the page (`rem`).
+  on `[data-nanahoshi="dark"]`. There also go `--app-primary`, a colour for the buttons over a
+  book, `--app-font`, and `--app-width`, how wide the shelf may be. Its sizes follow the
+  `font-size` of the page (`rem`).
+- **The shelf fills the element** when that has a height: make it a column
+  (`display: flex; flex-direction: column`) if it grows with the page.
 - **`dark`** and **`language`** (`en`, `es` or `ja`) are those of the device, unless you say.
   `mount` gives back `update`, to change them later, and `unmount`.
 - **What is open is in the address** of the page, as `?book=…`. If a router looks after it,

@@ -6,10 +6,17 @@
 @import "@nanahoshi/ui/styles/theme.css";
 @import "@nanahoshi/reader/styles.css";
 
-/* The theme names Nanahoshi's own font, which this web does not download. */
+/* The theme names Nanahoshi's own font, which this web does not download. The
+   page around may have one: `--app-font`. */
 @theme inline {
-	--font-sans: "Geist Variable", "Noto Sans JP", sans-serif;
-	--font-heading: "Geist Variable", "Noto Sans JP", sans-serif;
+	--font-sans: var(--app-font, "Geist Variable", "Noto Sans JP", sans-serif);
+	--font-heading: var(--app-font, "Geist Variable", "Noto Sans JP", sans-serif);
+	--font-reader-sans: var(
+		--app-font,
+		"Geist Variable",
+		"Noto Sans JP",
+		sans-serif
+	);
 }
 
 /* Without a colour of its own, light on dark says "reading" just the same. */

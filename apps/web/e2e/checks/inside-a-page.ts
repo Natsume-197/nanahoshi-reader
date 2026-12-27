@@ -1,4 +1,4 @@
-import type { Page } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 import type { ReaderApp, ReaderView } from "../../../../packages/reader/app";
 import { narrated, narration, novel, small } from "../books";
 import {
@@ -162,7 +162,10 @@ export const insideAPage: Check[] = [
 					if (place === somebody) await picture(`${name} inside a page`);
 					// What is above it moves some of it, but nothing else.
 					await page.addStyleTag({
-						content: "#top, #end { display: none !important }",
+						content: `#top, #end { display: none !important }
+							/* Its own page is as tall as the window, and not a column. */
+							${BOXES} { --app-height: 100dvh }
+							${BOXES} > main { min-width: 0 !important }`,
 					});
 					await visit(page, async (what) => {
 						await settled(page);
@@ -270,6 +273,41 @@ export const insideAPage: Check[] = [
 					.locator(BOXES)
 					.first()
 					.evaluate((box) => getComputedStyle(box).backgroundColor);
+			const library = () =>
+				page.locator("main").evaluate((main) => {
+					const { width, height } = main.getBoundingClientRect();
+					const { fontFamily } = getComputedStyle(main);
+					return { width, height, fontFamily };
+				});
+			const small = await library();
+			assert(
+				small.height < 700 && small.fontFamily.startsWith('"Geist'),
+				`By itself it is ${JSON.stringify(small)}`,
+			);
+			await page.addStyleTag({
+				content: `#reader { width: 1400px; min-height: 800px; display: flex; flex-direction: column }
+					${BOXES} { --app-font: serif; --app-width: 90% }`,
+			});
+			const given = await library();
+			assert(
+				given.height === 800 &&
+					given.width === 1260 &&
+					given.fontFamily === "serif",
+				`In what it was given it is ${JSON.stringify(given)}`,
+			);
+			const left = (what: Locator) =>
+				what.evaluate((element) => element.getBoundingClientRect().x);
+			const title = await left(shelf(page));
+			await page.getByRole("link", { name: "Statistics" }).click();
+			const inner = await left(
+				page.getByRole("heading", { name: "Statistics", level: 1 }),
+			);
+			assert(
+				title === inner,
+				`The shelf starts at ${title} and what opens from it at ${inner}`,
+			);
+			await page.getByRole("link", { name: "Library" }).click();
+			await shelf(page).waitFor();
 			await page.addStyleTag({
 				content: `${BOXES} { --background: rgb(1, 2, 3) }
 					[data-nanahoshi="dark"] { --background: rgb(4, 5, 6) }`,

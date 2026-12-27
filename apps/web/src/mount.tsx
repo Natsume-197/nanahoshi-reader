@@ -76,7 +76,11 @@ export const mount: typeof Mount = (element, given = {}) => {
 				dictionary={options.dictionary}
 				licenses={beside("licenses.json")}
 				onTitle={(title) => tell({ title })}
-				onReading={(reading) => tell({ reading })}
+				onReading={(reading) => {
+					// A book takes the window; the rest, only the element it was given.
+					box.toggleAttribute("data-fills", !reading);
+					tell({ reading });
+				}}
 				setChromeColor={(color) => tell({ color })}
 			/>,
 		);
